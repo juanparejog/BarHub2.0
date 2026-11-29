@@ -9,18 +9,20 @@ Esta guía describe las funciones exclusivas del rol de administrador. Además d
 3. [Gestión de productos](#3-gestión-de-productos)
 4. [Gestión de pedidos, usuarios, mesas y detalles](#4-gestión-de-pedidos-usuarios-mesas-y-detalles)
 5. [Métricas](#5-métricas)
-6. [Auditoría](#6-auditoría)
+6. [Registro de jornada](#6-registro-de-jornada)
+7. [Auditoría](#7-auditoría)
+8. [Acciones protegidas](#8-acciones-protegidas)
 
 ---
 
 ## 1. Acceso al menú de administración
 
-El menú **Admin** aparece en la barra de navegación únicamente para los usuarios con rol de administrador. Al desplegarlo se ofrecen dos opciones.
+El menú **Admin** aparece en la barra de navegación únicamente para los usuarios con rol de administrador. Al desplegarlo se ofrecen cuatro opciones.
 
 <p align="center">
   <img src="../img/productos/admin1.png" alt="Menú de administración" width="760">
 </p>
-<p align="center"><em>Menú desplegable Admin con Panel de Gestión y Métricas.</em></p>
+<p align="center"><em>Menú desplegable Admin.</em></p>
 
 | Opción | Función |
 | :--- | :--- |
@@ -29,7 +31,7 @@ El menú **Admin** aparece en la barra de navegación únicamente para los usuar
 | **Registro de jornada** | Entradas, salidas y horas del personal |
 | **Auditoría** | Quién hizo qué en la aplicación, cuándo y desde dónde |
 
-> En una instalación nueva con datos de demostración (`APP_SEED_DEMO=true`), el usuario `admin` se crea con la contraseña definida en `APP_SEED_ADMIN_PASSWORD`. Esa contraseña no está en el repositorio.
+> En una instalación nueva con datos de demostración (`APP_SEED_DEMO=true`), el usuario `admin` se crea con la contraseña definida en `APP_SEED_ADMIN_PASSWORD`. Esa contraseña no está en el repositorio. Como el resto del personal, el administrador entra siempre con **verificación en dos pasos**: la primera vez la configura con su app de autenticación y guarda sus códigos de recuperación (paso a paso en la [guía del empleado](empleado.md#11-verificación-en-dos-pasos)). Su sesión se cierra tras 15 minutos sin actividad y, como mucho, a las 8 horas.
 
 ## 2. Panel de gestión
 
@@ -46,7 +48,7 @@ El **Panel de Administración** es el punto de entrada a la gestión de datos. M
 | :--- | :--- |
 | **Pedidos totales** | Número de pedidos registrados |
 | **Mesas disponibles** | Mesas libres sobre el total |
-| **Caja total** | Importe acumulado en caja |
+| **Caja total** | Ventas de los pedidos ya cobrados |
 | **Estado del sistema** | Situación operativa de la plataforma |
 
 ### 2.2. Tablas de gestión
@@ -70,7 +72,7 @@ La gestión de productos se toma como ejemplo del funcionamiento común de todas
 </p>
 <p align="center"><em>Listado de productos del catálogo.</em></p>
 
-La tabla muestra nombre, descripción, precio, tipo e imagen de cada producto, junto con el recuento total de registros.
+La tabla muestra nombre, descripción, precio, tipo e imagen de cada producto, junto con el recuento total de registros. Las tablas largas van por páginas, con el tamaño de página a elegir (10, 25, 50 o 100).
 
 | Elemento | Función |
 | :--- | :--- |
@@ -104,7 +106,7 @@ Se pulsa **Nuevo** y se completa el formulario **Gestión de Producto**:
 <p align="center">
   <img src="../img/productos/admin4.png" alt="Formulario de alta de producto" width="620">
 </p>
-<p align="center"><em>Formulario de alta de producto.</em></p>
+<p align="center"><em>Formulario de alta de producto, con las traducciones y la casilla de alérgenos.</em></p>
 
 Los cambios se confirman con **Guardar**. El botón **Volver** descarta la operación.
 
@@ -115,16 +117,16 @@ La vista de detalle muestra el registro seleccionado y ofrece el botón **Editar
 <p align="center">
   <img src="../img/productos/admin5.png" alt="Detalle de producto" width="620">
 </p>
-<p align="center"><em>Detalle de un producto.</em></p>
+<p align="center"><em>Detalle de un producto, con los iconos de sus alérgenos.</em></p>
 
 ### 3.5. Editar un producto
 
 El formulario de edición carga los datos existentes y la imagen actual. Se modifican los campos necesarios y se confirma con **Guardar**.
 
 <p align="center">
-  <img src="../img/productos/admin6.png" alt="Edición de producto" width="460">
+  <img src="../img/productos/admin6.png" alt="Edición de producto" width="760">
 </p>
-<p align="center"><em>Formulario de edición con los datos del producto cargados.</em></p>
+<p align="center"><em>Edición de las croquetas: traducciones, alérgenos revisados (gluten, huevos y lácteos) e imagen actual.</em></p>
 
 ## 4. Gestión de pedidos, usuarios, mesas y detalles
 
@@ -132,10 +134,33 @@ Las tablas de **pedidos**, **usuarios**, **mesas** y **detalles de pedido** sigu
 
 | Tabla | Uso principal |
 | :--- | :--- |
-| **Pedidos** | Consultar y corregir pedidos, estados y pagos |
+| **Pedidos** | Consultar y corregir pedidos, estados y pagos. Se filtra por estado y se ordena por fecha o importe |
 | **Detalles de pedido** | Revisar o ajustar las líneas de un pedido concreto |
 | **Usuarios** | Gestionar cuentas, roles y permisos |
 | **Mesas** | Mantener las mesas del establecimiento y su estado |
+
+<p align="center">
+  <img src="../img/productos/pedidos-admin.png" alt="Gestión de pedidos" width="760">
+</p>
+<p align="center"><em>Gestión de pedidos: uno para recoger, uno a domicilio y uno en mesa.</em></p>
+
+### 4.1. Usuarios y personal
+
+La tabla de usuarios indica el rol de cada cuenta y si tiene activa la verificación en dos pasos.
+
+<p align="center">
+  <img src="../img/productos/usuarios.png" alt="Gestión de usuarios" width="760">
+</p>
+<p align="center"><em>Gestión de usuarios: el administrador, una clienta y una empleada.</em></p>
+
+- **Alta de un empleado.** **Crear Nuevo** abre el formulario: usuario, correo, contraseña inicial, rol **EMPLEADO** y sus datos. Las cuentas que crea el administrador no necesitan confirmar el correo. En su primera entrada, el empleado configura su verificación en dos pasos.
+- **Restablecer la verificación en dos pasos.** Si un empleado pierde el móvil y los códigos de recuperación, el icono **Restablecer verificación en dos pasos** de su fila se la quita y cierra sus sesiones. En su próxima entrada la configura de nuevo. La del propio administrador no se puede quitar así.
+- **Cambiar la contraseña o los roles** de otro usuario cierra todas sus sesiones abiertas.
+
+<p align="center">
+  <img src="../img/productos/usuario-alta.png" alt="Alta de un empleado" width="760">
+</p>
+<p align="center"><em>Alta de una empleada con el rol EMPLEADO.</em></p>
 
 > Las operaciones de eliminación son definitivas. Se recomienda revisar el registro con la acción **Ver** antes de eliminarlo.
 
@@ -195,7 +220,20 @@ Gráfico circular que muestra la distribución de los pedidos entre **A domicili
 
 La pestaña **Todas las métricas** reúne los tres bloques anteriores en una única vista.
 
-## 6. Auditoría
+## 6. Registro de jornada
+
+**Admin → Registro de jornada** (`/admin/registro-jornada`) muestra las entradas y salidas del personal. El turno empieza al iniciar sesión y termina con **Terminar turno**; si el empleado no lo pulsa, se cierra solo con su última actividad cuando ya no le quedan sesiones abiertas.
+
+<p align="center">
+  <img src="../img/productos/registro-jornada.png" alt="Registro de jornada" width="760">
+</p>
+<p align="center"><em>Registro de jornada de los últimos 7 días, con el turno de la empleada en curso.</em></p>
+
+- **Periodo:** rangos rápidos (**Hoy**, **Últimos 7 días**, **Últimos 30 días**) o fechas a mano con **Consultar**.
+- **Tarjetas:** el total de horas del periodo y una tarjeta por persona con sus horas y su número de turnos.
+- **Tabla:** cada turno con su fecha, entrada, salida, duración y estado (**En curso**, **Terminado** o **Cerrado sin fichar**), por páginas.
+
+## 7. Auditoría
 
 **Admin → Auditoría** (`/admin/auditoria`) muestra el registro de lo que pasa en la cuenta de cada usuario y en la gestión: sirve para investigar un problema («¿quién cambió los roles de este empleado?», «¿alguien está probando contraseñas?») y para demostrar lo que ocurrió. Las entradas no se pueden modificar ni borrar desde la aplicación y se borran solas al año.
 
@@ -208,4 +246,13 @@ La pestaña **Todas las métricas** reúne los tres bloques anteriores en una ú
 | **IP** | Desde dónde se hizo |
 | **Detalle** | Sobre quién se actuó (por ejemplo, `usuario 12 (ana)`), qué cambió (por ejemplo, `roles: CLIENTE -> EMPLEADO`) y la petición (`PUT /usuarios/12`). Nunca contraseñas, códigos ni enlaces |
 
-Por defecto se ven los últimos 7 días. Se puede filtrar por fechas, por usuario (basta con una parte del nombre), por acción y por resultado; hay 50 entradas por página.
+Por defecto se ven los últimos 7 días, con los mismos rangos rápidos que el registro de jornada. Se puede filtrar por fechas, por usuario (basta con una parte del nombre), por acción y por resultado; hay 50 entradas por página.
+
+<p align="center">
+  <img src="../img/productos/auditoria.png" alt="Registro de auditoría" width="760">
+</p>
+<p align="center"><em>Auditoría de una instalación recién estrenada: el administrador entra y configura su verificación en dos pasos, da de alta a una empleada, que hace lo mismo, una clienta se registra y la caja se abre y se cierra.</em></p>
+
+## 8. Acciones protegidas
+
+Algunas acciones piden **confirmar que eres tú** (el código de la app o, sin la verificación en dos pasos, la contraseña) si han pasado más de 5 minutos desde que se inició sesión o desde la última confirmación: crear y borrar usuarios, editar a otro usuario (sus datos, su contraseña o sus roles), restablecer la verificación en dos pasos de un empleado, y las acciones delicadas del propio perfil (cambiar el correo, descargar los datos, cambiar la verificación en dos pasos). Así, una sesión que se haya quedado abierta en otro ordenador no basta para hacerlas.

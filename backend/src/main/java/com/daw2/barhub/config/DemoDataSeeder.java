@@ -22,7 +22,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Datos de demostracion (productos con sus traducciones, mesas y un administrador).
+ * Datos de demostracion (productos con sus traducciones y alergenos, mesas y un administrador).
  * Solo se ejecuta con APP_SEED_DEMO=true. La contrasena del administrador sale de
  * APP_SEED_ADMIN_PASSWORD: no hay ninguna contrasena en el codigo ni en el repositorio.
  */
@@ -60,6 +60,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     public void run(String... args) throws Exception {
         cargarCatalogo();
         traducirCatalogo();
+        declararAlergenos();
         crearAdministrador();
     }
 
@@ -84,6 +85,16 @@ public class DemoDataSeeder implements CommandLineRunner {
     private void traducirCatalogo() throws Exception {
         try (Connection conexion = dataSource.getConnection()) {
             ScriptUtils.executeSqlScript(conexion, new ClassPathResource("demo/demo-traducciones.sql"));
+        }
+    }
+
+    /**
+     * Alergenos de los productos de demostracion. Como las traducciones, se ejecuta en cada arranque
+     * y solo toca los productos que aun no los tienen indicados.
+     */
+    private void declararAlergenos() throws Exception {
+        try (Connection conexion = dataSource.getConnection()) {
+            ScriptUtils.executeSqlScript(conexion, new ClassPathResource("demo/demo-alergenos.sql"));
         }
     }
 

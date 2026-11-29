@@ -85,9 +85,9 @@ class CajaServiceImplTest {
     @Test
     void cajaActualCalculaElEfectivoEsperado() {
         Caja caja = cajaAbierta("100.00", null);
-        caja.setVentasEfectivo(new BigDecimal("40.00"));
         when(cajaRepository.findFirstByEstadoOrderByFechaAperturaDesc(EstadoCaja.ABIERTA))
                 .thenReturn(Optional.of(caja));
+        ventas("40.00", "12.50");
 
         CajaDto dto = servicio.obtenerCajaActual().orElseThrow();
 
@@ -96,11 +96,60 @@ class CajaServiceImplTest {
     }
 
     @Test
+    void cajaActualMuestraLoCobradoDesdeQueSeAbrioAunqueAunNoEsteGuardado() {
+        // Al abrirla, las ventas guardadas son cero: solo se fijan al cerrar
+        Caja caja = cajaAbierta("150.00", null);
+        caja.setVentasEfectivo(BigDecimal.ZERO);
+        caja.setVentasTarjeta(BigDecimal.ZERO);
+        when(cajaRepository.findFirstByEstadoOrderByFechaAperturaDesc(EstadoCaja.ABIERTA))
+                .thenReturn(Optional.of(caja));
+        ventas("15.50", "8.00");
+
+        CajaDto dto = servicio.obtenerCajaActual().orElseThrow();
+
+        assertEquals(0, new BigDecimal("15.50").compareTo(dto.getVentasEfectivo()));
+        assertEquals(0, new BigDecimal("8.00").compareTo(dto.getVentasTarjeta()));
+        assertEquals(0, new BigDecimal("165.50").compareTo(dto.getEfectivoEsperado()));
+        // y no se guarda nada al consultarla
+        verify(cajaRepository, never()).save(any(Caja.class));
+    }
+
+    @Test
+    void cajaActualSinVentasNiFondoNoFalla() {
+        Caja caja = cajaAbierta("0", null);
+        caja.setMontoInicial(null);
+        when(cajaRepository.findFirstByEstadoOrderByFechaAperturaDesc(EstadoCaja.ABIERTA))
+                .thenReturn(Optional.of(caja));
+        ventas(null, null);
+
+        CajaDto dto = servicio.obtenerCajaActual().orElseThrow();
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(dto.getVentasEfectivo()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(dto.getEfectivoEsperado()));
+    }
+
+    @Test
     void historialDevuelveUnaFilaPorCaja() {
         when(cajaRepository.findAllByOrderByFechaAperturaDesc())
                 .thenReturn(List.of(cajaAbierta("10.00", null), cajaAbierta("20.00", null)));
 
         assertEquals(2, servicio.obtenerHistorial().size());
+    }
+
+    @Test
+    void enElHistorialLaCajaAbiertaLlevaLoCobradoYLasCerradasLoGuardado() {
+        Caja abierta = cajaAbierta("100.00", null);
+        Caja cerrada = cajaAbierta("50.00", null);
+        cerrada.setEstado(EstadoCaja.CERRADA);
+        cerrada.setVentasEfectivo(new BigDecimal("30.00"));
+        when(cajaRepository.findAllByOrderByFechaAperturaDesc()).thenReturn(List.of(abierta, cerrada));
+        ventas("12.00", "0");
+
+        List<CajaDto> historial = servicio.obtenerHistorial();
+
+        assertEquals(0, new BigDecimal("12.00").compareTo(historial.get(0).getVentasEfectivo()));
+        assertEquals(0, new BigDecimal("30.00").compareTo(historial.get(1).getVentasEfectivo()));
+        assertEquals(0, new BigDecimal("80.00").compareTo(historial.get(1).getEfectivoEsperado()));
     }
 
     // ---------- abrir ----------

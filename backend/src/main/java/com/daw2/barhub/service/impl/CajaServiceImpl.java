@@ -32,7 +32,26 @@ public class CajaServiceImpl implements CajaService {
     @Transactional(readOnly = true)
     public Optional<CajaDto> obtenerCajaActual() {
         return cajaRepository.findFirstByEstadoOrderByFechaAperturaDesc(EstadoCaja.ABIERTA)
-                .map(this::mapToDTO);
+                .map(this::conVentasHastaAhora);
+    }
+
+    /**
+     * La caja abierta con lo cobrado desde que se abrio. Las ventas de la caja solo se guardan al
+     * cerrarla, asi que mientras esta abierta se calculan en cada consulta (sin guardarlas).
+     */
+    private CajaDto conVentasHastaAhora(Caja caja) {
+        LocalDateTime ahora = LocalDateTime.now(ZoneId.of("Europe/Madrid"));
+        BigDecimal efectivo = cero(pedidoRepository.sumVentasEfectivoEntreFechas(caja.getFechaApertura(), ahora));
+        BigDecimal tarjeta = cero(pedidoRepository.sumVentasTarjetaEntreFechas(caja.getFechaApertura(), ahora));
+        CajaDto dto = mapToDTO(caja);
+        dto.setVentasEfectivo(efectivo);
+        dto.setVentasTarjeta(tarjeta);
+        dto.setEfectivoEsperado(cero(caja.getMontoInicial()).add(efectivo));
+        return dto;
+    }
+
+    private static BigDecimal cero(BigDecimal valor) {
+        return valor != null ? valor : BigDecimal.ZERO;
     }
 
     @Override
@@ -105,7 +124,7 @@ public class CajaServiceImpl implements CajaService {
     @Transactional(readOnly = true)
     public List<CajaDto> obtenerHistorial() {
         return cajaRepository.findAllByOrderByFechaAperturaDesc().stream()
-                .map(this::mapToDTO)
+                .map(caja -> caja.getEstado() == EstadoCaja.ABIERTA ? conVentasHastaAhora(caja) : mapToDTO(caja))
                 .toList();
     }
 

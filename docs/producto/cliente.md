@@ -13,6 +13,7 @@ Esta guía describe cómo utilizar BarHub 2.0 desde la perspectiva del cliente: 
 7. [Perfil de usuario](#7-perfil-de-usuario)
 8. [Modo oscuro](#8-modo-oscuro)
 9. [Idioma](#9-idioma)
+10. [Desde el móvil](#10-desde-el-móvil)
 
 ---
 
@@ -60,9 +61,29 @@ Para crear una cuenta se completan los siguientes campos y se aceptan la Políti
 </p>
 <p align="center"><em>Formularios de registro (izquierda) e inicio de sesión (derecha).</em></p>
 
+Al registrarse llega un correo con un enlace para **confirmar la dirección**. Hasta abrirlo no se puede iniciar sesión; si el correo no llega, la pantalla de inicio de sesión permite pedir otro. El enlace caduca en 24 horas.
+
 ### 3.2. Inicio de sesión
 
-Se introducen el **nombre de usuario** y la **contraseña**. El icono situado en el campo de contraseña permite mostrarla u ocultarla.
+Se introducen el **nombre de usuario** y la **contraseña**. El icono situado en el campo de contraseña permite mostrarla u ocultarla. Tras 5 intentos fallidos seguidos, la cuenta se bloquea 15 minutos.
+
+Si el cliente ha activado la **verificación en dos pasos** en su perfil (para los clientes es opcional), después de la contraseña se pide el código de 6 dígitos de su app de autenticación. Sin el móvil, se puede entrar con uno de los códigos de recuperación, que solo sirve una vez.
+
+<p align="center">
+  <img src="../img/productos/dos-factores.png" alt="Segundo paso del inicio de sesión" width="560">
+</p>
+<p align="center"><em>Segundo paso del inicio de sesión, con el código de la app.</em></p>
+
+La sesión se cierra sola tras una hora sin actividad. Dos minutos antes aparece un aviso con **Seguir conectado**.
+
+### 3.3. Recuperar la contraseña
+
+Desde el inicio de sesión, **¿Has olvidado tu contraseña?** lleva a esta pantalla. Se escribe el correo de la cuenta y llega un enlace para elegir una contraseña nueva, que caduca en 30 minutos y solo vale una vez. La respuesta es la misma exista o no la cuenta, para no revelar qué correos están registrados. Al cambiar la contraseña se cierran todas las sesiones abiertas.
+
+<p align="center">
+  <img src="../img/productos/recuperar.png" alt="Recuperar la contraseña" width="560">
+</p>
+<p align="center"><em>Recuperar la contraseña.</em></p>
 
 ## 4. Realizar un pedido
 
@@ -71,7 +92,7 @@ Los pedidos se realizan desde la **Carta Digital**. Antes de añadir productos e
 <p align="center">
   <img src="../img/productos/carta1.png" alt="Carta digital" width="760">
 </p>
-<p align="center"><em>Carta digital con la selección de modalidad y las categorías de producto.</em></p>
+<p align="center"><em>Carta digital con la selección de modalidad, el buscador y las categorías de producto.</em></p>
 
 ### 4.1. Modalidades de pedido
 
@@ -83,12 +104,12 @@ Los pedidos se realizan desde la **Carta Digital**. Antes de añadir productos e
 
 ### 4.2. Pedido en mesa
 
-La mesa se asocia al pedido mediante el código QR de la mesa o, en su defecto, seleccionando su número en el desplegable **Mesa asignada**. El listado muestra el estado de cada mesa (disponible, ocupada o reservada). Hasta que no se indica la mesa, la carta muestra un aviso y no permite añadir productos.
+La mesa se asocia al pedido escaneando el **código QR** de la mesa, que abre la carta con la mesa ya elegida y lo indica con un aviso. Sin QR, se elige su número en el desplegable **Mesa asignada**, que muestra el estado de cada mesa (disponible, ocupada o reservada). Hasta que no se indica la mesa, la carta muestra un aviso y no permite añadir productos.
 
 <p align="center">
   <img src="../img/productos/carta2.png" alt="Selección de mesa" width="620">
 </p>
-<p align="center"><em>Selección de la mesa asignada.</em></p>
+<p align="center"><em>Mesa detectada al escanear su código QR.</em></p>
 
 ### 4.3. Pedido para recoger
 
@@ -120,7 +141,7 @@ Con sesión iniciada, el botón **Usar mis datos** completa el formulario con la
 
 ### 4.5. Selección de productos
 
-1. Elegir la categoría: **Todos**, **Bebidas**, **Entrantes**, **Tapas** o **Postres**.
+1. Buscar el producto por su nombre o su descripción en **Buscar un plato o una bebida...** (no hace falta escribir las tildes) o elegir la categoría: **Todos**, **Bebidas**, **Entrantes**, **Tapas** o **Postres**. Con muchos productos, la carta se reparte en páginas.
 2. Ajustar la cantidad de cada producto con los botones **+** y **−**. Cada producto muestra sus alérgenos con iconos (un círculo de color con un dibujo por alérgeno; al pasar el ratón sale el nombre, y un lector de pantalla lo lee). Si no lleva ninguno de declaración obligatoria lo dice, y si el bar aún no los ha indicado pone «Alérgenos: pregunta al personal».
 3. Revisar el **total estimado** en la barra inferior.
 4. Pulsar **Confirmar Pedido**.
@@ -128,9 +149,14 @@ Con sesión iniciada, el botón **Usar mis datos** completa el formulario con la
 <p align="center">
   <img src="../img/productos/carta5.png" alt="Selección de productos y total estimado" width="620">
 </p>
-<p align="center"><em>Selección de productos y barra de total estimado.</em></p>
+<p align="center"><em>Productos con sus alérgenos y barra con el total estimado.</em></p>
 
 **Alergias e intolerancias.** Encima de los productos, el desplegable **Alergias e intolerancias** muestra los 14 alérgenos de declaración obligatoria (Reglamento (UE) 1169/2011) con su icono y su nombre. Al marcar uno, queda tachado en rojo y la carta esconde los productos que lo llevan y también los que aún no tienen la información, e indica cuántos ha ocultado y por qué. **Quitar el filtro** los vuelve a mostrar. La elección se recuerda en el navegador para la próxima visita. La información la indica el bar según la receta: con una alergia grave, conviene confirmarla con el personal.
+
+<p align="center">
+  <img src="../img/productos/carta-alergenos.png" alt="Filtro de alérgenos" width="760">
+</p>
+<p align="center"><em>Filtro de alérgenos: con el gluten marcado, la carta oculta los 5 productos que lo llevan.</em></p>
 
 ## 5. Resumen, pago y confirmación
 
@@ -150,13 +176,18 @@ La pantalla **Resumen del Pedido** reúne los datos de entrega, la tabla de prod
 
 ### 5.2. Finalización
 
-- **Confirmar y Finalizar Pedido** registra el pedido y lo envía al personal.
+- **Confirmar y Finalizar Pedido** registra el pedido, lo envía al personal al momento y muestra el número del pedido y el total. Desde ese aviso, **Seguir mi pedido** lleva al seguimiento y **Volver a la Carta**, a la carta.
 - **Cancelar Pedido** descarta la operación.
 - **Volver a la Carta** permite modificar la selección.
 
+<p align="center">
+  <img src="../img/productos/pedido-hecho.png" alt="Pedido realizado" width="620">
+</p>
+<p align="center"><em>Aviso de pedido realizado, con su número y el total.</em></p>
+
 ### 5.3. Ticket
 
-Al finalizar se genera un **ticket simplificado** con el número de pedido, la fecha, la modalidad, el detalle de productos, el total con IVA incluido y el método de pago.
+Al finalizar se descarga un **ticket simplificado** en PDF con el número de pedido, la fecha, la modalidad, el detalle de productos, el total con IVA incluido y el método de pago.
 
 <p align="center">
   <img src="../img/productos/ticket.png" alt="Ticket simplificado" width="260">
@@ -167,32 +198,28 @@ Al finalizar se genera un **ticket simplificado** con el número de pedido, la f
 
 Los usuarios con sesión iniciada disponen de la opción **Sigue tu pedido**, que muestra el estado de sus comandas. Los cambios de estado los realizan los empleados y se ven al momento, sin recargar la página. Solo llegan los avisos de los pedidos propios.
 
-| Fase | Significado |
-| :--- | :--- |
-| **Recibido** | El pedido ha sido registrado |
-| **En cocina** | El pedido se está preparando |
-| **Listo para servir** | El pedido está preparado |
-| **Entregado** | El pedido ha sido servido o entregado |
+| Fase | En mesa | Para recoger | A domicilio |
+| :--- | :--- | :--- | :--- |
+| 1 | **Recibido**: el pedido está registrado | **Recibido** | **Recibido** |
+| 2 | **En cocina**: se está preparando | **En cocina** | **En cocina** |
+| 3 | **Listo para servir** | **Listo para recoger** | **De camino** |
+| 4 | **Entregado** | **Entregado** | **Entregado** |
 
 <p align="center">
   <img src="../img/productos/seguimiento.png" alt="Seguimiento del pedido" width="560">
 </p>
-<p align="center"><em>Seguimiento del pedido con su línea de estados y el detalle de artículos.</em></p>
+<p align="center"><em>Seguimiento de un pedido para recoger que ya está listo.</em></p>
 
-Cada pedido muestra su número, la modalidad (por ejemplo, «En mesa · Mesa 1»), la fecha, el total y un desplegable con los artículos incluidos.
+Cada pedido muestra su número, la modalidad (por ejemplo, «Para recoger en tienda»), la fecha, el total y un desplegable con los artículos incluidos.
 
 ## 7. Perfil de usuario
 
 La sección **Mi Perfil** se organiza en una cabecera y varias pestañas. La cabecera muestra la foto (al pulsarla se cambia), el nombre, el rol, la fecha de alta y el estado de la cuenta: si el correo está verificado y si la verificación en dos pasos está activa. Cada pestaña tiene su propia dirección (`/perfil/datos`, `/perfil/direccion`, `/perfil/cuenta`, `/perfil/seguridad`, `/perfil/privacidad`) y su propio botón de guardar, así que un error en una no impide guardar otra. En el móvil, las pestañas se muestran en una fila que se desliza.
 
-> Las capturas son de la versión anterior del perfil, de una sola página.
-
 <p align="center">
-  <img src="../img/productos/perfil1.png" alt="Perfil de usuario" width="420">
-  &nbsp;&nbsp;&nbsp;
-  <img src="../img/productos/perfil2.png" alt="Cambio de foto de perfil" width="300">
+  <img src="../img/productos/perfil1.png" alt="Perfil: datos personales" width="760">
 </p>
-<p align="center"><em>Perfil de usuario (izquierda) y ventana de cambio de foto (derecha).</em></p>
+<p align="center"><em>Cabecera del perfil y pestaña Datos personales.</em></p>
 
 | Pestaña | Contenido |
 | :--- | :--- |
@@ -202,7 +229,27 @@ La sección **Mi Perfil** se organiza en una cabecera y varias pestañas. La cab
 | **Seguridad** | Cambiar la contraseña (pide la actual y cierra las sesiones abiertas en otros navegadores); activar la verificación en dos pasos con una app de autenticación, generar códigos de recuperación nuevos o desactivarla (solo los clientes: para el personal es obligatoria); y la lista de **sesiones abiertas** (navegador, IP, última actividad) con **Cerrar** y **Cerrar todas las demás** |
 | **Privacidad** | **Descargar mis datos**: un archivo JSON con la cuenta, la dirección, los pedidos y las sesiones, sin la contraseña. **Eliminar mi cuenta** (solo clientes): se escribe el nombre de usuario para confirmar; se borran los datos personales y se cierran todas las sesiones, y los pedidos se conservan como registro de venta sin nada que identifique a la persona. No se puede deshacer, y llega un aviso al correo |
 
+<p align="center">
+  <img src="../img/productos/perfil-cuenta.png" alt="Perfil: cuenta y correo" width="760">
+</p>
+<p align="center"><em>Pestaña Cuenta y correo.</em></p>
+
+<p align="center">
+  <img src="../img/productos/perfil-seguridad.png" alt="Perfil: seguridad" width="760">
+</p>
+<p align="center"><em>Pestaña Seguridad: contraseña, verificación en dos pasos y sesiones abiertas.</em></p>
+
+<p align="center">
+  <img src="../img/productos/perfil-privacidad.png" alt="Perfil: privacidad" width="760">
+</p>
+<p align="center"><em>Pestaña Privacidad: descargar los datos y eliminar la cuenta.</em></p>
+
 **Foto de perfil**: se pulsa la foto de la cabecera, se arrastra o elige el archivo y se guarda con **Guardar foto**. Formatos JPG, PNG o WebP, máximo 5 MB; si el archivo no es una imagen real, se rechaza.
+
+<p align="center">
+  <img src="../img/productos/perfil2.png" alt="Cambio de foto de perfil" width="620">
+</p>
+<p align="center"><em>Ventana para cambiar la foto de perfil.</em></p>
 
 Cambiar el correo, descargar los datos, eliminar la cuenta, activar o desactivar la verificación en dos pasos y generar códigos nuevos son acciones protegidas: si han pasado más de 5 minutos desde que se inició sesión, se pide antes la contraseña (o el código de la app, si ya está activada).
 
@@ -219,6 +266,20 @@ El interruptor situado en la esquina superior derecha de la barra de navegación
 
 ## 9. Idioma
 
-El desplegable **ES · Español** de la barra de navegación cambia toda la parte del cliente (portada, carta, pedido, seguimiento, inicio de sesión, registro, perfil, contacto y textos legales) a **portugués** o **inglés** al momento, sin recargar. La primera visita sale siempre en español y en modo claro; lo que elija el visitante se recuerda en su navegador. Los precios se muestran con el formato de cada idioma y los alérgenos con su nombre oficial en cada uno.
+Los tres botones redondos con la bandera de cada idioma, junto al del modo oscuro, cambian toda la parte del cliente (portada, carta, pedido, seguimiento, inicio de sesión, registro, perfil, contacto y textos legales) a **portugués** o **inglés** al momento, sin recargar. La primera visita sale siempre en español y en modo claro; lo que elija el visitante se recuerda en su navegador. Los precios se muestran con el formato de cada idioma y los alérgenos con su nombre oficial en cada uno.
 
-El selector son tres botones redondos con la bandera de cada idioma, junto al del modo oscuro. Los nombres y descripciones de los productos salen en el idioma elegido cuando el bar los ha traducido; si no, en español. El ticket en PDF sale siempre en español.
+Los nombres y descripciones de los productos salen en el idioma elegido cuando el bar los ha traducido; si no, en español. El ticket en PDF sale siempre en español. Las pantallas del personal y de la administración están solo en español.
+
+<p align="center">
+  <img src="../img/productos/carta-ingles.png" alt="Carta en inglés" width="760">
+</p>
+<p align="center"><em>La carta en inglés.</em></p>
+
+## 10. Desde el móvil
+
+La web se adapta al móvil: el menú se recoge en un botón, la carta muestra los productos de uno en uno con sus alérgenos y el total estimado queda fijo abajo. Es la forma habitual de pedir en mesa, escaneando el QR.
+
+<p align="center">
+  <img src="../img/productos/carta-movil.png" alt="Carta en el móvil" width="300">
+</p>
+<p align="center"><em>La carta en el móvil.</em></p>

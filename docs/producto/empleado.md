@@ -4,16 +4,46 @@ Esta guía describe las vistas operativas disponibles para el personal del estab
 
 ## Índice
 
-1. [Navegación del personal](#1-navegación-del-personal)
+1. [Entrada, turno y navegación](#1-entrada-turno-y-navegación)
 2. [Estado de las mesas](#2-estado-de-las-mesas)
 3. [Pagos en efectivo](#3-pagos-en-efectivo)
 4. [Comandas](#4-comandas)
 5. [Caja](#5-caja)
 6. [Flujo de trabajo recomendado](#6-flujo-de-trabajo-recomendado)
+7. [Desde el móvil](#7-desde-el-móvil)
 
 ---
 
-## 1. Navegación del personal
+## 1. Entrada, turno y navegación
+
+### 1.1. Verificación en dos pasos
+
+El personal entra siempre con **verificación en dos pasos**. La primera vez, después de la contraseña, la pantalla pide configurarla: se instala una app de autenticación (Google Authenticator, Microsoft Authenticator o Aegis), se escanea el QR o se escribe la clave a mano, y se escribe el código de 6 dígitos que muestra la app.
+
+<p align="center">
+  <img src="../img/productos/dos-factores-activar.png" alt="Activar la verificación en dos pasos" width="620">
+</p>
+<p align="center"><em>Configuración de la verificación en dos pasos en la primera entrada (la clave es de una base de datos de prueba ya borrada).</em></p>
+
+Después se muestran **10 códigos de recuperación**, que se descargan o se copian y no se vuelven a enseñar. Cada uno sirve una sola vez para entrar sin el móvil. Si se pierden el móvil y los códigos, el administrador restablece la verificación y hay que configurarla de nuevo.
+
+<p align="center">
+  <img src="../img/productos/codigos-recuperacion.png" alt="Códigos de recuperación" width="620">
+</p>
+<p align="center"><em>Códigos de recuperación (de una base de datos de prueba ya borrada).</em></p>
+
+En las entradas siguientes basta con la contraseña y el código de la app. La sesión del personal se cierra sola tras 30 minutos sin actividad (con un aviso dos minutos antes) y, como mucho, a las 10 horas.
+
+### 1.2. Turno
+
+El **turno** empieza al iniciar sesión y termina con **Terminar turno**, en el menú del usuario (arriba a la derecha). Si no se pulsa, se cierra solo con la última actividad cuando ya no quedan sesiones abiertas. El administrador ve las horas de cada persona en el registro de jornada.
+
+<p align="center">
+  <img src="../img/productos/menu-empleado.png" alt="Menú del personal" width="760">
+</p>
+<p align="center"><em>Barra del personal y menú del usuario con «Terminar turno».</em></p>
+
+### 1.3. Secciones
 
 La barra superior muestra las secciones habituales del cliente (**Inicio**, **Carta**, **Sigue tu pedido**) y las específicas del personal.
 
@@ -51,6 +81,11 @@ Los empleados solo cambian el estado; crear mesas, cambiar su código o borrarla
 
 ### 2.3. Código QR
 
+<p align="center">
+  <img src="../img/productos/mesa-qr.png" alt="Código QR de una mesa" width="620">
+</p>
+<p align="center"><em>Código QR de una mesa, listo para descargar e imprimir.</em></p>
+
 El botón **Ver QR de Mesa** muestra el código QR de cada mesa, que los clientes escanean para pedir desde la carta con la mesa ya elegida. Se dibuja en el propio navegador con la dirección de la web en la que se está (en local, `http://localhost`; en producción, el dominio real), y **Descargar para imprimir** lo guarda como imagen PNG. El botón **Refrescar Sala** actualiza la información.
 
 ## 3. Pagos en efectivo
@@ -62,7 +97,7 @@ La vista **Cobros en Efectivo** reúne los pedidos que el cliente ha decidido ab
 </p>
 <p align="center"><em>Listado de cuentas pendientes de cobro.</em></p>
 
-En la cabecera se indican el **número de pedidos pendientes** y el **importe total por cobrar**. Cada línea muestra el número de pedido, la modalidad (mesa, a domicilio), el importe y el botón **Cobrar**.
+En la cabecera se indican el **número de pedidos pendientes** y el **importe total por cobrar**. Cada línea muestra el número de pedido, la modalidad (mesa, a domicilio o para recoger), el importe y el botón **Cobrar**.
 
 ### 3.1. Registrar un cobro
 
@@ -72,11 +107,11 @@ En la cabecera se indican el **número de pedidos pendientes** y el **importe to
 4. Pulsar **Confirmar y Registrar Pago**.
 
 <p align="center">
-  <img src="../img/productos/pagos2.png" alt="Ventana de cobro" width="420">
+  <img src="../img/productos/pagos2.png" alt="Ventana de cobro" width="760">
 </p>
-<p align="center"><em>Ventana de cobro con cálculo del cambio.</em></p>
+<p align="center"><em>Ventana de cobro: 11,50 € con 10 € de más entregados, 10,00 € de cambio.</em></p>
 
-Los cobros registrados quedan incorporados a las ventas en efectivo del turno de caja.
+Al registrarlo, el pedido sale de la lista y queda pagado. Los pedidos pagados con tarjeta no aparecen aquí: se cobran en la web antes de crearse.
 
 ## 4. Comandas
 
@@ -85,7 +120,7 @@ La **Pantalla de Comandas (KDS)** permite controlar la cocina, la sala, las reco
 <p align="center">
   <img src="../img/productos/comandas.png" alt="Pantalla de comandas" width="760">
 </p>
-<p align="center"><em>Pantalla de comandas.</em></p>
+<p align="center"><em>Pantalla de comandas con un pedido en mesa listo, uno a domicilio de camino y uno para recoger en cocina.</em></p>
 
 ### 4.1. Filtros
 
@@ -99,7 +134,7 @@ La **Pantalla de Comandas (KDS)** permite controlar la cocina, la sala, las reco
 
 ### 4.2. Tarjeta de comanda
 
-Cada comanda indica la modalidad y el número de pedido (por ejemplo, «Mesa 1 · #4» o «A Domicilio · #6»), el estado actual, la hora, el tipo de consumo, el importe total y el listado de productos con sus cantidades.
+Cada comanda indica la modalidad y el número de pedido (por ejemplo, «Mesa 2 · #1» o «A Domicilio · #2»), el estado actual, la hora, el tipo de consumo, el importe total y el listado de productos con sus cantidades.
 
 ### 4.2.1. Aviso sonoro
 
@@ -111,12 +146,18 @@ El botón **Activar aviso sonoro** de la cabecera hace que suenen dos pitidos co
 
 ### 4.3. Cambio de estado
 
-Los botones situados en la parte inferior de la tarjeta permiten avanzar el pedido. Cada cambio se refleja al momento en la vista de seguimiento del cliente.
+Los botones situados en la parte inferior de la tarjeta permiten avanzar el pedido. Cada cambio se confirma con un aviso en la esquina superior derecha y se refleja al momento en el seguimiento del cliente.
 
 | Modalidad | Estados disponibles |
 | :--- | :--- |
 | **En mesa** | En cocina, Listo, Servido |
+| **Para recoger** | En cocina, Listo p/ Recoger, Entregado |
 | **A domicilio** | En cocina, Listo, De camino, Entregado |
+
+<p align="center">
+  <img src="../img/productos/comandas-aviso.png" alt="Aviso de cambio de estado" width="760">
+</p>
+<p align="center"><em>El pedido para recoger pasa a «Listo p/ Recoger» y el aviso lo confirma.</em></p>
 
 ## 5. Caja
 
@@ -125,7 +166,7 @@ La sección **Control y Arqueo de Caja** gestiona los turnos de caja y el cuadre
 <p align="center">
   <img src="../img/productos/caja.png" alt="Control y arqueo de caja" width="760">
 </p>
-<p align="center"><em>Control y arqueo de caja con la caja cerrada.</em></p>
+<p align="center"><em>Caja recién abierta con 150 € de fondo, el arqueo, y el historial de la semana con una caja cerrada a la que le faltaban 1,50 €.</em></p>
 
 ### 5.1. Apertura de caja
 
@@ -138,13 +179,17 @@ Con la caja cerrada se muestra el formulario de apertura:
 
 Se confirma con **Abrir Caja Diaria**. Mientras la caja permanece abierta se registran las ventas del turno.
 
-### 5.2. Cierre y arqueo
+### 5.2. Cifras del turno
 
-Al cerrar el turno se contabiliza el **efectivo real** existente en caja y se calcula la **diferencia** con respecto al importe esperado, a partir del fondo inicial y de las ventas en efectivo y con tarjeta.
+Con la caja abierta, cuatro cifras resumen el turno: el **fondo inicial**, las **ventas en efectivo**, las **ventas con tarjeta** y el **efectivo esperado en el cajón** (fondo más ventas en efectivo). Las ventas son las de los pedidos cobrados que se hicieron desde que se abrió la caja, y se actualizan al entrar o con **Actualizar**.
 
-### 5.3. Historial de cajas y arqueos
+### 5.3. Cierre y arqueo
 
-La tabla de historial conserva el registro de cada turno:
+Se cuenta el dinero del cajón y se escribe en **Efectivo contado**. El **descuadre** se calcula al momento: en verde si cuadra, en rojo si falta y en ámbar si sobra. Las **observaciones de cierre** sirven para explicar el descuadre. **Cerrar Caja y Finalizar Turno** guarda el arqueo.
+
+### 5.4. Historial de cajas y arqueos
+
+El historial se consulta por **semana**, **mes**, **año** o **todo**, con las flechas para ir al periodo anterior o al siguiente. Encima de la tabla se muestran los totales del periodo: número de cajas, efectivo, tarjeta y descuadre. La tabla va por páginas y conserva el registro de cada turno:
 
 | Columna | Descripción |
 | :--- | :--- |
@@ -155,7 +200,7 @@ La tabla de historial conserva el registro de cada turno:
 | Diferencia | Descuadre del turno (positivo o negativo) |
 | Estado | Abierta o cerrada |
 
-El botón **Actualizar Datos** refresca la información mostrada.
+El botón **Actualizar** refresca la información mostrada.
 
 ## 6. Flujo de trabajo recomendado
 
@@ -166,3 +211,12 @@ flowchart LR
     C --> D[Cobrar pagos<br/>en efectivo]
     D --> E[Cerrar caja<br/>y revisar la diferencia]
 ```
+
+## 7. Desde el móvil
+
+Todas las vistas del personal funcionan en el móvil. En **Pagos**, la ventana de cobro se abre desde abajo y ocupa la pantalla, con el total, el cambio y los atajos de billetes a mano.
+
+<p align="center">
+  <img src="../img/productos/pagos-movil.png" alt="Cobro desde el móvil" width="300">
+</p>
+<p align="center"><em>Cobro de un pedido a domicilio desde el móvil.</em></p>
