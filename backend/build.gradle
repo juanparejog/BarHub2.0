@@ -13,7 +13,7 @@ dependencyLocking {
 }
 
 group = 'com.daw2.barhub'
-version = '0.0.1-SNAPSHOT'
+version = '2.1.0'
 
 java {
     toolchain {
@@ -98,4 +98,9 @@ jacocoTestReport {
         xml.required = true
         html.required = true
     }
+}
+
+// Nombre fijo del jar, sin la version: el Dockerfile no cambia al subir de version
+tasks.named('bootJar') {
+    archiveFileName = 'barhub.jar'
 }

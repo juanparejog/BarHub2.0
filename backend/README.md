@@ -6,7 +6,7 @@ API REST de BarHub con Java 21 y Spring Boot 4.2. La documentación completa (ar
 
 ```bash
 ./gradlew test                       # tests unitarios y de integración, con cobertura (build/reports/jacoco)
-./gradlew bootJar -x test            # jar en build/libs
+./gradlew bootJar -x test            # jar en build/libs/barhub.jar
 ./gradlew bootRun                    # arranca en http://localhost:8080 (necesita MariaDB y las variables de entorno)
 ```
 

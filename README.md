@@ -21,6 +21,7 @@ Pedidos desde el móvil, comandas con actualización automática, control de caj
 ![SonarQube](https://img.shields.io/badge/Calidad-SonarQube_·_SonarCloud-4E9BCD?style=flat-square&logo=sonarqubeserver&logoColor=white)
 ![Snyk](https://img.shields.io/badge/Dependencias-Snyk-4C4A73?style=flat-square&logo=snyk&logoColor=white)
 ![Trivy](https://img.shields.io/badge/Contenedores-Trivy-1904DA?style=flat-square&logo=aqua&logoColor=white)
+![Versión](https://img.shields.io/badge/Versión-2.1.0-0A2342?style=flat-square)
 ![Licencia](https://img.shields.io/badge/Licencia-Propietaria-lightgrey?style=flat-square)
 
 [Funcionalidades](#funcionalidades) ·
@@ -54,11 +55,13 @@ Es la segunda versión de mi TFC. Esta vez me he centrado en tres cosas: redise�
 
 #### Cliente
 
-- Carta digital interactiva por QR
+- Carta digital por QR: el QR de la mesa abre la carta con la mesa ya elegida
+- Buscador, categorías y los 14 alérgenos del reglamento europeo, con filtro para ocultar lo que lleve cada uno
 - Pedido en mesa, a recoger o a domicilio
 - Seguimiento del pedido en tiempo real
 - Pago en efectivo y con tarjeta (Stripe en modo de pruebas, sin cargos reales), con el pago comprobado en el servidor
-- Registro de usuarios y perfil por pestañas: datos personales, dirección de entrega, cuenta y correo (cambio de correo con enlace de confirmación), seguridad (contraseña, verificación en dos pasos y sesiones abiertas) y privacidad (descargar mis datos y eliminar la cuenta)
+- Registro con confirmación del correo, recuperación de la contraseña y verificación en dos pasos opcional
+- Perfil por pestañas: datos personales, dirección de entrega, cuenta y correo (cambio de correo con enlace de confirmación), seguridad (contraseña, verificación en dos pasos y sesiones abiertas) y privacidad (descargar mis datos y eliminar la cuenta)
 - Historial de pedidos
 - Todo lo del cliente en español, portugués e inglés, con selector de banderas, y productos traducidos por el bar
 
@@ -70,16 +73,18 @@ Es la segunda versión de mi TFC. Esta vez me he centrado en tres cosas: redise�
 - Comandas, estado de mesas y pagos en tiempo real, con aviso sonoro opcional
 - Comanda impresa en formato ticket (impresora térmica de 80 mm) con los alérgenos
 - Confirmación de pagos en efectivo en barra y en mesa
-- Apertura y cierre de caja con arqueo
+- Apertura y cierre de caja con arqueo, ventas del turno al momento e historial por semana, mes o año
 - Control de descuadres por turno
+- Turno de cada empleado, que empieza al iniciar sesión y termina con «Terminar turno»
+- Verificación en dos pasos obligatoria para el personal
 
 </td>
 <td width="33%" valign="top">
 
 #### Administración
 
-- Gestión de productos, precios y disponibilidad
-- Gestión de mesas, pedidos y usuarios
+- Gestión de productos, precios, alérgenos y traducciones
+- Gestión de mesas, pedidos y usuarios, con paginación; alta de empleados y restablecimiento de su verificación en dos pasos
 - Roles: `admin`, `empleado` y `cliente`
 - Métricas: ingresos, productos más vendidos y horas pico
 - Registro de jornada del personal
@@ -111,7 +116,8 @@ flowchart LR
 | :--- | :--- |
 | **Backend** | Java 21, Spring Boot 4.2, Spring Security 7, JWT (jjwt 0.13), Gradle |
 | **Frontend** | Angular 22 (build con esbuild), TypeScript 6, Bootstrap 5.3, Bootstrap Icons |
-| **Base de datos** | MariaDB |
+| **Base de datos** | MariaDB, con TLS |
+| **Tests** | JUnit y Mockito (backend), Vitest (frontend), Playwright (E2E) |
 | **Infraestructura** | Docker (multi-stage), Docker Compose, Caddy, DuckDNS, Uptime Kuma, Mailpit (correo en local) |
 | **SOC** | Grafana Alloy, Loki, Alertmanager y Grafana ([`seguridad/soc/`](./seguridad/soc)) |
 | **Calidad y seguridad** | SonarQube / SonarCloud, Snyk, Trivy, GitHub Actions, Dependabot |
@@ -127,14 +133,17 @@ He intentado tratar la seguridad como parte del desarrollo y no como algo que se
 | **SonarQube** (local) | Backend | 48 incidencias | 0 abiertas, Quality Gate superado |
 | **SonarQube** (local) | Frontend | 1 de seguridad, 145 de fiabilidad, 173 de mantenibilidad | 0 abiertas, Quality Gate superado |
 | **SonarCloud** (CI, 15-nov-2026) | Repositorio completo | 10 de seguridad (C), 49 de fiabilidad (C), 363 de mantenibilidad (A) | 0 de seguridad (A), 45 de fiabilidad (A), 363 de mantenibilidad (A) |
-| **Snyk** | Dependencias del backend | 136 incidencias | 2 (reanálisis del 21-nov-2026, con Spring Boot 4.2): ninguna crítica y ninguna explotable, sin parche publicado ([detalle](docs/auditorias.md)) |
-| **Snyk** | Dependencias del frontend | 29 incidencias | 0 (reanálisis del 21-nov-2026, con Angular 22) |
+| **SonarCloud** (CI, cierre de la 2.1, 28-nov-2026) | Código nuevo de la 2.1 | 131 incidencias, fiabilidad D y seguridad D, Quality Gate no superado | 0 abiertas, todo A, cobertura 81,6 %, Quality Gate superado ([detalle](docs/auditorias.md#revisión-del-28-de-noviembre-de-2026-cierre-de-la-21)) |
+| **Snyk** | Dependencias del backend | 136 incidencias | 2 (reanálisis del 28-nov-2026, con Spring Boot 4.2): ninguna crítica y ninguna explotable, sin parche publicado ([detalle](docs/auditorias.md)) |
+| **Snyk** | Dependencias del frontend y de los E2E | 29 incidencias | 0 (reanálisis del 28-nov-2026, con Angular 22) |
 | **Trivy** | Dockerfiles | 1 HIGH y 2 LOW | 0 (usuario no root y `HEALTHCHECK`) |
+| **Trivy** | Dependencias de todo el repositorio | — | 0 altas o críticas (28-nov-2026) |
+| **Dependabot** | Alertas de GitHub | 53 abiertas | 0 (28-nov-2026) |
 
 > El Quality Gate de SonarCloud se evalúa sobre el código nuevo de cada versión (`sonar.projectVersion`) y está superado desde la 2.0.3: la cobertura se mide en el backend con JaCoCo y los avisos que quedan están revisados. Desde la 2.1 el frontend también tiene tests (Vitest) y su cobertura se envía a SonarCloud, de modo que el código nuevo del frontend tiene que cumplir el mismo 80 % que el backend.
 
 > [!IMPORTANT]
-> Los avisos de Spring Framework 6.2, Spring Security 6.5 y Angular 14 solo tenían corrección migrando de versión mayor. En la 2.1 el backend ya está en Spring Boot 4.2 (Spring Framework 7 y Spring Security 7) y el frontend en Angular 22: Dependabot ha pasado de 53 alertas abiertas a 1, y Snyk de 54 incidencias (29 + 25) a 2 en el backend, que no son explotables en BarHub y no tienen parche ([detalle](docs/auditorias.md)).
+> Los avisos de Spring Framework 6.2, Spring Security 6.5 y Angular 14 solo tenían corrección migrando de versión mayor. En la 2.1 el backend ya está en Spring Boot 4.2 (Spring Framework 7 y Spring Security 7) y el frontend en Angular 22: Dependabot ha pasado de 53 alertas abiertas a 0, y Snyk de 54 incidencias (29 + 25) a 2 en el backend, que no son explotables en BarHub y no tienen parche ([detalle](docs/auditorias.md)).
 
 <!-- autenticacion -->
 ### Autenticación y sesiones
@@ -154,19 +163,23 @@ He intentado tratar la seguridad como parte del desarrollo y no como algo que se
 
 ### Pruebas de seguridad dinámicas
 
-Además de las auditorías estáticas, he probado el backend en ejecución (instancia local con Docker Compose). Los resultados están en [`docs/evidencias/`](./docs/evidencias).
+Además de las auditorías estáticas, he probado el backend en ejecución (instancia local con Docker Compose, a través de Caddy) con un script propio: en el cierre de la 2.1, **138 comprobaciones y 0 fallos** ([informe](docs/evidencias/seguridad-2026-11-28.md)). La pasada final de todas las pruebas automáticas está en [`docs/evidencias/cierre-2.1-2026-11-28.md`](docs/evidencias/cierre-2.1-2026-11-28.md).
 
 | Área | Qué se comprueba | Resultado |
 | :--- | :--- | :---: |
 | Registro | No se puede obtener el rol de admin o de empleado al registrarse | Verificado |
-| Control de acceso | 25 rutas protegidas frente a anónimos y clientes (401 / 403) | 0 fallos |
+| Control de acceso | 33 rutas protegidas frente a anónimos y clientes (401 / 403), también una ruta no declarada | 0 fallos |
 | Propiedad de los datos | Un cliente no lee ni modifica el perfil de otro ni se asigna roles | Verificado |
 | Pedidos | El servidor ignora los precios, el estado y el usuario enviados por el cliente | Verificado |
 | Pagos con tarjeta | Sin pago cobrado en Stripe, con un id inventado o con el estado de pago del cliente, el pedido no queda pagado; el importe del pago lo pone el servidor | Verificado |
 | JWT | Firma alterada y `alg=none` rechazados | Verificado |
 | Subidas | Extensión, tipo, firma del fichero, tamaño y ruta | Verificado |
 | Errores | Respuestas genéricas y `404` en recursos inexistentes | Verificado |
-| Fuerza bruta en el login | Bloqueo tras 5 intentos fallidos (429 con `Retry-After`), cubierto por tests | Verificado ([prueba dinámica](docs/evidencias/seguridad-2026-11-22.md)) |
+| Fuerza bruta en el login | Bloqueo tras 5 intentos fallidos (429 con `Retry-After`), cubierto por tests | Verificado |
+| Cabeceras y CSP | Cabeceras de seguridad y CSP estricta, sin scripts ni fuentes de fuera salvo Stripe; el endpoint de avisos de la CSP solo acepta informes | Verificado |
+| Correo | Enlaces de confirmación, recuperación y cambio de correo de un solo uso, con el token en el fragmento; misma respuesta exista o no la cuenta | Verificado |
+| Dos pasos, perfil y privacidad | Desafíos inventados, reautenticación, sesiones ajenas, descarga de datos sin secretos y eliminación de la cuenta | Verificado |
+| Tiempo real | Canales cerrados sin sesión, el del personal cerrado a clientes y cada cliente solo con sus pedidos | Verificado |
 
 ### SOC: detección y alertas
 
@@ -179,7 +192,7 @@ Los logs de Caddy y del backend pasan por un SOC propio ([`seguridad/soc/`](./se
 | Escaneo y errores | Muchas respuestas 4xx para una IP, 5xx y errores del backend |
 | CSP | Cualquier recurso que el navegador bloquee por la política de seguridad de contenido |
 
-`seguridad/soc/soc.py` (Python, sin dependencias) lo valida, lo despliega y lo prueba con un ataque simulado: comprueba que las alertas llegan a Alertmanager y los correos al buzón. En CI, el job `soc` carga y evalúa las reglas en un Loki real. Detalle en [`docs/seguridad.md`](docs/seguridad.md#5-soc-detección-y-alertas).
+`seguridad/soc/soc.py` (Python, sin dependencias) lo valida, lo despliega y lo prueba con un ataque simulado: comprueba que las alertas llegan a Alertmanager y los correos al buzón. En CI, el job `soc` carga y evalúa las reglas en un Loki real. Detalle en [`seguridad/soc/README.md`](seguridad/soc/README.md).
 
 ### Pipeline CI/CD
 
@@ -188,12 +201,14 @@ flowchart LR
     A["Push"] --> B["Build y tests<br/>(Vitest y JUnit)"]
     B --> C["SonarCloud<br/>Quality Gate"]
     A --> D["Tests E2E<br/>(Playwright con Docker Compose)"]
+    A --> S["SOC<br/>(reglas en un Loki real)"]
     C --> E["Imagen Docker<br/>multi-stage"]
     D --> E
+    S --> E
     E --> F["Docker Hub"]
 ```
 
-El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (JUnit), con cobertura de los dos, y lo analiza todo en SonarCloud. En paralelo levanta la aplicación completa con Docker Compose y la recorre con Playwright: registro, pedido con ticket en PDF, comandas, caja y panel de administración ([`e2e/`](./e2e)). La imagen solo se publica en Docker Hub si pasa todo.
+El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (JUnit), con cobertura de los dos, y lo analiza todo en SonarCloud. En paralelo levanta la aplicación completa con Docker Compose y la recorre con Playwright: registro, pedido con ticket en PDF, comandas, caja y panel de administración ([`e2e/`](./e2e)). El job `soc` prueba la configuración del SOC y sus reglas en un Loki real. La imagen solo se publica en Docker Hub si pasa todo.
 
 <details>
 <summary><b>Prácticas de seguridad aplicadas</b></summary>
@@ -209,8 +224,8 @@ El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (J
 - **Red:** solo Caddy publica puertos hacia fuera; base de datos, backend y frontend viven en una red interna de Docker.
 - **Base de datos:** el backend se conecta a MariaDB con TLS 1.3 y certificado verificado, y el usuario de la aplicación tiene el TLS obligatorio (`REQUIRE SSL`): una conexión sin cifrar se rechaza ([evidencia](docs/evidencias/tls-mariadb-2026-11-20.md)).
 - **Dependencias:** auditoría con Snyk, versiones de seguridad alineadas donde hace falta (restricciones de Gradle) y Dependabot para las actualizaciones.
-- **Servidor:** script de bastionado del sistema Linux y SOC con alertas en [`seguridad/`](./seguridad).
-- **Accesibilidad:** contrastes revisados para cumplir los mínimos de WCAG.
+- **Servidor:** script de bastionado del sistema Linux (SSH solo con clave en el puerto 22022 y cortafuegos que solo deja entrar SSH, HTTP y HTTPS, en IPv4 e IPv6) y SOC con alertas en [`seguridad/`](./seguridad).
+- **Accesibilidad:** contrastes revisados para cumplir los mínimos de WCAG y elementos nativos (`<output>`, `<dialog>`, `<fieldset>`) en lugar de roles ARIA.
 - **Divulgación responsable:** política de reporte de vulnerabilidades en [`SECURITY.md`](./SECURITY.md).
 
 </details>
@@ -220,7 +235,7 @@ El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (J
 <!-- hoja-de-ruta -->
 ## Estado del proyecto
 
-Versión publicada: **2.0.3** (20 de noviembre de 2026). Las tareas están ordenadas por prioridad dentro de cada versión.
+Versión publicada: **2.1.0** (29 de noviembre de 2026). Las tareas están ordenadas por prioridad dentro de cada versión; el detalle de cada versión está en el [CHANGELOG](CHANGELOG.md).
 
 ### Hecho en 2.0.0
 
@@ -264,37 +279,44 @@ Versión publicada: **2.0.3** (20 de noviembre de 2026). Las tareas están orden
 | SonarCloud: quality gate superado; cobertura medida en el backend | Hecho |
 | Dependencias del build parcheadas sin migrar (overrides en la misma rama) | Hecho |
 
-### Hoja de ruta
+### Hecho en 2.1.0
 
-**v2.1: migración de versiones y funcionalidades nuevas (no requieren servidor)**
-
-La migración va primero, para que las funcionalidades nuevas se construyan ya sobre versiones con soporte.
-
-| Prioridad | Tarea | Objetivo |
+| Prioridad | Bloque | Estado |
 | :-: | :--- | :--- |
 | 7 | Migración a Spring Boot 4.2 (Spring Framework 7, Spring Security 7 y Jackson 3), Java 21 y conexión con MariaDB cifrada | Hecho |
 | 8 | Migración de Angular 14 a 22, versión a versión, con Node 24 y build con esbuild | Hecho |
-| 9 | Tests del frontend con cobertura en SonarCloud | Medir el frontend igual que el backend |
-| 10 | Información de alérgenos (los 14 del reglamento europeo) | Cumplimiento y confianza del cliente |
-| 11 | Código QR por mesa | Pedir desde la mesa sin elegirla a mano |
-| 12 | Varios idiomas (español, portugués e inglés) | Carta traducida, tras los alérgenos |
-| 13 | Impresión de comandas | Flujo cocina y barra; pendiente decidir si hay pantalla en cocina |
-| 14 | SOC en local | Hecho |
-| 15 | Stripe en modo de pruebas | Hecho |
+| 9 | Tests del frontend (Vitest) con cobertura en SonarCloud, y tests E2E con Playwright en el CI | Hecho |
+| 10 | Alérgenos: los 14 del reglamento europeo, con iconos, filtro en la carta y en las comandas impresas | Hecho |
+| 11 | Código QR por mesa, dibujado en el navegador y listo para imprimir | Hecho |
+| 12 | Español, portugués e inglés en todo lo del cliente, con productos traducidos por el bar | Hecho |
+| 13 | Impresión de comandas en formato ticket (80 mm) y pantalla de comandas en tiempo real | Hecho |
+| 14 | SOC en local: Loki, Alloy, Alertmanager y Grafana, con 8 reglas de alerta | Hecho |
+| 15 | Stripe en modo de pruebas, con el pago comprobado en el servidor | Hecho |
+| — | Seguridad de las cuentas: sesiones en el servidor, verificación en dos pasos, confirmación del correo, recuperación de la contraseña, perfil por pestañas y privacidad | Hecho |
+| — | Registro de jornada, registro de auditoría, paginación y estilos revisados, guías de uso con capturas nuevas | Hecho |
+
+### Hoja de ruta
+
+**v2.2: sin servidor**
+
+| Prioridad | Tarea | Objetivo |
+| :-: | :--- | :--- |
+| 16 | Revisión de los `!important` que quedan en el CSS | Estilos más fáciles de mantener, sobre el tema de Bootstrap |
+| 17 | Facturación conforme a VeriFactu | Cumplir la normativa de facturación |
+| 18 | QR de mesa con un token que se compruebe al crear el pedido | Que no se pueda pedir a nombre de otra mesa cambiando el número de la URL |
 
 **Cuando haya servidor**
 
 | Prioridad | Tarea | Objetivo |
 | :-: | :--- | :--- |
-| 16 | Despliegue en VPS con HTTPS y copias de seguridad | Aplicación accesible en producción |
-| 17 | SOC en producción | Monitorización real |
-| 18 | Stripe real | Último paso, tras validar todo en pruebas |
+| 19 | Despliegue en VPS con HTTPS, bastionado y copias de seguridad | Aplicación accesible en producción |
+| 20 | SOC en producción | Monitorización real |
+| 21 | Stripe real | Último paso, tras validar todo en pruebas |
 
 **Más adelante**
 
 | Versión o momento | Tarea |
 | :--- | :--- |
-| Tras la migración | Revisión de los `!important` que quedan en el CSS |
 | Con demo en producción | RGPD, cliente piloto y precio |
 | Aparcado | Control de stock y analítica adicional |
 
@@ -311,9 +333,9 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Los secretos nunca se versionan: el `docker-compose.yml` los lee del `.env`. Todas las variables necesarias están descritas en [`.env.example`](./infra/docker/.env.example) y el despliegue se explica con más detalle en [`infra/README.md`](./infra/README.md).
+Los secretos nunca se versionan: el `docker-compose.yml` los lee del `.env`. Todas las variables necesarias están descritas en [`.env.example`](./infra/docker/.env.example) y el despliegue se explica con más detalle en [`docs/infraestructura.md`](./docs/infraestructura.md).
 
-En local la aplicación se sirve en `http://localhost`. Para cargar datos de demostración (productos, mesas y un administrador), pon `APP_SEED_DEMO=true` y una contraseña en `APP_SEED_ADMIN_PASSWORD` dentro del `.env`. Un cliente se obtiene registrándose en la propia aplicación y abriendo el enlace del correo de confirmación, que en local llega a **Mailpit** (`http://localhost:8025`, solo desde el propio equipo): captura todos los correos y no entrega ninguno. Un empleado se crea desde Administración, Gestionar Usuarios.
+En local la aplicación se sirve en `http://localhost`. Para cargar datos de demostración (19 productos con sus traducciones y alérgenos, 10 mesas y un administrador), pon `APP_SEED_DEMO=true` y una contraseña en `APP_SEED_ADMIN_PASSWORD` dentro del `.env`. Un cliente se obtiene registrándose en la propia aplicación y abriendo el enlace del correo de confirmación, que en local llega a **Mailpit** (`http://localhost:8025`, solo desde el propio equipo): captura todos los correos y no entrega ninguno. Un empleado se crea desde Administración, Gestionar Usuarios.
 
 El administrador y los empleados configuran la verificación en dos pasos en su primer inicio de sesión, con una app de autenticación en el móvil (Google Authenticator, Microsoft Authenticator, Aegis...). Si un empleado pierde el móvil y también los códigos de recuperación, el administrador se la quita en *Gestionar Usuarios* (botón «Restablecer verificación en dos pasos») y la vuelve a configurar en su siguiente login. Si es el propio administrador quien la pierde, se le quita desde la base de datos (cambia `admin` por su usuario):
 
@@ -340,7 +362,7 @@ BarHub2.0/
 ├── infra/
 │   ├── caddy/           Caddyfile (proxy inverso y HTTPS)
 │   ├── docker/          docker-compose.yml y .env.example
-│   └── mysql/           Configuración de la base de datos
+│   └── mysql/           MariaDB suelta para desarrollar el backend
 ├── seguridad/           Bastionado del servidor Linux y SOC (detección y alertas)
 ├── docs/                Documentación técnica, auditorías y evidencias de pruebas
 ├── CHANGELOG.md
@@ -356,8 +378,9 @@ BarHub2.0/
 
 | Documento | Contenido |
 | :--- | :--- |
-| [`docs/`](./docs) | Arquitectura, endpoints, modelo entidad-relación, frontend y auditorías |
-| [`infra/`](./infra) | Despliegue con Docker Compose y configuración de Caddy |
+| [`docs/`](./docs) | Mapa de toda la documentación: guías de uso por rol, backend, frontend, base de datos, infraestructura, seguridad, auditorías y evidencias |
+| [`infra/`](./infra) | Ficheros de Docker Compose y Caddy; la guía de despliegue está en [`docs/infraestructura.md`](./docs/infraestructura.md) |
+| [`seguridad/`](./seguridad) | Bastionado del servidor y SOC |
 | [`.env.example`](./infra/docker/.env.example) | Variables de entorno necesarias, sin secretos |
 | [`SECURITY.md`](./SECURITY.md) | Cómo reportar una vulnerabilidad |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Historial de cambios por versión |
