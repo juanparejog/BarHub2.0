@@ -6,6 +6,7 @@ import com.daw2.barhub.model.enums.EstadoPedido;
 import com.daw2.barhub.model.enums.TipoPedido;
 import com.daw2.barhub.tiemporeal.AvisoDeCambios;
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @NoArgsConstructor
@@ -74,6 +76,22 @@ public class Pedido {
     @Column(name = "pago_id", length = 100, unique = true)
     private String pagoId;
 
+    /**
+     * Cuando se cobro: con tarjeta, al crearse; en efectivo, cuando el personal registra el cobro.
+     * La caja suma las ventas por esta fecha, no por la del pedido. Nulo mientras no esta cobrado.
+     */
+    @Column(name = "pagado_en")
+    private LocalDateTime pagadoEn;
+
+    /** Estado del pago al leerlo de la base de datos, para saber si el cobro es de ahora. */
+    @Transient
+    @JsonIgnore
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private EstadoPago estadoPagoAlCargar;
+
     @CreationTimestamp
     private Instant createdAt;
 
@@ -93,4 +111,24 @@ public class Pedido {
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<DetallePedido> detalles = new ArrayList<>();
+
+    @PostLoad
+    void recordarEstadoPago() {
+        estadoPagoAlCargar = estadoPago;
+    }
+
+    /**
+     * Apunta la hora del cobro cuando el pedido pasa a pagado, venga de donde venga el cambio (pago
+     * con tarjeta, cobro en efectivo o edicion desde el panel), y la quita si se deshace. Un pedido
+     * que ya estaba pagado antes de existir esta columna se queda sin ella: la caja usa su fecha.
+     */
+    @PrePersist
+    @PreUpdate
+    void anotarCobro() {
+        if (estadoPago != EstadoPago.COMPLETADO) {
+            pagadoEn = null;
+        } else if (pagadoEn == null && estadoPagoAlCargar != EstadoPago.COMPLETADO) {
+            pagadoEn = LocalDateTime.now(ZoneId.of("Europe/Madrid"));
+        }
+    }
 }

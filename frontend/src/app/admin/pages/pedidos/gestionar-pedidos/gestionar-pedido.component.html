@@ -73,7 +73,13 @@
                 <tr>
                   <!-- Usuario -->
                   <td class="ps-4">
-                    <span class="d-block fw-semibold text-body">{{ pedido.usuario?.username || 'Usuario no encontrado' }}</span>
+                    @if (pedido.usuario?.username) {
+                      <span class="d-block fw-semibold text-body">{{ pedido.usuario?.username }}</span>
+                    } @else if (pedido.id_user == null) {
+                      <span class="d-block fw-semibold text-muted fst-italic">Sin cuenta</span>
+                    } @else {
+                      <span class="d-block fw-semibold text-muted">Usuario #{{ pedido.id_user }}</span>
+                    }
                     <span class="d-block small text-muted font-monospace">#{{ pedido.id }}</span>
                   </td>
                   <!-- Tipo de Pedido y Detalle -->

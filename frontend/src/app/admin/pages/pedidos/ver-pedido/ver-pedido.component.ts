@@ -50,7 +50,8 @@ export class VerPedidoComponent implements OnInit {
   }   
 
   getUserName(id_user: number | null | undefined): string {
-    if (id_user === null || id_user === undefined) return 'Usuario no encontrado';
+    // Pedido hecho sin iniciar sesión
+    if (id_user === null || id_user === undefined) return 'Sin cuenta';
     const user = this.users.find(u => u.id === id_user);
     return user ? (user.nombre || user.username) : id_user.toString();
   }

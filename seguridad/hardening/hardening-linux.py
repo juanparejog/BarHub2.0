@@ -1,11 +1,26 @@
 #!/usr/bin/env python3
+import glob
 import os
 import sys
 import subprocess
 
 # Constantes usadas en varios pasos
 SSHD_CONFIG = "/etc/ssh/sshd_config"
+# Fichero propio, cargado antes que el resto: en sshd vale el primer valor de cada directiva
+SSHD_BARHUB = "/etc/ssh/sshd_config.d/00-barhub.conf"
+SSHD_INCLUDE = "Include /etc/ssh/sshd_config.d/*.conf"
+SSH_PUERTO = "22022"
 SEPARADOR = "=================================================="
+
+# Entrada permitida (IPv4 e IPv6); el resto se descarta con la politica DROP
+REGLAS_ENTRADA = (
+    ["-i", "lo", "-j", "ACCEPT"],
+    ["-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED", "-j", "ACCEPT"],
+    ["-m", "conntrack", "--ctstate", "INVALID", "-j", "DROP"],
+    ["-p", "tcp", "--dport", SSH_PUERTO, "-m", "conntrack", "--ctstate", "NEW", "-j", "ACCEPT"],
+    ["-p", "tcp", "--dport", "80", "-m", "conntrack", "--ctstate", "NEW", "-j", "ACCEPT"],
+    ["-p", "tcp", "--dport", "443", "-m", "conntrack", "--ctstate", "NEW", "-j", "ACCEPT"],
+)
 
 def run_cmd(cmd, shell=False, env=None, input_data=None):
     """Ejecuta un comando de forma segura pasándole listas limpias de argumentos."""
@@ -167,11 +182,17 @@ def paso_7_cifrado():
     if os.path.exists("/var/lib/aide/aide.db.new"):
         run_cmd(["mv", "/var/lib/aide/aide.db.new", "/var/lib/aide/aide.db"])
 
+def hay_claves_autorizadas():
+    """Si root o algun usuario de /home tiene una clave publica autorizada (fichero no vacio)."""
+    candidatos = ["/root/.ssh/authorized_keys"] + glob.glob("/home/*/.ssh/authorized_keys")
+    return any(os.path.isfile(ruta) and os.path.getsize(ruta) > 0 for ruta in candidatos)
+
+
 def paso_8_ssh_hardening():
     print("\n=== [8] Hardening Avanzado de OpenSSH ===")
     if os.path.exists(SSHD_CONFIG) and not os.path.exists("/etc/ssh/sshd_config.bak"):
         run_cmd(["cp", SSHD_CONFIG, "/etc/ssh/sshd_config.bak"])
-    
+
     ssh_dir = "/root/.ssh"
     if os.path.exists(ssh_dir):
         run_cmd(["chmod", "700", ssh_dir])
@@ -179,12 +200,50 @@ def paso_8_ssh_hardening():
         if os.path.exists(auth_keys):
             run_cmd(["chmod", "600", auth_keys])
 
-    ssh_conf = "\nProtocol 2\nPort 22022\nPermitRootLogin prohibit-password\nPubkeyAuthentication yes\nPasswordAuthentication yes\nPermitEmptyPasswords no\nMaxAuthTries 3\nMaxSessions 2\nClientAliveInterval 300\nClientAliveCountMax 2\nX11Forwarding no\nAllowTcpForwarding no\nLogLevel VERBOSE\nBanner /etc/issue.net\n"
-    
-    with open(SSHD_CONFIG, "a") as f:
+    # Sin ninguna clave autorizada, quitar las contrasenas dejaria el servidor sin acceso
+    if hay_claves_autorizadas():
+        contrasenas = "no"
+    else:
+        contrasenas = "yes"
+        print("[!] No hay ninguna clave publica autorizada: se mantiene el acceso con contrasena.")
+        print("[!] Instala tu clave (docs/infraestructura.md, seccion 5) y vuelve a ejecutar el script.")
+
+    # AllowTcpForwarding local: permite los tuneles -L hacia los paneles de 127.0.0.1 (Uptime Kuma,
+    # Mailpit, Grafana), pero no abrir puertos del servidor hacia fuera (-R)
+    ssh_conf = (
+        f"Port {SSH_PUERTO}\n"
+        "PermitRootLogin prohibit-password\n"
+        "PubkeyAuthentication yes\n"
+        f"PasswordAuthentication {contrasenas}\n"
+        "KbdInteractiveAuthentication no\n"
+        "PermitEmptyPasswords no\n"
+        "MaxAuthTries 3\n"
+        "MaxSessions 2\n"
+        "ClientAliveInterval 300\n"
+        "ClientAliveCountMax 2\n"
+        "X11Forwarding no\n"
+        "AllowTcpForwarding local\n"
+        "AllowAgentForwarding no\n"
+        "LogLevel VERBOSE\n"
+        "Banner /etc/issue.net\n"
+    )
+
+    # El fichero propio en sshd_config.d se carga antes que el resto, asi que sus valores mandan
+    # aunque sshd_config o la imagen del proveedor digan otra cosa. Se reescribe en cada ejecucion.
+    os.makedirs(os.path.dirname(SSHD_BARHUB), exist_ok=True)
+    with open(SSHD_CONFIG) as f:
+        principal = f.read()
+    if SSHD_INCLUDE not in principal:
+        with open(SSHD_CONFIG, "w") as f:
+            f.write(SSHD_INCLUDE + "\n" + principal)
+    with open(SSHD_BARHUB, "w") as f:
         f.write(ssh_conf)
-    
-    run_cmd(["sshd", "-t"])
+    os.chmod(SSHD_BARHUB, 0o600)
+
+    if run_cmd(["sshd", "-t"]) is None:
+        print("[-] La configuracion de SSH no es valida: se quita la de BarHub y no se reinicia SSH.")
+        os.remove(SSHD_BARHUB)
+        return
     run_cmd(["systemctl", "restart", "ssh"])
 
 def paso_9_red():
@@ -207,14 +266,25 @@ def paso_10_firewall():
         env=apt_env
     )
         
-    print("[*] Permitiendo tráfico entrante esencial sin romper reglas de Docker...")
-    run_cmd(["iptables", "-I", "INPUT", "1", "-i", "lo", "-j", "ACCEPT"])
-    run_cmd(["iptables", "-I", "INPUT", "2", "-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED", "-j", "ACCEPT"])
-    run_cmd(["iptables", "-I", "INPUT", "3", "-p", "tcp", "--dport", "22022", "-m", "conntrack", "--ctstate", "NEW", "-j", "ACCEPT"])
-    run_cmd(["iptables", "-I", "INPUT", "4", "-p", "tcp", "--dport", "80", "-m", "conntrack", "--ctstate", "NEW", "-j", "ACCEPT"])
-    run_cmd(["iptables", "-I", "INPUT", "5", "-p", "tcp", "--dport", "443", "-m", "conntrack", "--ctstate", "NEW", "-j", "ACCEPT"])
-    # Uptime Kuma, Mailpit y el SOC solo escuchan en 127.0.0.1: se abren por un tunel SSH, sin puerto propio
-    
+    print("[*] Entrada: solo SSH, HTTP y HTTPS; el resto se descarta (IPv4 e IPv6)")
+    # FORWARD, NAT y las cadenas de Docker no se tocan: los puertos que publica Docker (Caddy) pasan
+    # por FORWARD, y Docker ya pone su politica. Solo se rehace INPUT, que es el trafico al propio servidor.
+    for programa, icmp in (("iptables", None), ("ip6tables", ["-p", "ipv6-icmp", "-j", "ACCEPT"])):
+        # Primero ACCEPT y vaciar, para que al repetir el script la sesion SSH no se corte mientras
+        # se rehacen las reglas; la politica DROP va al final
+        if run_cmd([programa, "-P", "INPUT", "ACCEPT"]) is None:
+            print(f"[!] {programa} no disponible: se omite.")
+            continue
+        reglas = [["-F", "INPUT"]] + [["-A", "INPUT", *regla] for regla in REGLAS_ENTRADA]
+        if icmp:
+            # IPv6 necesita ICMPv6 para descubrir vecinos y rutas
+            reglas.append(["-A", "INPUT", *icmp])
+        # Sin todas las reglas de entrada (SSH incluido), la politica DROP podria dejar el servidor sin acceso
+        if all(run_cmd([programa, *regla]) is not None for regla in reglas):
+            run_cmd([programa, "-P", "INPUT", "DROP"])
+        else:
+            print(f"[-] Fallo alguna regla de {programa}: INPUT se queda en ACCEPT. Revisalo antes de repetir el paso.")
+
     run_cmd(["netfilter-persistent", "save"])
 
 def main():

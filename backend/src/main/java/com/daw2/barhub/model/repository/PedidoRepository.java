@@ -39,14 +39,16 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @EntityGraph(attributePaths = {"detalles", "detalles.producto"})
     List<Pedido> findByMetodoPagoIgnoreCaseAndEstadoPago(String metodoPago, EstadoPago estadoPago);
 
+    // Por la hora del cobro; los pedidos cobrados antes de existir pagado_en, por la del pedido
     @Query("SELECT COALESCE(SUM(p.precioTotal), 0) FROM Pedido p " +
-            "WHERE p.fecha BETWEEN :desde AND :hasta " +
+            "WHERE COALESCE(p.pagadoEn, p.fecha) BETWEEN :desde AND :hasta " +
             "AND LOWER(p.metodoPago) = 'efectivo' " +
             "AND p.estadoPago = com.daw2.barhub.model.enums.EstadoPago.COMPLETADO")
     BigDecimal sumVentasEfectivoEntreFechas(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
 
+    // Por la hora del cobro; los pedidos cobrados antes de existir pagado_en, por la del pedido
     @Query("SELECT COALESCE(SUM(p.precioTotal), 0) FROM Pedido p " +
-            "WHERE p.fecha BETWEEN :desde AND :hasta " +
+            "WHERE COALESCE(p.pagadoEn, p.fecha) BETWEEN :desde AND :hasta " +
             "AND LOWER(p.metodoPago) = 'tarjeta' " +
             "AND p.estadoPago = com.daw2.barhub.model.enums.EstadoPago.COMPLETADO")
     BigDecimal sumVentasTarjetaEntreFechas(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);

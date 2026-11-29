@@ -390,24 +390,30 @@ sudo python3 seguridad/hardening/hardening-linux.py
 | **Kernel (`sysctl`)** | Mitigación de ataques de red comunes, manteniendo los parámetros que necesita el enrutamiento de contenedores | Reducir superficie de ataque sin romper Docker |
 | **Auditoría (`auditd`)** | Reglas de supervisión estricta | Trazabilidad de acciones sensibles |
 | **Integridad (`aide`)** | Control de integridad de ficheros | Detectar modificaciones no autorizadas |
-| **SSH** | Puerto `22022`, acceso directo de `root` restringido, sesiones concurrentes limitadas, sin contraseña | Proteger el acceso remoto |
-| **Cortafuegos (Netfilter / iptables)** | Reglas restrictivas de entrada sobre `22022`, `80` y `443`, sin tocar las cadenas NAT de Docker | Exponer solo lo imprescindible |
+| **SSH** | Puerto `22022`, `root` solo con clave, sesiones concurrentes limitadas, sin contraseña (si hay alguna clave autorizada) y túneles solo hacia el servidor (`AllowTcpForwarding local`) | Proteger el acceso remoto |
+| **Cortafuegos (Netfilter / iptables)** | Entrada solo por `22022`, `80` y `443`, en IPv4 e IPv6, con política `DROP`; sin tocar `FORWARD` ni las cadenas de Docker | Exponer solo lo imprescindible |
 
 ### 9.2. Configuración SSH resultante
 
 ```text
-# /etc/ssh/sshd_config
+# /etc/ssh/sshd_config.d/00-barhub.conf (se carga antes que el resto: en sshd vale el primer valor)
 Port 22022
-PermitRootLogin no
-PasswordAuthentication no
+PermitRootLogin prohibit-password
 PubkeyAuthentication yes
+PasswordAuthentication no        # "yes" si aún no hay ninguna clave autorizada, con un aviso
+KbdInteractiveAuthentication no
 MaxAuthTries 3
 MaxSessions 2
+X11Forwarding no
+AllowTcpForwarding local         # túneles -L a los paneles de 127.0.0.1; sin -R
+AllowAgentForwarding no
 ```
+
+Si `sshd -t` da la configuración por mala, el script la quita y no reinicia SSH.
 
 ### 9.3. Por qué se respeta Docker
 
-Docker gestiona sus propias cadenas de `iptables` (NAT y reenvío). Un bastionado agresivo que vacíe las reglas dejaría los contenedores sin red. Por eso el script **solo consolida la cadena de entrada** y deja intactas las de Docker.
+Docker gestiona sus propias cadenas de `iptables` (NAT y reenvío). Un bastionado agresivo que vacíe las reglas dejaría los contenedores sin red. Por eso el script **solo rehace la cadena `INPUT`** (el tráfico dirigido al propio servidor), en IPv4 y en IPv6, y deja intactas `FORWARD` y las de Docker: los puertos que publica Docker (los de Caddy) pasan por `FORWARD`. La política `DROP` se pone al final y solo si todas las reglas de entrada se han aplicado, así que repetir el script no corta la sesión SSH ni deja el servidor sin acceso.
 
 ### 9.4. Verificaciones posteriores
 

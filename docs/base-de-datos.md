@@ -116,6 +116,7 @@ Clientes, empleados y administradores.
 | `estado_pago` | `enum` | `PENDIENTE`, `COMPLETADO`, `RECHAZADO` |
 | `metodo_pago` | `varchar(255)` | `EFECTIVO` o `TARJETA` |
 | `pago_id` | `varchar(100)`, único | Id del pago en Stripe (`pi_...`) de los pedidos con tarjeta. Al ser único, un pago no sirve para dos pedidos |
+| `pagado_en` | `datetime(6)` | Cuándo se cobró: con tarjeta, al crearse; en efectivo, al registrar el cobro. La caja reparte las ventas por esta hora. Nula mientras no está cobrado (y en los cobrados antes de la 2.1, que se reparten por `fecha`) |
 | `precio_total` | `decimal(10,2)` | Total, calculado en el servidor con los precios de la carta |
 | `fecha` | `datetime(6)` | Fecha y hora del pedido |
 | `telefono_contacto` | `varchar(255)` | Teléfono de contacto |

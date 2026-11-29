@@ -279,14 +279,16 @@ Las directivas que añade son:
 | `Port` | `22022` | Configura un puerto SSH alternativo. |
 | `PermitRootLogin` | `prohibit-password` | Permite el acceso de root mediante mecanismos distintos de la contraseña, sujeto al resto de la configuración. |
 | `PubkeyAuthentication` | `yes` | Habilita la autenticación mediante clave pública. |
-| `PasswordAuthentication` | `no` | Deshabilita la autenticación SSH mediante contraseña. |
+| `PasswordAuthentication` | `no` | Deshabilita la autenticación SSH mediante contraseña. Si no hay ninguna clave autorizada (de `root` o de un usuario de `/home`), se deja en `yes` y el script avisa, para no dejar el servidor sin acceso. |
 | `PermitEmptyPasswords` | `no` | Prohíbe las contraseñas vacías. |
 | `MaxAuthTries` | `3` | Limita los intentos de autenticación por conexión. |
 | `MaxSessions` | `2` | Limita las sesiones multiplexadas por conexión de red. |
 | `ClientAliveInterval` | `300` | Establece el intervalo de comprobación de actividad del cliente. |
 | `ClientAliveCountMax` | `2` | Limita las comprobaciones sin respuesta antes de cerrar la conexión. |
 | `X11Forwarding` | `no` | Deshabilita el reenvío X11. |
-| `AllowTcpForwarding` | `no` | Deshabilita el reenvío TCP mediante SSH. |
+| `AllowTcpForwarding` | `local` | Permite los túneles `-L` hacia los paneles que solo escuchan en `127.0.0.1` (Uptime Kuma, Mailpit, Grafana), pero no abrir puertos del servidor hacia fuera (`-R`). |
+| `AllowAgentForwarding` | `no` | Deshabilita el reenvío del agente SSH. |
+| `KbdInteractiveAuthentication` | `no` | Deshabilita la autenticación interactiva por teclado, otra vía de contraseña. |
 | `LogLevel` | `VERBOSE` | Aumenta el nivel de detalle de los registros de SSH. |
 | `Banner` | `/etc/issue.net` | Establece el banner legal para las conexiones que lo utilicen. |
 
@@ -298,9 +300,10 @@ Finalmente, ejecuta `sshd -t` para comprobar la sintaxis de la configuración y 
 
 - Debe existir una clave pública autorizada y debe probarse el acceso antes de cerrar la sesión administrativa actual.
 - El cambio del puerto SSH requiere actualizar las reglas del firewall y las herramientas de conexión.
-- El script añade directivas al final de `sshd_config` sin eliminar ni modificar las existentes. Las directivas duplicadas pueden provocar que los valores efectivos no sean los esperados.
+- La configuración va en `/etc/ssh/sshd_config.d/00-barhub.conf`, que se reescribe en cada ejecución y se carga antes que el resto (si `sshd_config` no tiene el `Include` de esa carpeta, se añade al principio). Como en `sshd` vale el primer valor de cada directiva, manda sobre lo que digan `sshd_config` o la imagen del proveedor.
+- Si `sshd -t` no da la configuración por buena, se borra ese fichero y no se reinicia SSH.
 - La comprobación `sshd -t` valida la sintaxis, pero no garantiza que la configuración efectiva cumpla las políticas previstas ni que el acceso remoto funcione.
-- La restricción de `AllowTcpForwarding` puede afectar a túneles SSH y a determinados flujos de administración.
+- `AllowTcpForwarding local` deja los túneles de administración (`ssh -L`), pero no los inversos (`ssh -R`).
 
 ### Fase 9. Control de acceso y Fail2ban
 
@@ -323,7 +326,7 @@ Si detecta `/etc/fail2ban/jail.conf`, lo copia a `/etc/fail2ban/jail.local` y re
 
 Instala los paquetes necesarios para gestionar y persistir las reglas de filtrado, además de las herramientas relacionadas con AppArmor.
 
-A continuación, vacía las reglas existentes de la cadena `INPUT` y establece una nueva política de filtrado.
+A continuación, en IPv4 (`iptables`) y en IPv6 (`ip6tables`), pone la política de `INPUT` en `ACCEPT`, vacía esa cadena, añade las reglas de la tabla y, solo si todas se han aplicado, pone la política en `DROP`. Así, repetir el script no corta la sesión SSH, y si una regla falla (la de SSH, por ejemplo) el servidor no se queda sin acceso.
 
 Las reglas añadidas permiten:
 
@@ -331,16 +334,14 @@ Las reglas añadidas permiten:
 |---|---|---|
 | Interfaz de loopback | Aceptar | Permitir la comunicación local mediante `lo`. |
 | Conexiones `ESTABLISHED,RELATED` | Aceptar | Permitir tráfico perteneciente a conexiones existentes o relacionadas. |
+| Paquetes `INVALID` | Descartar | Paquetes que no encajan con ninguna conexión. |
 | TCP/22022 | Aceptar | Permitir conexiones SSH al puerto configurado. |
 | TCP/80 | Aceptar | Permitir tráfico HTTP. |
 | TCP/443 | Aceptar | Permitir tráfico HTTPS. |
+| ICMPv6 (solo IPv6) | Aceptar | IPv6 lo necesita para descubrir vecinos y rutas. |
 | Resto del tráfico entrante | Denegar | Aplicar la política predeterminada `DROP` a `INPUT`. |
 
-También establece las siguientes políticas predeterminadas:
-
-- `INPUT`: `DROP`.
-- `FORWARD`: `ACCEPT`.
-- `OUTPUT`: `ACCEPT`.
+`FORWARD`, `OUTPUT`, la tabla NAT y las cadenas de Docker no se tocan: los puertos que publica Docker pasan por `FORWARD`, y Docker gestiona esa cadena.
 
 Finalmente, ejecuta `netfilter-persistent save` para guardar las reglas.
 
@@ -348,10 +349,9 @@ Finalmente, ejecuta `netfilter-persistent save` para guardar las reglas.
 
 **Consideraciones críticas:**
 
-- La limpieza de reglas mediante `iptables -F` puede eliminar reglas preexistentes necesarias para la conectividad o la seguridad.
-- La cadena `FORWARD` permanece con política `ACCEPT`, por lo que no se establece una política restrictiva de reenvío.
-- Las reglas de IPv4 no sustituyen la configuración de un firewall IPv6.
-- Docker puede modificar las reglas de Netfilter para gestionar la conectividad de sus contenedores. Es necesario comprobar que la política resultante protege también los servicios publicados por Docker.
+- Vaciar `INPUT` elimina las reglas de entrada que hubiera antes (de otro cortafuegos o del proveedor).
+- Los servicios que publica Docker no pasan por `INPUT`: lo que protege que solo Caddy sea accesible es que el resto de puertos de `docker-compose.yml` solo escuchan en `127.0.0.1`.
+- El ping (ICMP de IPv4) entrante se descarta; los mensajes de error ICMP de conexiones existentes pasan como `RELATED`.
 - No se configura un mecanismo de reversión automática si se pierde el acceso remoto.
 - La instalación de AppArmor y sus herramientas no equivale a activar ni a aplicar perfiles de seguridad a todos los servicios.
 

@@ -1,8 +1,8 @@
 # Resultados de las pruebas de seguridad
 
-Fecha: 2026-11-28 00:50 | Objetivo: http://localhost/api (a través de Caddy)
+Fecha: 2026-11-28 22:35 | Objetivo: http://localhost/api (a través de Caddy)
 
-Resultado: **138 OK, 0 fallos**. Usuarios de prueba creados por el script: `prueba_*_e5c1e7` (clientes).
+Resultado: **138 OK, 0 fallos**. Usuarios de prueba creados por el script: `prueba_*_9f00f9` (clientes).
 
 
 ## 1. Registro y escalada de privilegios
@@ -65,7 +65,7 @@ Resultado: **138 OK, 0 fallos**. Usuarios de prueba creados por el script: `prue
 | Cliente A lee el perfil de B | 404 | 404 | OK |
 | Cliente A modifica el perfil de B | 404 | 404 | OK |
 | Cliente A se asigna roles de admin en su perfil (PUT, respuesta 200) | roles sin cambios | ["ROLE_CLIENTE"] | OK |
-| Cliente A cambia su correo sin confirmarlo (PUT, respuesta 200) | correo sin cambios | prueba_sinr_e5c1e7@ejemplo.test | OK |
+| Cliente A cambia su correo sin confirmarlo (PUT, respuesta 200) | correo sin cambios | prueba_sinr_9f00f9@ejemplo.test | OK |
 
 ## 4. Pedidos: precio manipulado y pedidos ajenos
 
@@ -170,7 +170,7 @@ Resultado: **138 OK, 0 fallos**. Usuarios de prueba creados por el script: `prue
 | Cambiar el correo por uno no válido | 400 | 400 | OK |
 | Pedir el cambio de correo | 202 | 202 | OK |
 | Pedir otro enlace en menos de un minuto | 429 | 429 | OK |
-| Hasta abrir el enlace la cuenta sigue con el correo anterior | prueba_admi_e5c1e7@ejemplo.test | prueba_admi_e5c1e7@ejemplo.test | OK |
+| Hasta abrir el enlace la cuenta sigue con el correo anterior | prueba_admi_9f00f9@ejemplo.test | prueba_admi_9f00f9@ejemplo.test | OK |
 | El enlace llega al correo nuevo con el token en el fragmento (#token=) | presente en Mailpit | presente | OK |
 | Confirmar el cambio con el enlace | 200 | 200 | OK |
 | El mismo enlace por segunda vez | 400 (un solo uso) | 400 | OK |
@@ -193,9 +193,9 @@ Resultado: **138 OK, 0 fallos**. Usuarios de prueba creados por el script: `prue
 | PATCH /mesas/{id}/estado sin sesión | 401 | 401 | OK |
 | Un cliente cambia el estado de una mesa | 403 (solo personal) | 403 | OK |
 | El cliente abre su canal | 200, text/event-stream sin comprimir y aviso «conectado» | 200, text/event-stream, sin comprimir, ['conectado'] | OK |
-| A no recibe avisos de los pedidos de B | ningún aviso | pedido de B 139: ningún aviso | OK |
-| A recibe el aviso de su propio pedido (solo el id) | event pedido, data {"id":140} | [["pedido", "{\"id\":140}"], ["pedido", "{\"id\":140}"]] | OK |
-| Al cerrar esa sesión desde otra, el servidor corta su canal | cortado en menos de 30 s | cierre de sesiones 200; cortado a los 24 s | OK |
+| A no recibe avisos de los pedidos de B | ningún aviso | pedido de B 148: ningún aviso | OK |
+| A recibe el aviso de su propio pedido (solo el id) | event pedido, data {"id":149} | [["pedido", "{\"id\":149}"], ["pedido", "{\"id\":149}"]] | OK |
+| Al cerrar esa sesión desde otra, el servidor corta su canal | cortado en menos de 30 s | cierre de sesiones 200; cortado a los 26 s | OK |
 
 ## 13. Pago con tarjeta (Stripe en modo de pruebas)
 

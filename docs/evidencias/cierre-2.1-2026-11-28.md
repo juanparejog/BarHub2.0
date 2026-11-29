@@ -4,17 +4,17 @@ Fecha: 2026-11-28 | Entorno: Kali Linux, instancia local con Docker Compose (Mar
 
 Resultado: **todas las pruebas pasan, sin fallos ni pruebas omitidas**.
 
-Se ejecutó sobre el código del commit `1f5fa2b` (correcciones de SonarCloud). Los tres commits posteriores del mismo día solo tocan colores de los iconos de acción del panel, un comentario de Java y la configuración del análisis de SonarCloud, y el CI de cada uno pasó en verde (build, tests del frontend y del backend, E2E y SOC).
+Se ejecutó dos veces. La primera, sobre el commit `1f5fa2b` (correcciones de SonarCloud), con 373 tests del backend y el resto de cifras iguales. La segunda, la que recoge este documento, sobre el código final de la 2.1, que se sube en el mismo commit que esta evidencia: ya incluye las guías de uso, los alérgenos de demostración, las ventas de la caja por la hora del cobro, «Sin cuenta» en la gestión de pedidos y el bastionado del cortafuegos y de SSH.
 
 ## Resumen
 
 | Prueba | Comando | Resultado |
 | :--- | :--- | :--- |
-| Tests del backend (JUnit, unitarios e integración) | `./gradlew test` | **373 OK**, 0 fallos, 0 errores, 0 omitidos |
+| Tests del backend (JUnit, unitarios e integración) | `./gradlew test` | **381 OK**, 0 fallos, 0 errores, 0 omitidos |
 | Tests del frontend (Vitest) | `npm test -- --watch=false` | **208 OK** en 38 archivos |
 | Build de producción del frontend | `npm run build` | Correcto. Sin avisos de presupuesto ni de CSS; solo los avisos conocidos de dependencias CommonJS (`pdfmake`, `vfs_fonts` y `dijkstrajs`, que trae `qrcode`) |
 | Imágenes Docker | `docker compose up -d --build` | Backend y frontend construidos y en marcha; backend `healthy` |
-| E2E (Playwright, Chromium) | `npm test` en `e2e/` | **53 OK** en 15 archivos (7,4 min), con las claves de pruebas de Stripe |
+| E2E (Playwright, Chromium) | `npm test` en `e2e/` | **53 OK** en 15 archivos (7,3 min), con las claves de pruebas de Stripe |
 | Pruebas dinámicas de seguridad | script propio contra `http://localhost/api` | **138 OK, 0 fallos** ([informe](seguridad-2026-11-28.md)) |
 | Tests del SOC | `python3 -m unittest discover -s seguridad/soc -p "test_*.py"` | **29 OK** |
 
@@ -38,7 +38,7 @@ Se ejecutó sobre el código del commit `1f5fa2b` (correcciones de SonarCloud). 
 | `14-idiomas` | 5 | Español, portugués e inglés; primera visita en español y en modo claro |
 | `15-pago-tarjeta` | 4 | Pago con la tarjeta de pruebas 4242, tarjeta rechazada y comprobación en el servidor |
 
-El test de aviso de inactividad de `05-sesion` falló una vez en una ejecución anterior de la 2.1 por tiempos y pasó al repetirlo; en esta pasada pasó a la primera.
+El test de aviso de inactividad de `05-sesion` falló una vez en una ejecución anterior de la 2.1 por tiempos y pasó al repetirlo; en las dos pasadas del cierre pasó a la primera.
 
 ## Pruebas dinámicas por sección
 
