@@ -309,6 +309,6 @@ Tras la auditoría de SonarQube de la 2.0 se aplicó este plan (detalle en [audi
 - Respuestas de error genéricas: el cliente no recibe detalles internos y la causa queda solo en el log del servidor.
 - Validación de entrada con Bean Validation (`@Valid`) en los DTO, para rechazar datos incorrectos con un `400` en lugar de fallar al guardar.
 - Denegación por defecto y `@PreAuthorize` en las operaciones de escritura (ver sección 4).
-- Pruebas dinámicas de la API en ejecución, con sus resultados en [evidencias/](evidencias/seguridad-2026-11-28.md).
+- Pruebas dinámicas de la API en ejecución, con sus resultados en [evidencias/](evidencias/seguridad-2026-12-02.md).
 
 Desde la 2.1, SonarCloud analiza cada push en el CI y su Quality Gate exige, sobre el código nuevo, fiabilidad, seguridad y mantenibilidad A, un 80 % de cobertura y como mucho un 3 % de duplicación. Al cerrar la 2.1 lo supera con 0 incidencias abiertas ([revisión](auditorias.md#revisión-del-28-de-noviembre-de-2026-cierre-de-la-21)). La pasada final de todas las pruebas está en [evidencias/cierre-2.1-2026-11-28.md](evidencias/cierre-2.1-2026-11-28.md).
