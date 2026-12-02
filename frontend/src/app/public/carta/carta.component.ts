@@ -13,11 +13,15 @@ import { ALERGENOS, aptoSin, nombreAlergeno, textoAlergenos } from '../../shared
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { descripcionDe, nombreDe } from '../../shared/i18n/producto-idioma';
 import { paginar } from '../../shared/paginador/paginar';
+import { AjustesLocal, AjustesService } from '../../services/ajustes.service';
 
 /** Alérgenos que el visitante quiere evitar, recordados en su navegador. */
 const CLAVE_ALERGENOS = 'barhub.alergenosExcluidos';
 
 export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
+
+/** Orden en que se ofrecen las formas de pedir. */
+const MODALIDADES: readonly TipoPedido[] = ['MESA', 'RECOGER', 'DOMICILIO'];
 export type TipoVivienda = 'piso' | 'casa' | 'urbanizacion';
 
 interface ProductoSeleccionado {
@@ -42,11 +46,8 @@ export class CartaComponent implements OnInit {
   idMesa: number | null = null;
   mesaBloqueadaPorQr = false;
 
-  readonly UBICACION_RECOGIDA_FIJA = {
-    nombre: 'BarHub Principal',
-    direccion: 'Avda Sinforiano Madroñero, 13',
-    cp: '06011'
-  };
+  /** Ajustes del local (formas de pedir y direccion de recogida): null mientras llegan. */
+  ajustes: AjustesLocal | null = null;
 
   calle = '';
   tipoVivienda: TipoVivienda = 'piso';
@@ -113,11 +114,42 @@ export class CartaComponent implements OnInit {
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly sanitizer: DomSanitizer,
-    private readonly idiomas: IdiomaService
+    private readonly idiomas: IdiomaService,
+    private readonly ajustesService: AjustesService
   ) {}
+
+  /** Si el local acepta esta forma de pedir (mientras llegan los ajustes, se ofrecen todas). */
+  admite(tipo: TipoPedido): boolean {
+    const a = this.ajustes;
+    if (!a) {
+      return true;
+    }
+    return tipo === 'MESA' ? a.pedidoEnMesa : tipo === 'RECOGER' ? a.pedidoRecoger : a.pedidoDomicilio;
+  }
+
+  /** La direccion del local, donde se recogen los pedidos. */
+  get direccionRecogida(): string {
+    return this.ajustes?.direccion ?? '';
+  }
+
+  /** Si la forma elegida no la acepta el local, pasa a la primera que si. */
+  private ajustarModalidad(): void {
+    if (!this.admite(this.tipoPedido)) {
+      this.tipoPedido = MODALIDADES.find(tipo => this.admite(tipo)) ?? this.tipoPedido;
+      this.mesaBloqueadaPorQr = false;
+    }
+  }
 
   ngOnInit() {
     this.isLoggedIn = this.authService.isLoggedIn();
+
+    this.ajustesService.obtener().subscribe({
+      next: ajustes => {
+        this.ajustes = ajustes;
+        this.ajustarModalidad();
+      },
+      error: err => console.error('Error cargando los ajustes del local:', err)
+    });
 
     this.mesaService.get().subscribe({
       next: data => {
@@ -134,7 +166,8 @@ export class CartaComponent implements OnInit {
     });
 
     this.route.queryParams.subscribe(params => {
-      if (params['mesa']) {
+      // Si el local no acepta pedidos en mesa desde la carta, el QR solo abre la carta
+      if (params['mesa'] && this.admite('MESA')) {
         const mesa = Number(params['mesa']);
         if (Number.isInteger(mesa) && mesa > 0) {
           this.idMesa = mesa;
@@ -156,7 +189,9 @@ export class CartaComponent implements OnInit {
   }
 
   seleccionarTipoPedido(tipo: TipoPedido) {
-    this.tipoPedido = tipo;
+    if (this.admite(tipo)) {
+      this.tipoPedido = tipo;
+    }
   }
 
   /**
@@ -271,7 +306,7 @@ export class CartaComponent implements OnInit {
 
   get direccionParaMaps(): string {
     if (this.tipoPedido === 'RECOGER') {
-      return `${this.UBICACION_RECOGIDA_FIJA.direccion}, ${this.UBICACION_RECOGIDA_FIJA.cp}`;
+      return this.direccionRecogida;
     }
 
     if (!this.calle) return '';
@@ -378,7 +413,7 @@ export class CartaComponent implements OnInit {
 
   get direccionCompleta(): string {
     if (this.tipoPedido === 'RECOGER') {
-      return `${this.UBICACION_RECOGIDA_FIJA.direccion}, CP ${this.UBICACION_RECOGIDA_FIJA.cp}`;
+      return this.direccionRecogida;
     }
     const partes = [this.calle, this.detalleViviendaTexto, this.codigoPostal].filter(p => p && p.trim() !== '');
     return partes.join(', ');

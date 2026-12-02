@@ -22,6 +22,8 @@ describe('ConfirmarPedidoComponent', () => {
   let crearIntento: ReturnType<typeof vi.fn>;
   let confirmCardPayment: ReturnType<typeof vi.fn>;
   let exito: ReturnType<typeof vi.fn>;
+  /** Ajustes del local que devuelve el servicio: null salvo en las pruebas que los necesitan. */
+  let ajustes: Record<string, unknown> | null;
 
   function crear(configuracion: ConfiguracionPago): ConfirmarPedidoComponent {
     const componente = new ConfirmarPedidoComponent(
@@ -33,7 +35,8 @@ describe('ConfirmarPedidoComponent', () => {
         delServidor: (mensaje: string, clave: string) => mensaje || clave
       } as any,
       { configuracion: () => of(configuracion), crearIntento, cargarStripe: vi.fn() } as any,
-      { exito, error: vi.fn() } as any
+      { exito, error: vi.fn() } as any,
+      { obtener: () => of(ajustes) } as any
     );
     vi.spyOn(componente, 'generarTicketPDF').mockImplementation(() => undefined);
     vi.spyOn(componente, 'showToastMessage').mockImplementation(() => undefined);
@@ -57,6 +60,7 @@ describe('ConfirmarPedidoComponent', () => {
     crearIntento = vi.fn().mockReturnValue(of({ id: 'pi_123', clientSecret: 'pi_123_secret', importe: 5 }));
     confirmCardPayment = vi.fn().mockResolvedValue({ paymentIntent: { id: 'pi_123', status: 'succeeded' } });
     exito = vi.fn();
+    ajustes = null;
   });
 
   afterEach(() => {
@@ -168,5 +172,23 @@ describe('ConfirmarPedidoComponent', () => {
     expect(crearIntento).not.toHaveBeenCalled();
     expect(postCrearSeguro).not.toHaveBeenCalled();
     expect(componente.showToastMessage).toHaveBeenCalledWith('confirmar.toast.tarjeta', 'error');
+  });
+
+  it('si el local solo acepta tarjeta, no se ofrece el efectivo y la tarjeta queda elegida', () => {
+    ajustes = { pagoEfectivo: false, cajaActiva: true };
+    const componente = crear(conTarjeta);
+
+    expect(componente.efectivoPermitido).toBe(false);
+    expect(componente.metodoPago).toBe('tarjeta');
+    expect(componente.sinFormaDePago).toBe(false);
+  });
+
+  it('solo tarjeta y sin tarjeta en el servidor: no se puede pedir desde la app', async () => {
+    ajustes = { pagoEfectivo: false, cajaActiva: true };
+    const componente = crear({ tarjeta: false, clavePublica: null, pruebas: true });
+
+    expect(componente.sinFormaDePago).toBe(true);
+    await componente.finalizarPedido();
+    expect(postCrearSeguro).not.toHaveBeenCalled();
   });
 });

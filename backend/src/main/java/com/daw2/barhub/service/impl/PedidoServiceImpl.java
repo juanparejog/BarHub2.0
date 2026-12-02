@@ -1,5 +1,6 @@
 package com.daw2.barhub.service.impl;
 
+import com.daw2.barhub.ajustes.ReglasDelLocal;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import com.daw2.barhub.model.dto.DetallePedidoDto;
@@ -48,6 +49,9 @@ public class PedidoServiceImpl implements PedidoService {
 
     @Autowired
     private VerificacionPago verificacionPago;
+
+    @Autowired
+    private ReglasDelLocal reglasDelLocal;
 
     @Override
     public Pedido save(Pedido entity) {
@@ -113,6 +117,8 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     @Transactional
     public Pedido crearPedidoSeguro(PedidoDto pedidoDto, String username) {
+        // Lo primero: que el local acepte esta forma de pedir y de pagar (ajustes del local)
+        reglasDelLocal.comprobarPedido(pedidoDto.getTipoPedido(), pedidoDto.getMetodoPago());
         Pedido pedido = new Pedido();
         pedido.setUser(buscarUsuarioDelPedido(username));
         pedido.setFecha(LocalDateTime.now(ZONA_LOCAL));

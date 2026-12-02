@@ -72,6 +72,9 @@ export class RegisterComponent {
         catchError((error) => {
           if (error.status === 400 && String(error.error?.message ?? '').includes('nombre de usuario')) {
             this.usernameTaken = true;
+          } else if (error.status === 403) {
+            // El local no usa cuentas de cliente (ajustes del local): se pide sin registrarse
+            this.showToastMessage(this.idiomas.delServidor(error.error?.message, 'registro.sinCuentas'));
           }
           return of(null);
         })

@@ -1,5 +1,6 @@
 package com.daw2.barhub.service.impl;
 
+import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auth.models.User;
 import com.daw2.barhub.auth.repository.UserRepository;
 import com.daw2.barhub.model.dto.DetallePedidoDto;
@@ -63,6 +64,8 @@ class PedidoServiceImplTest {
     private ProductoRepository productoRepository;
     @Mock
     private VerificacionPago verificacionPago;
+    @Mock
+    private ReglasDelLocal reglasDelLocal;
 
     @InjectMocks
     private PedidoServiceImpl servicio;

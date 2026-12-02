@@ -1,4 +1,5 @@
 import { IMAGEN_USUARIO_POR_DEFECTO, ponerImagenPorDefecto } from '../../shared/imagen-por-defecto';
+import { AjustesService } from '../../services/ajustes.service';
 import { Component, OnInit, ChangeDetectionStrategy, HostListener, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from 'src/app/auth/auth.service';
@@ -16,6 +17,9 @@ export class MenuComponent implements OnInit {
   roles$ = this.authService.roles$;
   isDarkMode$!: Observable<boolean>;
   private readonly turnoService = inject(TurnoService);
+  private readonly ajustesService = inject(AjustesService);
+  /** Ajustes del local: sin caja de BarHub o sin pantalla de cocina, esos enlaces no salen. */
+  readonly ajustes = this.ajustesService.ajustes;
   
   constructor(
     public authService: AuthService,
@@ -27,6 +31,7 @@ export class MenuComponent implements OnInit {
 
   ngOnInit(): void {
     this.isDarkMode$ = this.themeService.isDarkMode$;
+    this.ajustesService.cargar();
     this.alDesplazar();
   }
 

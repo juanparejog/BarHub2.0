@@ -68,6 +68,15 @@ describe('AjustesService', () => {
     expect(servicio.ajustes()?.nombre).toBe('Bar Pepe');
   });
 
+  it('obtener espera a la misma petición y, una vez leídos, los da sin volver a pedirlos', () => {
+    const recibidos: string[] = [];
+    servicio.obtener().subscribe(a => recibidos.push(a.nombre));
+    servicio.obtener().subscribe(a => recibidos.push(a.nombre));
+    backend.expectOne(r => r.url.endsWith('/ajustes')).flush(ajustesDePrueba());
+    servicio.obtener().subscribe(a => recibidos.push(a.nombre));
+    expect(recibidos).toEqual(['Bar Pepe', 'Bar Pepe', 'Bar Pepe']);
+  });
+
   it('al guardar, la copia compartida pasa a ser la guardada', () => {
     servicio.guardar(ajustesDePrueba({ nombre: 'Bar Nuevo' })).subscribe();
     const peticion = backend.expectOne(r => r.method === 'PUT' && r.url.endsWith('/ajustes'));

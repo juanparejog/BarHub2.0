@@ -122,14 +122,16 @@
             <div class="metodo-pago-wrapper">
               <span class="section-label">{{ 'confirmar.metodo' | t }}</span>
               <div class="payment-options">
-                <!-- Efectivo -->
-                <label class="payment-option-card" [class.active]="metodoPago === 'efectivo'">
-                  <div class="option-left">
-                    <input type="radio" name="metodoPago" [(ngModel)]="metodoPago" value="efectivo" class="radio-input">
-                    <span class="option-title">{{ 'confirmar.efectivo' | t }}</span>
-                  </div>
-                  <i class="bi bi-cash-stack option-icon"></i>
-                </label>
+                <!-- Efectivo (si el local lo acepta) -->
+                @if (efectivoPermitido) {
+                  <label class="payment-option-card" [class.active]="metodoPago === 'efectivo'">
+                    <div class="option-left">
+                      <input type="radio" name="metodoPago" [(ngModel)]="metodoPago" value="efectivo" class="radio-input">
+                      <span class="option-title">{{ 'confirmar.efectivo' | t }}</span>
+                    </div>
+                    <i class="bi bi-cash-stack option-icon"></i>
+                  </label>
+                }
                 <!-- Tarjeta -->
                 <label class="payment-option-card" [class.active]="metodoPago === 'tarjeta'" [class.disabled]="!tarjetaDisponible">
                   <div class="option-left">
@@ -142,6 +144,9 @@
               </div>
               @if (configuracionPago && !tarjetaDisponible) {
                 <p class="small text-body-secondary mt-2 mb-0" id="tarjeta-no-disponible">{{ 'confirmar.tarjetaNoDisponible' | t }}</p>
+              }
+              @if (sinFormaDePago) {
+                <p class="small text-danger mt-2 mb-0" role="alert">{{ 'confirmar.sinFormaDePago' | t }}</p>
               }
             </div>
             <!-- Contenedor Stripe Card Element -->
@@ -161,7 +166,7 @@
             }
             <!-- Botones de Acción -->
             <div class="action-buttons">
-              <button class="btn-confirm-final" type="button" (click)="finalizarPedido()" [disabled]="procesando" [attr.aria-busy]="procesando">
+              <button class="btn-confirm-final" type="button" (click)="finalizarPedido()" [disabled]="procesando || sinFormaDePago" [attr.aria-busy]="procesando">
                 <i class="bi bi-check-circle-fill"></i>
                 <span>{{ (procesando ? 'confirmar.procesando' : 'confirmar.finalizar') | t }}</span>
               </button>

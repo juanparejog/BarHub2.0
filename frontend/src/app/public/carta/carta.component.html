@@ -19,26 +19,32 @@
         <!-- Switch Local vs Domicilio vs Recoger -->
         <fieldset class="modalidad-switch-group">
           <legend class="visually-hidden">{{ 'carta.modalidad' | t }}</legend>
-          <button type="button"
-            class="btn-switch"
-            [class.active]="tipoPedido === 'MESA'"
-            (click)="seleccionarTipoPedido('MESA')">
-            <i class="bi bi-shop"></i> {{ 'carta.modalidad.mesa' | t }}
-          </button>
+          @if (admite('MESA')) {
+            <button type="button"
+              class="btn-switch"
+              [class.active]="tipoPedido === 'MESA'"
+              (click)="seleccionarTipoPedido('MESA')">
+              <i class="bi bi-shop"></i> {{ 'carta.modalidad.mesa' | t }}
+            </button>
+          }
 
-          <button type="button"
-            class="btn-switch"
-            [class.active]="tipoPedido === 'RECOGER'"
-            (click)="seleccionarTipoPedido('RECOGER')">
-            <i class="bi bi-bag-check-fill"></i> {{ 'carta.modalidad.recoger' | t }}
-          </button>
+          @if (admite('RECOGER')) {
+            <button type="button"
+              class="btn-switch"
+              [class.active]="tipoPedido === 'RECOGER'"
+              (click)="seleccionarTipoPedido('RECOGER')">
+              <i class="bi bi-bag-check-fill"></i> {{ 'carta.modalidad.recoger' | t }}
+            </button>
+          }
 
-          <button type="button"
-            class="btn-switch"
-            [class.active]="tipoPedido === 'DOMICILIO'"
-            (click)="seleccionarTipoPedido('DOMICILIO')">
-            <i class="bi bi-truck"></i> {{ 'carta.modalidad.domicilio' | t }}
-          </button>
+          @if (admite('DOMICILIO')) {
+            <button type="button"
+              class="btn-switch"
+              [class.active]="tipoPedido === 'DOMICILIO'"
+              (click)="seleccionarTipoPedido('DOMICILIO')">
+              <i class="bi bi-truck"></i> {{ 'carta.modalidad.domicilio' | t }}
+            </button>
+          }
         </fieldset>
       </div>
 
@@ -89,8 +95,8 @@
                   <i class="bi bi-geo-alt-fill"></i>
                 </div>
                 <div>
-                  <h6 class="mb-1 fw-bold text-body">{{ UBICACION_RECOGIDA_FIJA.nombre }}</h6>
-                  <p class="mb-0 text-muted small">{{ 'carta.recoger.direccion' | t: { direccion: UBICACION_RECOGIDA_FIJA.direccion, cp: UBICACION_RECOGIDA_FIJA.cp } }}</p>
+                  <h6 class="mb-1 fw-bold text-body">{{ ajustes?.nombre }}</h6>
+                  <p class="mb-0 text-muted small">{{ direccionRecogida }}</p>
                 </div>
               </div>
             </div>

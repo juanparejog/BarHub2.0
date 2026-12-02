@@ -38,12 +38,12 @@
             <a class="nav-link" routerLink="/empleado/gestionar-pagos" routerLinkActive="active">Pagos</a>
           </li>
         }
-        @if (isEmple || isAdmin) {
+        @if ((isEmple || isAdmin) && ajustes()?.pantallaCocina !== false) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/empleado/gestionar-comandas" routerLinkActive="active">Comandas</a>
           </li>
         }
-        @if (isEmple || isAdmin) {
+        @if ((isEmple || isAdmin) && ajustes()?.cajaActiva !== false) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/empleado/gestionar-caja" routerLinkActive="active">Caja</a>
           </li>

@@ -1,5 +1,6 @@
 package com.daw2.barhub.controller;
 
+import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.model.dto.AperturaCajaDto;
 import com.daw2.barhub.model.dto.CajaDto;
 import com.daw2.barhub.model.dto.CierreCajaDto;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,6 +33,8 @@ class CajaControllerTest {
 
     @Mock
     private CajaService cajaService;
+    @Mock
+    private ReglasDelLocal reglasDelLocal;
 
     @InjectMocks
     private CajaController controller;
@@ -61,6 +65,7 @@ class CajaControllerTest {
     @Test
     void abrirCajaDevuelve201() {
         CajaDto caja = CajaDto.builder().id(8L).estado(EstadoCaja.ABIERTA).build();
+        when(reglasDelLocal.cajaActiva()).thenReturn(true);
         when(cajaService.abrirCaja(any(AperturaCajaDto.class), eq("juan"))).thenReturn(caja);
 
         ResponseEntity<?> respuesta = controller.abrirCaja(new AperturaCajaDto(), empleado);
@@ -70,7 +75,18 @@ class CajaControllerTest {
     }
 
     @Test
+    void sinLaCajaDeBarHubNoSeAbreNiSeLlamaAlServicio() {
+        when(reglasDelLocal.cajaActiva()).thenReturn(false);
+
+        ResponseEntity<?> respuesta = controller.abrirCaja(new AperturaCajaDto(), empleado);
+
+        assertEquals(HttpStatus.CONFLICT, respuesta.getStatusCode());
+        verifyNoInteractions(cajaService);
+    }
+
+    @Test
     void abrirConOtraCajaAbiertaDevuelve409ConElMotivo() {
+        when(reglasDelLocal.cajaActiva()).thenReturn(true);
         when(cajaService.abrirCaja(any(AperturaCajaDto.class), eq("juan")))
                 .thenThrow(new IllegalStateException("Ya existe una caja abierta."));
 

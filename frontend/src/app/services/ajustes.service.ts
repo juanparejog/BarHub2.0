@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Idioma } from '../shared/i18n/idiomas';
 
@@ -80,20 +80,30 @@ export class AjustesService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.urlBackendSpring}/ajustes`;
   private readonly valor = signal<AjustesLocal | null>(null);
-  private pedidos = false;
+  /** La petición en curso, compartida por todos los que la esperan. */
+  private peticion?: Observable<AjustesLocal>;
 
   readonly ajustes = this.valor.asReadonly();
 
-  /** Pide los ajustes si aún no se han pedido. Si fallan, se puede volver a llamar. */
-  cargar(): void {
-    if (this.pedidos) {
-      return;
+  /**
+   * Los ajustes: los ya leídos o, si aún no han llegado, la misma petición para todos (una sola al
+   * servidor). Si falla, la siguiente llamada vuelve a pedirlos.
+   */
+  obtener(): Observable<AjustesLocal> {
+    const actuales = this.valor();
+    if (actuales) {
+      return of(actuales);
     }
-    this.pedidos = true;
-    this.http.get<AjustesLocal>(this.url).subscribe({
-      next: ajustes => this.valor.set(ajustes),
-      error: () => (this.pedidos = false)
-    });
+    this.peticion ??= this.http.get<AjustesLocal>(this.url).pipe(
+      tap({ next: ajustes => this.valor.set(ajustes), error: () => (this.peticion = undefined) }),
+      shareReplay(1)
+    );
+    return this.peticion;
+  }
+
+  /** Pide los ajustes si aún no se han pedido, para leerlos con la señal {@link ajustes}. */
+  cargar(): void {
+    this.obtener().subscribe({ error: () => undefined });
   }
 
   /** Los ajustes recién leídos del servidor, sin la copia compartida (para el formulario del administrador). */

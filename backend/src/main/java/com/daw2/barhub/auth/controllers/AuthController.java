@@ -1,5 +1,6 @@
 package com.daw2.barhub.auth.controllers;
 
+import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditar;
 import com.daw2.barhub.auditoria.Auditoria;
@@ -60,6 +61,9 @@ public class AuthController {
 
   @Autowired
   AuthenticationManager authenticationManager;
+
+  @Autowired
+  ReglasDelLocal reglasDelLocal;
 
   @Autowired
   UserRepository userRepository;
@@ -439,6 +443,10 @@ public class AuthController {
         @Auditar(AccionAuditoria.REGISTRO)
         public ResponseEntity<?> registerUser(@Valid @RequestBody SignupRequest signUpRequest) {
           Auditoria.usuario(null, signUpRequest.getUsername());
+          if (!reglasDelLocal.admiteCuentasDeCliente()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new MessageResponse("Este local no tiene cuentas de cliente: puedes pedir sin registrarte."));
+          }
           if (userRepository.existsByUsername(signUpRequest.getUsername())) {
             return ResponseEntity.badRequest()
                 .body(new MessageResponse("Error: ¡El nombre de usuario ya está en uso!"));

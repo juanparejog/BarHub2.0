@@ -59,7 +59,7 @@ Las rutas se muestran como las ve el backend. Desde fuera, Caddy las publica baj
 
 | Método | Endpoint | Descripción |
 | :--- | :--- | :--- |
-| `POST` | `/auth/signup` | Registro de clientes: siempre con `ROLE_CLIENTE`, aunque se pidan otros roles. El personal lo da de alta el administrador (`POST /usuarios/`) |
+| `POST` | `/auth/signup` | Registro de clientes: siempre con `ROLE_CLIENTE`, aunque se pidan otros roles. El personal lo da de alta el administrador (`POST /usuarios/`). `403` si el local no usa cuentas de cliente (ajustes del local) |
 | `POST` | `/auth/login` | Inicio de sesión: token de acceso JWT (15 min) en el cuerpo y cookie `HttpOnly` de renovación; `403 EMAIL_NO_VERIFICADO` si falta confirmar el correo. Si la cuenta usa (o su rol exige) la verificación en dos pasos, responde `{requiere2fa, configurar, desafio}` sin token |
 | `POST` | `/auth/2fa/verificar` | Segundo paso con el desafío y el código de la app o uno de recuperación; abre la sesión como el login (`401 CODIGO_INCORRECTO` o `DESAFIO_CADUCADO`) |
 | `POST` | `/auth/2fa/configurar` | Para quien aún no la tiene: secreto nuevo (clave Base32 y URI `otpauth://` para el QR) |
@@ -113,7 +113,7 @@ Cada producto lleva `alergenos`: la lista de los 14 de declaración obligatoria 
 | Método | Endpoint | Descripción |
 | :--- | :--- | :--- |
 | `GET` | `/pedidos`, `/pedidos/{id}` | Pedidos para sala, cocina y administración. **Empleados y administradores** |
-| `POST` | `/pedidos` | Crea un pedido con su modalidad: `MESA`, `RECOGER` o `DOMICILIO`. Público: un pedido sin sesión queda sin usuario. El total lo calcula el servidor con los precios de la carta |
+| `POST` | `/pedidos` | Crea un pedido con su modalidad: `MESA`, `RECOGER` o `DOMICILIO`. Público: un pedido sin sesión queda sin usuario. El total lo calcula el servidor con los precios de la carta. `400` si el local no acepta esa forma de pedir o el pago en efectivo (ajustes del local) |
 | `PUT` | `/pedidos/{id}` | Cambia el estado (ver [sección 5](#5-ciclo-de-vida-de-un-pedido)) o el pago. **Empleados y administradores** |
 | `DELETE` | `/pedidos/{id}` | Elimina un pedido. **Empleados y administradores** |
 | `GET` | `/pedidos/pendientes-efectivo` | Pedidos con pago en efectivo aún pendiente. **Empleados y administradores** |
@@ -140,7 +140,7 @@ Las claves salen de `STRIPE_SECRET_KEY` y `STRIPE_PUBLISHABLE_KEY`. Con `app.pag
 | :--- | :--- | :--- |
 | `GET` | `/caja/actual` | Estado de la caja abierta |
 | `GET` | `/caja/historial` | Histórico de turnos |
-| `POST` | `/caja/abrir` | Abre turno registrando el monto inicial |
+| `POST` | `/caja/abrir` | Abre turno registrando el monto inicial. `409` si el local no usa la caja de BarHub (cobra con su TPV) |
 | `PUT` | `/caja/cerrar` | Cierra turno calculando ventas en efectivo y tarjeta, efectivo real y descuadre |
 
 ### 3.5.1. Registro de jornada · `/turnos`
@@ -158,6 +158,8 @@ El turno de un empleado empieza al iniciar sesión. Termina con «Terminar turno
 Lo que cambia de un bar a otro y el bar contesta en el formulario de alta: nombre, presentación y horario (en español, y opcionalmente en portugués e inglés), dirección, enlace de Google Maps, teléfono, correo, redes sociales, carrusel de la portada, formas de pedir (en mesa, para recoger, a domicilio), pago en efectivo, caja, pantalla de cocina, cuentas de cliente, colores y datos del aviso legal (titular y NIF). Es una sola fila; mientras el administrador no guarda la suya, se devuelven los del bar de demostración. Todo es público, porque sale en la web del bar.
 
 Al guardar se envían todos los campos. El servidor quita los espacios sobrantes, deja en `null` los vacíos y lo comprueba todo: longitudes, teléfono, correo, colores `#RRGGBB`, NIF de 9 caracteres, enlaces `https` solo de Google Maps y de cada red social (por su dominio, sin usuario ni puerto) y al menos una forma de pedir. Si algo no vale, responde `400` con `errores`, una frase por problema, y no guarda nada. Cada cambio queda en la auditoría como `AJUSTES_CAMBIADOS`, con los campos que han cambiado.
+
+El servidor también los respeta (`ReglasDelLocal`), no solo la web: rechaza los pedidos de una forma que el local no acepta y en efectivo si solo acepta tarjeta (`400`), el registro de clientes sin cuentas de cliente (`403`) y abrir la caja si el local cobra con su TPV (`409`). Cerrar una caja abierta se deja siempre.
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |

@@ -9,10 +9,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Añadido
 - Ajustes del local (`/ajustes` y pantalla «Ajustes del local» en el panel del administrador): nombre, presentación y horario en los tres idiomas, dirección, enlace de Google Maps, teléfono, correo, redes sociales, carrusel, formas de pedir, pago en efectivo, caja, pantalla de cocina, cuentas de cliente, colores y datos del aviso legal, en una sola fila. Los lee cualquiera y solo el administrador los cambia; el servidor valida cada campo (enlaces `https` solo de Google Maps y de cada red social, colores, teléfono, NIF y al menos una forma de pedir) y cada cambio queda en la auditoría como «Ajustes del local cambiados», con los campos cambiados. Mientras no se guardan, valen los del bar de demostración. Es la base para que cada bar tenga su web sin tocar código.
 - Redes sociales del local en la portada, con su icono, si el bar las tiene.
+- Modo complemento del TPV: si el local cobra con su TPV (caja desactivada en los ajustes), el menú del personal no muestra la caja, el servidor no deja abrirla (`409`) y el ticket del cliente sale como «Resumen del pedido», no válido como factura. Sin pantalla de cocina, el menú tampoco muestra las comandas.
+- El servidor respeta los ajustes del local, no solo la web: rechaza los pedidos de una forma de pedir que el local no acepta y en efectivo si solo acepta tarjeta (`400`), y el registro de clientes si no usa cuentas de cliente (`403`).
 
 ### Cambiado
 - La portada sale de los ajustes del local: nombre, presentación y horario en el idioma elegido (en español si el bar no los ha traducido), dirección, teléfono (que se puede pulsar para llamar), carrusel solo si el bar lo quiere y botón de registro solo si usa cuentas de cliente. Mientras llegan los ajustes no se enseñan datos de ningún bar.
 - El contacto y el aviso legal también salen de los ajustes: nombre, dirección, teléfono y correo del local, y en el aviso legal su titular y su NIF. El teléfono y el correo solo aparecen si el bar los ha puesto.
+- La carta solo ofrece las formas de pedir que acepta el local (si no acepta pedidos en mesa, el QR solo abre la carta) y la recogida es en la dirección del local, no en una fija. La confirmación no ofrece el efectivo si el local solo acepta tarjeta, y avisa si entonces no hay forma de pagar.
+- El ticket lleva el nombre, el titular, el NIF, la dirección y el teléfono del local, en lugar de los datos de ejemplo («BarHub Restaurant», un CIF inventado y la dirección del bar de demostración).
 - El mapa de la portada pasa a ser un enlace «Abrir en Google Maps» en lugar de un mapa incrustado: la portada ya no carga nada de Google hasta que el visitante lo pulsa, y el enlace sirve para cualquier bar. Se quitan el lema y los textos fijos del bar de demostración de los ficheros de traducción.
 
 ## [2.1.0] - 2026-11-29

@@ -8,6 +8,8 @@ import { AvisoService } from '../../shared/avisos/aviso.service';
 import { AuthService } from '../../auth/auth.service';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
+import { type AjustesLocal, AjustesService } from '../../services/ajustes.service';
+import { cabeceraTicket, pieTicket, tituloTicket } from './ticket';
 
 export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
 
@@ -52,6 +54,8 @@ export class ConfirmarPedidoComponent implements OnInit {
 
   pedidoTemporal: PedidoTemporal | null = null;
   metodoPago: string = 'efectivo';
+  /** Ajustes del local (si acepta efectivo y los datos del ticket): null mientras llegan. */
+  ajustes: AjustesLocal | null = null;
 
   showToast = false;
   toastMessage = '';
@@ -63,7 +67,8 @@ export class ConfirmarPedidoComponent implements OnInit {
     private readonly router: Router,
     private readonly idiomas: IdiomaService,
     private readonly pagos: PagoService,
-    private readonly avisos: AvisoService
+    private readonly avisos: AvisoService,
+    private readonly ajustesService: AjustesService
   ) {}
 
   ngOnInit() {
@@ -77,13 +82,43 @@ export class ConfirmarPedidoComponent implements OnInit {
 
     // Si el servidor no tiene claves de Stripe, solo se ofrece el efectivo
     this.pagos.configuracion().subscribe({
-      next: configuracion => this.configuracionPago = configuracion,
+      next: configuracion => {
+        this.configuracionPago = configuracion;
+        this.elegirPagoSegunElLocal();
+      },
       error: () => this.configuracionPago = { tarjeta: false, clavePublica: null, pruebas: true }
+    });
+
+    this.ajustesService.obtener().subscribe({
+      next: ajustes => {
+        this.ajustes = ajustes;
+        this.elegirPagoSegunElLocal();
+      },
+      error: err => console.error('Error cargando los ajustes del local:', err)
     });
   }
 
   get tarjetaDisponible(): boolean {
     return !!this.configuracionPago?.tarjeta && !!this.configuracionPago.clavePublica;
+  }
+
+  /** false si el local solo acepta el pago con tarjeta en la app (ajustes del local). */
+  get efectivoPermitido(): boolean {
+    return this.ajustes?.pagoEfectivo !== false;
+  }
+
+  /** Solo tarjeta, pero el servidor no puede cobrar con tarjeta: no hay forma de pagar. */
+  get sinFormaDePago(): boolean {
+    return !this.efectivoPermitido && !!this.configuracionPago && !this.tarjetaDisponible;
+  }
+
+  /** Si el local no acepta efectivo, la tarjeta queda elegida (y se prepara en cuanto se puede). */
+  private elegirPagoSegunElLocal(): void {
+    if (this.efectivoPermitido) {
+      return;
+    }
+    this.metodoPago = 'tarjeta';
+    void this.onTarjetaSelected();
   }
 
   showToastMessage(message: string, type: 'success' | 'error' | 'info' = 'info') {
@@ -138,6 +173,10 @@ export class ConfirmarPedidoComponent implements OnInit {
 
   async finalizarPedido(): Promise<void> {
     if (!this.pedidoTemporal || this.procesando) return;
+    if (this.sinFormaDePago || (this.metodoPago !== 'tarjeta' && !this.efectivoPermitido)) {
+      this.showToastMessage(this.idiomas.t('confirmar.sinFormaDePago'), 'error');
+      return;
+    }
 
     // 1. Validar requerimiento de MESA si el pedido es en local/mesa
     if (this.pedidoTemporal.tipoPedido === 'MESA' && !this.pedidoTemporal.idMesa) {
@@ -362,7 +401,7 @@ export class ConfirmarPedidoComponent implements OnInit {
     if (this.tipoPedidoDomicilio) {
       infoPedidoTexto = `ENTREGA A DOMICILIO\n${this.pedidoTemporal.direccionEnvio || ''}\nTel: ${this.pedidoTemporal.telefonoContacto || ''}`;
     } else if (this.tipoPedidoRecoger) {
-      infoPedidoTexto = `PARA RECOGER EN TIENDA\nBarHub Badajoz - Av. Sinforiano Madroñero\nTel: ${this.pedidoTemporal.telefonoContacto || ''}`;
+      infoPedidoTexto = `PARA RECOGER EN EL LOCAL\nTel: ${this.pedidoTemporal.telefonoContacto || ''}`;
     }
 
     const fechaActual = new Date();
@@ -375,14 +414,11 @@ export class ConfirmarPedidoComponent implements OnInit {
       },
       pageMargins: [12, 12, 12, 12],
       content: [
-        { text: 'BARHUB RESTAURANT', style: 'header' },
-        { text: 'Food Service Project S.L.', style: 'subtext' },
-        { text: 'CIF: B-12345678', style: 'subtext' },
-        { text: 'Av. Sinforiano Madroñero, Badajoz', style: 'subtext' },
+        ...cabeceraTicket(this.ajustes).map((linea, i) => ({ text: linea, style: i === 0 ? 'header' : 'subtext' })),
 
         { text: '---------------------------------------------------', style: 'divider' },
 
-        { text: `TICKET SIMPLIFICADO`, style: 'ticketTitle' },
+        ...tituloTicket(this.ajustes).map((linea, i) => ({ text: linea, style: i === 0 ? 'ticketTitle' : 'subtext' })),
         { text: `Nº: BH-${pedidoId.toString().padStart(6, '0')}`, style: 'ticketNum' },
         { text: `Fecha: ${fechaStr}`, style: 'subtext' },
 
@@ -421,7 +457,7 @@ export class ConfirmarPedidoComponent implements OnInit {
         { text: '---------------------------------------------------', style: 'divider' },
 
         { text: '¡Gracias por su visita!', style: 'footer' },
-        { text: 'www.barhub.es', style: 'footerSub' }
+        ...pieTicket(this.ajustes).map(linea => ({ text: linea, style: 'footerSub' }))
       ],
       styles: {
         header: { fontSize: 13, bold: true, alignment: 'center', margin: [0, 0, 0, 2] },

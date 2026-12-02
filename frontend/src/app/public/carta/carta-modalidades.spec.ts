@@ -1,0 +1,72 @@
+import { of } from 'rxjs';
+import { vi } from 'vitest';
+
+import { CartaComponent } from './carta.component';
+import { AjustesLocal } from '../../services/ajustes.service';
+import { traducir, traducirSiExiste } from '../../shared/i18n/textos';
+
+/** Formas de pedir y dirección de recogida según los ajustes del local, probadas sobre la clase. */
+describe('CartaComponent: ajustes del local', () => {
+  const idiomas = {
+    idioma: () => 'es',
+    t: (clave: any, parametros?: any) => traducir('es', clave, parametros),
+    tSiExiste: (clave: string, porDefecto: string) => traducirSiExiste('es', clave, porDefecto)
+  };
+
+  function ajustes(cambios: Partial<AjustesLocal> = {}): AjustesLocal {
+    return {
+      nombre: 'Bar Pepe', presentacionEs: 'Tapas.', presentacionPt: null, presentacionEn: null,
+      horarioEs: 'L-D', horarioPt: null, horarioEn: null, direccion: 'Calle Mayor 1, 06001 Badajoz',
+      enlaceMaps: null, telefono: null, correo: null, instagram: null, facebook: null, tiktok: null, x: null,
+      carrusel: true, pedidoEnMesa: true, pedidoRecoger: true, pedidoDomicilio: true, pagoEfectivo: true,
+      cajaActiva: true, pantallaCocina: true, cuentasCliente: true, colorPrincipal: null, colorAcento: null,
+      titular: null, nif: null, ...cambios
+    };
+  }
+
+  function crear(valor: AjustesLocal | null, parametros: Record<string, string> = {}): CartaComponent {
+    const carta = new CartaComponent(
+      { isLoggedIn: () => false } as any,
+      { get: () => of([]) } as any,
+      { get: () => of([]) } as any,
+      {} as any,
+      { queryParams: of(parametros) } as any,
+      {} as any,
+      {} as any,
+      idiomas as any,
+      { obtener: () => of(valor) } as any
+    );
+    vi.spyOn(carta, 'showToastMessage').mockImplementation(() => undefined);
+    carta.ngOnInit();
+    return carta;
+  }
+
+  it('solo ofrece las formas de pedir que acepta el local', () => {
+    const carta = crear(ajustes({ pedidoDomicilio: false }));
+    expect(carta.admite('MESA')).toBe(true);
+    expect(carta.admite('RECOGER')).toBe(true);
+    expect(carta.admite('DOMICILIO')).toBe(false);
+
+    carta.seleccionarTipoPedido('DOMICILIO');
+    expect(carta.tipoPedido).toBe('MESA');
+  });
+
+  it('si el local no acepta pedidos en mesa, empieza por la primera que sí, aunque se entre por el QR', () => {
+    const carta = crear(ajustes({ pedidoEnMesa: false }), { mesa: '4' });
+    expect(carta.tipoPedido).toBe('RECOGER');
+    expect(carta.mesaBloqueadaPorQr).toBe(false);
+  });
+
+  it('mientras llegan los ajustes se ofrecen todas', () => {
+    const carta = crear(null);
+    expect(['MESA', 'RECOGER', 'DOMICILIO'].every(t => carta.admite(t as any))).toBe(true);
+  });
+
+  it('para recoger, la dirección es la del local', () => {
+    const carta = crear(ajustes());
+    carta.seleccionarTipoPedido('RECOGER');
+    expect(carta.direccionRecogida).toBe('Calle Mayor 1, 06001 Badajoz');
+    expect(carta.direccionCompleta).toBe('Calle Mayor 1, 06001 Badajoz');
+    expect(carta.googleMapsUrl).toContain(encodeURIComponent('Calle Mayor 1, 06001 Badajoz'));
+  });
+});

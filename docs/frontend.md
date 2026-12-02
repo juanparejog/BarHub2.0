@@ -49,13 +49,13 @@ Versiones y decisiones de la migración a Angular 22 (versión 2.1):
 | CSP | La build de producción desactiva `inlineCritical`: Angular cargaría la hoja de estilos con un `onload` en línea, que la CSP de Caddy bloquea. No hay scripts en línea ni `eval`; los estilos de los componentes sí van en línea (`style-src 'unsafe-inline'`) |
 | Tests | Vitest con jsdom (sin navegador), desde el builder `@angular/build:unit-test`; se ejecutan en el CI y su cobertura va a SonarCloud. Los recorridos completos en navegador están en [`e2e/`](../e2e/README.md) (Playwright) |
 
-Tests unitarios: **225 en 41 archivos** (Vitest). Por áreas:
+Tests unitarios: **236 en 43 archivos** (Vitest). Por áreas:
 
 | Área | Archivos `*.spec.ts` | Qué comprueban |
 | :--- | :--- | :--- |
 | Autenticación y sesión | `auth.service`, `auth.interceptor`, `role.guard`, `sesion-aviso.service`, `reautenticacion.service`, `dos-factores.component`, `correo/cuenta-correo`, `shared/aviso-sesion`, `shared/reautenticacion` | Token y cabecera `Bearer`, renovación con una sola petición para varias caducadas, acceso por rol, aviso de inactividad, verificación en dos pasos, enlaces del correo y confirmar que eres tú |
 | Perfil | `perfil`, `perfil/seguridad/formato` | Las cinco pestañas, cambio de correo, privacidad y sesiones con su navegador y sistema |
-| Carta y pedidos | `carta-alergenos`, `carta-busqueda`, `confirmar-pedido`, `pago.service`, `alergenos`, `alergeno-icono`, `imagen-por-defecto` | Filtro de alérgenos, buscador sin tildes, pago con tarjeta (cobro, rechazo, reintento sin cobrar dos veces) e iconos |
+| Carta y pedidos | `carta-alergenos`, `carta-busqueda`, `carta-modalidades`, `confirmar-pedido`, `ticket`, `pago.service`, `alergenos`, `alergeno-icono`, `imagen-por-defecto` | Filtro de alérgenos, buscador sin tildes, pago con tarjeta (cobro, rechazo, reintento sin cobrar dos veces), formas de pedir y de pago según los ajustes del local, datos del local en el ticket e iconos |
 | Personal | `gestionar-comandas`, `gestionar-mesas-empleado`, `aviso-sonoro.service`, `tiempo-real.service`, `turno.service`, `caja.service`, `gestionar-caja/periodo` | Tiempo real (lectura del flujo, agrupación, reconexión, respaldo), aviso sonoro, impresión, turnos y periodos de caja |
 | Administración | `auditoria.component`, `registro-jornada.component`, `editar-productos`, `ajustes-local.component` | Rangos rápidos y filtros, horas por empleado, alérgenos y traducciones del producto, ajustes del local (vacíos como `null`, validación antes de enviar y motivos del servidor) |
 | Compartidos | `avisos`, `paginador`, `dialog.service`, `idioma.service`, `textos`, `producto-idioma`, `theme.service`, `ajustes.service`, `app.component`, `home.component`, `contacto.component`, `footer.component` | Diálogos y avisos flotantes, paginación, idiomas (mismas claves y datos en los tres), modo claro de inicio, ajustes del local (una sola petición, textos en cada idioma con el español de respaldo) y portada, contacto y aviso legal con los datos del local |
@@ -126,8 +126,8 @@ sequenceDiagram
 | Componente | Función | Usuario |
 | :--- | :--- | :--- |
 | `home` | Página de inicio con carrusel | Todos |
-| `carta` | Carta con buscador, filtro de alérgenos, paginación y carrito; la mesa sale del QR (`?mesa=`) | Cliente |
-| `confirmar-pedido` | Revisión y confirmación del pedido y pago. Con tarjeta (`PagoService`): pide al servidor si hay pago con tarjeta y su clave publicable, carga Stripe.js solo al elegirla, crea el intento de pago en el servidor, lo confirma con `confirmCardPayment` y crea el pedido con el id del pago. Un pago cobrado cuyo pedido no llega a crearse se guarda en `barhub.pagoPendiente` y se reutiliza al reintentar (si el carrito es el mismo), para no cobrar dos veces | Cliente |
+| `carta` | Carta con buscador, filtro de alérgenos, paginación y carrito; la mesa sale del QR (`?mesa=`). Solo ofrece las formas de pedir que acepta el local y la recogida es en su dirección (ajustes del local) | Cliente |
+| `confirmar-pedido` | Revisión y confirmación del pedido y pago. Con tarjeta (`PagoService`): pide al servidor si hay pago con tarjeta y su clave publicable, carga Stripe.js solo al elegirla, crea el intento de pago en el servidor, lo confirma con `confirmCardPayment` y crea el pedido con el id del pago. Un pago cobrado cuyo pedido no llega a crearse se guarda en `barhub.pagoPendiente` y se reutiliza al reintentar (si el carrito es el mismo), para no cobrar dos veces. Si el local solo acepta tarjeta, no ofrece el efectivo. El ticket lleva los datos del local (`ticket.ts`) y, si el local cobra con su TPV, sale como resumen del pedido, no como ticket simplificado | Cliente |
 | `seguimiento-pedidos` | Estado actual del pedido | Cliente |
 | `perfil` | Mi perfil: cabecera con foto y estado de la cuenta, y pestañas como rutas hijas (`datos`, `direccion`, `cuenta`, `seguridad`, `privacidad`). `PerfilService` (proveído en el componente) comparte el perfil entre la cabecera y las pestañas | Todos con sesión |
 | `contacto` | Formulario e información de contacto | Todos |
