@@ -49,7 +49,7 @@ Versiones y decisiones de la migración a Angular 22 (versión 2.1):
 | CSP | La build de producción desactiva `inlineCritical`: Angular cargaría la hoja de estilos con un `onload` en línea, que la CSP de Caddy bloquea. No hay scripts en línea ni `eval`; los estilos de los componentes sí van en línea (`style-src 'unsafe-inline'`) |
 | Tests | Vitest con jsdom (sin navegador), desde el builder `@angular/build:unit-test`; se ejecutan en el CI y su cobertura va a SonarCloud. Los recorridos completos en navegador están en [`e2e/`](../e2e/README.md) (Playwright) |
 
-Tests unitarios: **208 en 38 archivos** (Vitest). Por áreas:
+Tests unitarios: **225 en 41 archivos** (Vitest). Por áreas:
 
 | Área | Archivos `*.spec.ts` | Qué comprueban |
 | :--- | :--- | :--- |
@@ -57,8 +57,8 @@ Tests unitarios: **208 en 38 archivos** (Vitest). Por áreas:
 | Perfil | `perfil`, `perfil/seguridad/formato` | Las cinco pestañas, cambio de correo, privacidad y sesiones con su navegador y sistema |
 | Carta y pedidos | `carta-alergenos`, `carta-busqueda`, `confirmar-pedido`, `pago.service`, `alergenos`, `alergeno-icono`, `imagen-por-defecto` | Filtro de alérgenos, buscador sin tildes, pago con tarjeta (cobro, rechazo, reintento sin cobrar dos veces) e iconos |
 | Personal | `gestionar-comandas`, `gestionar-mesas-empleado`, `aviso-sonoro.service`, `tiempo-real.service`, `turno.service`, `caja.service`, `gestionar-caja/periodo` | Tiempo real (lectura del flujo, agrupación, reconexión, respaldo), aviso sonoro, impresión, turnos y periodos de caja |
-| Administración | `auditoria.component`, `registro-jornada.component`, `editar-productos` | Rangos rápidos y filtros, horas por empleado, alérgenos y traducciones del producto |
-| Compartidos | `avisos`, `paginador`, `dialog.service`, `idioma.service`, `textos`, `producto-idioma`, `theme.service`, `app.component`, `home.component`, `footer.component` | Diálogos y avisos flotantes, paginación, idiomas (mismas claves y datos en los tres), modo claro de inicio y estructura de la página |
+| Administración | `auditoria.component`, `registro-jornada.component`, `editar-productos`, `ajustes-local.component` | Rangos rápidos y filtros, horas por empleado, alérgenos y traducciones del producto, ajustes del local (vacíos como `null`, validación antes de enviar y motivos del servidor) |
+| Compartidos | `avisos`, `paginador`, `dialog.service`, `idioma.service`, `textos`, `producto-idioma`, `theme.service`, `ajustes.service`, `app.component`, `home.component`, `contacto.component`, `footer.component` | Diálogos y avisos flotantes, paginación, idiomas (mismas claves y datos en los tres), modo claro de inicio, ajustes del local (una sola petición, textos en cada idioma con el español de respaldo) y portada, contacto y aviso legal con los datos del local |
 
 
 ## 2. Mapa de rutas y áreas
@@ -152,6 +152,7 @@ sequenceDiagram
 | `metricas` | — | Estadísticas y rendimiento del negocio |
 | `registro-jornada` | — | Entradas, salidas y horas del personal, con rangos rápidos y una tarjeta por empleado |
 | `auditoria` | — | Registro de auditoría con filtros por fechas, usuario, acción y resultado, paginado (`AuditoriaService`) |
+| `ajustes-local` | — | Ajustes del local: datos, presentación y horario en los tres idiomas, redes, funciones, colores y aviso legal (`AjustesService`) |
 
 ## 6. Componentes compartidos
 

@@ -157,6 +157,30 @@ Clientes, empleados y administradores.
 | `entrada`, `salida` | `datetime(6)` | Inicio (al iniciar sesión) y fin del turno; `salida` es `null` mientras sigue abierto |
 | `cierre` | `enum` | `TERMINADO` (pulsó «Terminar turno») o `AUTOMATICO` (cerrado con su última actividad, al no quedarle sesiones abiertas) |
 
+### `ajustes_local` · Ajustes del local
+
+Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la aplicación usa los valores del bar de demostración.
+
+| Campo | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `id` | `bigint` PK | Siempre 1 |
+| `nombre` | `varchar(80)` | Nombre del local |
+| `presentacion_es`, `presentacion_pt`, `presentacion_en` | `varchar(400)` | Texto de bienvenida; solo el español es obligatorio (si falta otro idioma, se muestra el español) |
+| `horario_es`, `horario_pt`, `horario_en` | `varchar(120)` | Horario; igual que la presentación |
+| `direccion` | `varchar(160)` | Dirección del local |
+| `enlace_maps` | `varchar(300)` | Enlace `https` de Google Maps |
+| `telefono`, `correo` | `varchar(20)`, `varchar(120)` | Contacto para reservas |
+| `instagram`, `facebook`, `tiktok`, `x` | `varchar(300)` | Enlaces `https` a sus redes |
+| `carrusel` | `bit` | Carrusel de fotos en la portada |
+| `pedido_en_mesa`, `pedido_recoger`, `pedido_domicilio` | `bit` | Formas de pedir; al menos una |
+| `pago_efectivo` | `bit` | Con `0`, en la app solo se paga con tarjeta |
+| `caja_activa` | `bit` | Con `0`, el bar cobra con su TPV y BarHub no muestra la caja |
+| `pantalla_cocina` | `bit` | Pantalla de comandas en cocina o barra |
+| `cuentas_cliente` | `bit` | Con `0`, los clientes piden sin cuenta |
+| `color_principal`, `color_acento` | `varchar(7)` | `#rrggbb`, o `null` para los colores de serie |
+| `titular`, `nif` | `varchar(120)`, `varchar(9)` | Para el aviso legal de la web del bar |
+| `actualizado_en` | `datetime(6)` | Último cambio |
+
 ## 3. Tablas de cuentas y seguridad
 
 Ninguna guarda un secreto en claro: de los tokens y los códigos solo se guarda su huella, y el secreto de la verificación en dos pasos va cifrado.

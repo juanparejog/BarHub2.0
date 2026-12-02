@@ -1,0 +1,20 @@
+/* Ajustes del local: un formulario por secciones */
+
+.ajustes-seccion {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  overflow: visible;
+}
+
+.ajustes-seccion legend {
+  float: none;
+  width: auto;
+  margin-bottom: 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.ajustes-ayuda-casilla {
+  margin-top: 0;
+  margin-left: 2.5em;
+}

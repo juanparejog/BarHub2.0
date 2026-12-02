@@ -1,0 +1,78 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { AjustesLocal, AjustesService, enlaceMapa, redesSociales, textoEnIdioma } from './ajustes.service';
+
+function ajustesDePrueba(cambios: Partial<AjustesLocal> = {}): AjustesLocal {
+  return {
+    nombre: 'Bar Pepe',
+    presentacionEs: 'Tapas caseras.', presentacionPt: 'Tapas caseiras.', presentacionEn: null,
+    horarioEs: 'L-D 9:00-23:00', horarioPt: null, horarioEn: 'Mon-Sun 9:00-23:00',
+    direccion: 'Calle Mayor 1, 06001 Badajoz', enlaceMaps: null,
+    telefono: '924 000 000', correo: null,
+    instagram: 'https://www.instagram.com/barpepe', facebook: null, tiktok: null, x: 'https://x.com/barpepe',
+    carrusel: true, pedidoEnMesa: true, pedidoRecoger: true, pedidoDomicilio: false,
+    pagoEfectivo: true, cajaActiva: true, pantallaCocina: true, cuentasCliente: true,
+    colorPrincipal: null, colorAcento: null, titular: null, nif: null,
+    ...cambios
+  };
+}
+
+describe('ajustes del local', () => {
+  it('cada texto sale en su idioma y, si falta, en español', () => {
+    const a = ajustesDePrueba();
+    expect(textoEnIdioma(a, 'presentacion', 'pt')).toBe('Tapas caseiras.');
+    expect(textoEnIdioma(a, 'presentacion', 'en')).toBe('Tapas caseras.');
+    expect(textoEnIdioma(a, 'horario', 'pt')).toBe('L-D 9:00-23:00');
+    expect(textoEnIdioma(a, 'horario', 'en')).toBe('Mon-Sun 9:00-23:00');
+  });
+
+  it('solo salen las redes que tiene, en orden fijo', () => {
+    expect(redesSociales(ajustesDePrueba()).map(r => r.nombre)).toEqual(['Instagram', 'X']);
+    expect(redesSociales(ajustesDePrueba({ instagram: null, x: null }))).toEqual([]);
+  });
+
+  it('el mapa usa su enlace o, si no hay, busca la dirección', () => {
+    expect(enlaceMapa(ajustesDePrueba({ enlaceMaps: 'https://maps.app.goo.gl/abc' }))).toBe('https://maps.app.goo.gl/abc');
+    expect(enlaceMapa(ajustesDePrueba())).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Calle%20Mayor%201%2C%2006001%20Badajoz');
+  });
+});
+
+describe('AjustesService', () => {
+  let servicio: AjustesService;
+  let backend: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    servicio = TestBed.inject(AjustesService);
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  it('los pide una sola vez y los comparte', () => {
+    servicio.cargar();
+    servicio.cargar();
+    backend.expectOne(r => r.method === 'GET' && r.url.endsWith('/ajustes')).flush(ajustesDePrueba());
+    expect(servicio.ajustes()?.nombre).toBe('Bar Pepe');
+  });
+
+  it('si fallan, se pueden volver a pedir', () => {
+    servicio.cargar();
+    backend.expectOne(r => r.url.endsWith('/ajustes')).flush(null, { status: 500, statusText: 'Error' });
+    expect(servicio.ajustes()).toBeNull();
+    servicio.cargar();
+    backend.expectOne(r => r.url.endsWith('/ajustes')).flush(ajustesDePrueba());
+    expect(servicio.ajustes()?.nombre).toBe('Bar Pepe');
+  });
+
+  it('al guardar, la copia compartida pasa a ser la guardada', () => {
+    servicio.guardar(ajustesDePrueba({ nombre: 'Bar Nuevo' })).subscribe();
+    const peticion = backend.expectOne(r => r.method === 'PUT' && r.url.endsWith('/ajustes'));
+    expect(peticion.request.body.nombre).toBe('Bar Nuevo');
+    peticion.flush(ajustesDePrueba({ nombre: 'Bar Nuevo' }));
+    expect(servicio.ajustes()?.nombre).toBe('Bar Nuevo');
+  });
+});

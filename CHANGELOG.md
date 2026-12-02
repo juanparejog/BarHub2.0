@@ -6,6 +6,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Añadido
+- Ajustes del local (`/ajustes` y pantalla «Ajustes del local» en el panel del administrador): nombre, presentación y horario en los tres idiomas, dirección, enlace de Google Maps, teléfono, correo, redes sociales, carrusel, formas de pedir, pago en efectivo, caja, pantalla de cocina, cuentas de cliente, colores y datos del aviso legal, en una sola fila. Los lee cualquiera y solo el administrador los cambia; el servidor valida cada campo (enlaces `https` solo de Google Maps y de cada red social, colores, teléfono, NIF y al menos una forma de pedir) y cada cambio queda en la auditoría como «Ajustes del local cambiados», con los campos cambiados. Mientras no se guardan, valen los del bar de demostración. Es la base para que cada bar tenga su web sin tocar código.
+- Redes sociales del local en la portada, con su icono, si el bar las tiene.
+
+### Cambiado
+- La portada sale de los ajustes del local: nombre, presentación y horario en el idioma elegido (en español si el bar no los ha traducido), dirección, teléfono (que se puede pulsar para llamar), carrusel solo si el bar lo quiere y botón de registro solo si usa cuentas de cliente. Mientras llegan los ajustes no se enseñan datos de ningún bar.
+- El contacto y el aviso legal también salen de los ajustes: nombre, dirección, teléfono y correo del local, y en el aviso legal su titular y su NIF. El teléfono y el correo solo aparecen si el bar los ha puesto.
+- El mapa de la portada pasa a ser un enlace «Abrir en Google Maps» en lugar de un mapa incrustado: la portada ya no carga nada de Google hasta que el visitante lo pulsa, y el enlace sirve para cualquier bar. Se quitan el lema y los textos fijos del bar de demostración de los ficheros de traducción.
+
 ## [2.1.0] - 2026-11-29
 
 Migración a versiones con soporte (Spring Boot 4.2 y Angular 22) y funcionalidades nuevas que no necesitan servidor: alérgenos, QR por mesa, tres idiomas, impresión de comandas, tiempo real, pago con tarjeta en modo de pruebas, seguridad de las cuentas (verificación en dos pasos, sesiones en el servidor, correo y privacidad), registro de jornada y de auditoría, y un SOC en local. Pasada final: 381 tests del backend, 208 de Vitest, 53 E2E, 138 pruebas de seguridad y 29 del SOC, sin fallos ([evidencia](docs/evidencias/cierre-2.1-2026-11-28.md)).

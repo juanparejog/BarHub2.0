@@ -1,0 +1,133 @@
+package com.daw2.barhub.ajustes;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.Instant;
+
+/**
+ * Datos y funciones del local que cambian de un bar a otro: lo que el bar contesta en el formulario
+ * de alta. Una sola fila (id 1). Si aun no existe, se usan los valores de {@link #porDefecto()}, que
+ * son los del bar de demostracion.
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "ajustes_local")
+public class AjustesLocal {
+
+    /** Siempre la misma fila. */
+    public static final long ID = 1L;
+
+    @Id
+    private Long id = ID;
+
+    @Column(nullable = false, length = AjustesLocalDto.MAX_NOMBRE)
+    private String nombre;
+
+    // Textos del bar en los tres idiomas de la carta. El portugues y el ingles son opcionales:
+    // si faltan, se muestra el espanol.
+    @Column(name = "presentacion_es", nullable = false, length = AjustesLocalDto.MAX_PRESENTACION)
+    private String presentacionEs;
+    @Column(name = "presentacion_pt", length = AjustesLocalDto.MAX_PRESENTACION)
+    private String presentacionPt;
+    @Column(name = "presentacion_en", length = AjustesLocalDto.MAX_PRESENTACION)
+    private String presentacionEn;
+
+    @Column(name = "horario_es", nullable = false, length = AjustesLocalDto.MAX_HORARIO)
+    private String horarioEs;
+    @Column(name = "horario_pt", length = AjustesLocalDto.MAX_HORARIO)
+    private String horarioPt;
+    @Column(name = "horario_en", length = AjustesLocalDto.MAX_HORARIO)
+    private String horarioEn;
+
+    @Column(nullable = false, length = AjustesLocalDto.MAX_DIRECCION)
+    private String direccion;
+    @Column(name = "enlace_maps", length = AjustesLocalDto.MAX_ENLACE)
+    private String enlaceMaps;
+    @Column(length = 20)
+    private String telefono;
+    @Column(length = AjustesLocalDto.MAX_CORREO)
+    private String correo;
+
+    @Column(length = AjustesLocalDto.MAX_ENLACE)
+    private String instagram;
+    @Column(length = AjustesLocalDto.MAX_ENLACE)
+    private String facebook;
+    @Column(length = AjustesLocalDto.MAX_ENLACE)
+    private String tiktok;
+    @Column(length = AjustesLocalDto.MAX_ENLACE)
+    private String x;
+
+    @Column(nullable = false)
+    private boolean carrusel;
+
+    @Column(name = "pedido_en_mesa", nullable = false)
+    private boolean pedidoEnMesa;
+    @Column(name = "pedido_recoger", nullable = false)
+    private boolean pedidoRecoger;
+    @Column(name = "pedido_domicilio", nullable = false)
+    private boolean pedidoDomicilio;
+
+    /** Con false, en la app solo se paga con tarjeta. */
+    @Column(name = "pago_efectivo", nullable = false)
+    private boolean pagoEfectivo;
+    /** Con false, el bar cobra con su TPV: BarHub no muestra la caja (modo complemento del TPV). */
+    @Column(name = "caja_activa", nullable = false)
+    private boolean cajaActiva;
+    @Column(name = "pantalla_cocina", nullable = false)
+    private boolean pantallaCocina;
+    /** Con false, los clientes piden sin cuenta. */
+    @Column(name = "cuentas_cliente", nullable = false)
+    private boolean cuentasCliente;
+
+    /** #RRGGBB, o null para los colores de serie. */
+    @Column(name = "color_principal", length = 7)
+    private String colorPrincipal;
+    @Column(name = "color_acento", length = 7)
+    private String colorAcento;
+
+    // Para el aviso legal de la web del bar
+    @Column(length = AjustesLocalDto.MAX_TITULAR)
+    private String titular;
+    @Column(length = 9)
+    private String nif;
+
+    @UpdateTimestamp
+    @Column(name = "actualizado_en")
+    private Instant actualizadoEn;
+
+    /** Los del bar de demostracion: lo que se ve mientras el administrador no guarda los suyos. */
+    public static AjustesLocal porDefecto() {
+        AjustesLocal a = new AjustesLocal();
+        a.nombre = "Bar La Avenida";
+        a.presentacionEs = "La taberna tradicional de referencia en la Avenida Sinforiano Madroñero. Raciones abundantes, "
+                + "tapas caseras recién hechas y el ambiente cercano que buscas. ¡Ven a vivir la verdadera experiencia extremeña!";
+        a.presentacionPt = "A taberna tradicional de referência na Avenida Sinforiano Madroñero. Doses generosas, tapas caseiras "
+                + "acabadas de fazer e o ambiente acolhedor que procura. Venha viver a verdadeira experiência da Estremadura!";
+        a.presentacionEn = "The go-to traditional tavern on Avenida Sinforiano Madroñero. Generous portions, freshly made homemade "
+                + "tapas and the friendly atmosphere you are looking for. Come and enjoy the real Extremadura experience!";
+        a.horarioEs = "Lun - Dom: 8:00 - 23:30";
+        a.horarioPt = "Seg - Dom: 8:00 - 23:30";
+        a.horarioEn = "Mon - Sun: 8:00 - 23:30";
+        a.direccion = "Av. Sinforiano Madroñero, 13, 06011 Badajoz";
+        a.telefono = "924 123 456";
+        a.correo = "info@barlaavenida.com";
+        a.carrusel = true;
+        a.pedidoEnMesa = true;
+        a.pedidoRecoger = true;
+        a.pedidoDomicilio = true;
+        a.pagoEfectivo = true;
+        a.cajaActiva = true;
+        a.pantallaCocina = true;
+        a.cuentasCliente = true;
+        return a;
+    }
+}

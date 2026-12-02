@@ -58,7 +58,8 @@ export const ACCIONES_AUDITORIA: Readonly<Record<string, string>> = {
   USUARIO_BORRADO: 'Usuario borrado',
   CAJA_ABIERTA: 'Caja abierta',
   CAJA_CERRADA: 'Caja cerrada',
-  ACCESO_DENEGADO: 'Acceso denegado'
+  ACCESO_DENEGADO: 'Acceso denegado',
+  AJUSTES_CAMBIADOS: 'Ajustes del local cambiados'
 };
 
 export const RESULTADOS_AUDITORIA: Readonly<Record<ResultadoAuditoria, string>> = {

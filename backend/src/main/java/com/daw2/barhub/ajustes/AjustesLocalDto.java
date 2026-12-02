@@ -1,0 +1,275 @@
+package com.daw2.barhub.ajustes;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Ajustes del local tal como los ve y los envia el frontend. Todo es publico (sale en la web del
+ * bar), asi que el mismo objeto sirve para leerlos y para guardarlos. Al guardar se envian todos.
+ */
+public record AjustesLocalDto(
+        String nombre,
+        String presentacionEs,
+        String presentacionPt,
+        String presentacionEn,
+        String horarioEs,
+        String horarioPt,
+        String horarioEn,
+        String direccion,
+        String enlaceMaps,
+        String telefono,
+        String correo,
+        String instagram,
+        String facebook,
+        String tiktok,
+        String x,
+        Boolean carrusel,
+        Boolean pedidoEnMesa,
+        Boolean pedidoRecoger,
+        Boolean pedidoDomicilio,
+        Boolean pagoEfectivo,
+        Boolean cajaActiva,
+        Boolean pantallaCocina,
+        Boolean cuentasCliente,
+        String colorPrincipal,
+        String colorAcento,
+        String titular,
+        String nif) {
+
+    static final int MAX_NOMBRE = 80;
+    static final int MAX_PRESENTACION = 400;
+    static final int MAX_HORARIO = 120;
+    static final int MAX_DIRECCION = 160;
+    static final int MAX_ENLACE = 300;
+    static final int MAX_CORREO = 120;
+    static final int MAX_TITULAR = 120;
+
+    private static final Pattern TELEFONO = Pattern.compile("^\\+?[0-9 ]{9,19}$");
+    private static final Pattern CORREO = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern COLOR = Pattern.compile("^#[0-9a-f]{6}$");
+    private static final Pattern NIF = Pattern.compile("^[A-Z0-9]{9}$");
+
+    private static final Set<String> HOSTS_MAPS = Set.of(
+            "maps.app.goo.gl", "goo.gl", "maps.google.com", "maps.google.es",
+            "google.com", "www.google.com", "google.es", "www.google.es");
+
+    public static AjustesLocalDto from(AjustesLocal a) {
+        return new AjustesLocalDto(a.getNombre(),
+                a.getPresentacionEs(), a.getPresentacionPt(), a.getPresentacionEn(),
+                a.getHorarioEs(), a.getHorarioPt(), a.getHorarioEn(),
+                a.getDireccion(), a.getEnlaceMaps(), a.getTelefono(), a.getCorreo(),
+                a.getInstagram(), a.getFacebook(), a.getTiktok(), a.getX(),
+                a.isCarrusel(), a.isPedidoEnMesa(), a.isPedidoRecoger(), a.isPedidoDomicilio(),
+                a.isPagoEfectivo(), a.isCajaActiva(), a.isPantallaCocina(), a.isCuentasCliente(),
+                a.getColorPrincipal(), a.getColorAcento(), a.getTitular(), a.getNif());
+    }
+
+    /** Quita espacios sobrantes, deja en null los campos vacios y pone el NIF y los colores en su forma. */
+    public AjustesLocalDto normalizado() {
+        return new AjustesLocalDto(texto(nombre),
+                texto(presentacionEs), texto(presentacionPt), texto(presentacionEn),
+                texto(horarioEs), texto(horarioPt), texto(horarioEn),
+                texto(direccion), texto(enlaceMaps),
+                telefono == null ? null : texto(telefono.replaceAll("\\s+", " ")),
+                texto(correo),
+                texto(instagram), texto(facebook), texto(tiktok), texto(x),
+                carrusel, pedidoEnMesa, pedidoRecoger, pedidoDomicilio,
+                pagoEfectivo, cajaActiva, pantallaCocina, cuentasCliente,
+                minusculas(colorPrincipal), minusculas(colorAcento),
+                texto(titular),
+                nif == null ? null : texto(nif.replaceAll("[\\s.-]", "").toUpperCase(Locale.ROOT)));
+    }
+
+    /** Lo que no se puede guardar, en frases para el administrador. Vacia si todo es valido. Sobre el normalizado. */
+    public List<String> errores() {
+        List<String> errores = new ArrayList<>();
+        obligatorio(errores, nombre, "El nombre del local", MAX_NOMBRE);
+        obligatorio(errores, presentacionEs, "La presentación en español", MAX_PRESENTACION);
+        opcional(errores, presentacionPt, "La presentación en portugués", MAX_PRESENTACION);
+        opcional(errores, presentacionEn, "La presentación en inglés", MAX_PRESENTACION);
+        obligatorio(errores, horarioEs, "El horario en español", MAX_HORARIO);
+        opcional(errores, horarioPt, "El horario en portugués", MAX_HORARIO);
+        opcional(errores, horarioEn, "El horario en inglés", MAX_HORARIO);
+        obligatorio(errores, direccion, "La dirección", MAX_DIRECCION);
+        if (opcional(errores, enlaceMaps, "El enlace de Google Maps", MAX_ENLACE) && !esDeMaps(enlaceMaps)) {
+            errores.add("El enlace de Google Maps tiene que ser un enlace https de Google Maps.");
+        }
+        if (telefono != null && !TELEFONO.matcher(telefono).matches()) {
+            errores.add("El teléfono solo puede tener números, espacios y un + delante (de 9 a 15 cifras).");
+        }
+        if (opcional(errores, correo, "El correo", MAX_CORREO) && !CORREO.matcher(correo).matches()) {
+            errores.add("El correo no es válido.");
+        }
+        red(errores, instagram, "Instagram", "instagram.com");
+        red(errores, facebook, "Facebook", "facebook.com", "fb.com");
+        red(errores, tiktok, "TikTok", "tiktok.com");
+        red(errores, x, "X", "x.com", "twitter.com");
+
+        List<String> faltan = new ArrayList<>();
+        Map<String, Boolean> casillas = new LinkedHashMap<>();
+        casillas.put("carrusel", carrusel);
+        casillas.put("pedido en mesa", pedidoEnMesa);
+        casillas.put("pedido para recoger", pedidoRecoger);
+        casillas.put("pedido a domicilio", pedidoDomicilio);
+        casillas.put("pago en efectivo", pagoEfectivo);
+        casillas.put("caja", cajaActiva);
+        casillas.put("pantalla de cocina", pantallaCocina);
+        casillas.put("cuentas de cliente", cuentasCliente);
+        casillas.forEach((nombreCasilla, valor) -> {
+            if (valor == null) {
+                faltan.add(nombreCasilla);
+            }
+        });
+        if (!faltan.isEmpty()) {
+            errores.add("Faltan opciones por indicar: " + String.join(", ", faltan) + ".");
+        } else if (!pedidoEnMesa && !pedidoRecoger && !pedidoDomicilio) {
+            errores.add("Tiene que haber al menos una forma de pedir: en mesa, para recoger o a domicilio.");
+        }
+
+        if (colorPrincipal != null && !COLOR.matcher(colorPrincipal).matches()) {
+            errores.add("El color principal tiene que ser un código #RRGGBB.");
+        }
+        if (colorAcento != null && !COLOR.matcher(colorAcento).matches()) {
+            errores.add("El color de acento tiene que ser un código #RRGGBB.");
+        }
+        opcional(errores, titular, "El titular", MAX_TITULAR);
+        if (nif != null && !NIF.matcher(nif).matches()) {
+            errores.add("El NIF o CIF tiene que tener 9 letras o números.");
+        }
+        return errores;
+    }
+
+    /** Copia los valores (ya validados) en la entidad. */
+    public void aplicarA(AjustesLocal a) {
+        a.setNombre(nombre);
+        a.setPresentacionEs(presentacionEs);
+        a.setPresentacionPt(presentacionPt);
+        a.setPresentacionEn(presentacionEn);
+        a.setHorarioEs(horarioEs);
+        a.setHorarioPt(horarioPt);
+        a.setHorarioEn(horarioEn);
+        a.setDireccion(direccion);
+        a.setEnlaceMaps(enlaceMaps);
+        a.setTelefono(telefono);
+        a.setCorreo(correo);
+        a.setInstagram(instagram);
+        a.setFacebook(facebook);
+        a.setTiktok(tiktok);
+        a.setX(x);
+        a.setCarrusel(carrusel);
+        a.setPedidoEnMesa(pedidoEnMesa);
+        a.setPedidoRecoger(pedidoRecoger);
+        a.setPedidoDomicilio(pedidoDomicilio);
+        a.setPagoEfectivo(pagoEfectivo);
+        a.setCajaActiva(cajaActiva);
+        a.setPantallaCocina(pantallaCocina);
+        a.setCuentasCliente(cuentasCliente);
+        a.setColorPrincipal(colorPrincipal);
+        a.setColorAcento(colorAcento);
+        a.setTitular(titular);
+        a.setNif(nif);
+    }
+
+    // ---------- auxiliares ----------
+
+    private static String texto(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String limpio = valor.strip();
+        return limpio.isEmpty() ? null : limpio;
+    }
+
+    private static String minusculas(String valor) {
+        String limpio = texto(valor);
+        return limpio == null ? null : limpio.toLowerCase(Locale.ROOT);
+    }
+
+    private static void obligatorio(List<String> errores, String valor, String campo, int maximo) {
+        if (valor == null) {
+            errores.add(campo + " es obligatorio.");
+        } else if (valor.length() > maximo) {
+            errores.add(campo + " no puede pasar de " + maximo + " caracteres.");
+        }
+    }
+
+    /** true si hay valor y no es demasiado largo (para seguir comprobandolo). */
+    private static boolean opcional(List<String> errores, String valor, String campo, int maximo) {
+        if (valor == null) {
+            return false;
+        }
+        if (valor.length() > maximo) {
+            errores.add(campo + " no puede pasar de " + maximo + " caracteres.");
+            return false;
+        }
+        return true;
+    }
+
+    private static void red(List<String> errores, String enlace, String red, String... dominios) {
+        if (!opcional(errores, enlace, "El enlace de " + red, MAX_ENLACE)) {
+            return;
+        }
+        String host = hostHttps(enlace);
+        boolean valido = false;
+        if (host != null) {
+            for (String dominio : dominios) {
+                if (host.equals(dominio) || host.endsWith("." + dominio)) {
+                    valido = true;
+                    break;
+                }
+            }
+        }
+        if (!valido) {
+            errores.add("El enlace de " + red + " tiene que ser un enlace https de " + dominios[0] + ".");
+        }
+    }
+
+    private static boolean esDeMaps(String enlace) {
+        String host = hostHttps(enlace);
+        if (host == null || !HOSTS_MAPS.contains(host)) {
+            return false;
+        }
+        String ruta = URI.create(enlace).getPath();
+        // En goo.gl y google.com/.es solo valen las rutas de Maps
+        return host.startsWith("maps.") || (ruta != null && ruta.startsWith("/maps"));
+    }
+
+    /** El host en minusculas si es una URL https sin usuario ni puerto raro; si no, null. */
+    private static String hostHttps(String enlace) {
+        try {
+            URI uri = new URI(enlace);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
+                    || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) {
+                return null;
+            }
+            return uri.getHost().toLowerCase(Locale.ROOT);
+        } catch (URISyntaxException e) {
+            return null;
+        }
+    }
+
+    /** Nombres de los campos que cambian de un ajuste a otro, para el registro de auditoria. */
+    static List<String> cambios(AjustesLocalDto antes, AjustesLocalDto despues) {
+        List<String> cambiados = new ArrayList<>();
+        var componentes = AjustesLocalDto.class.getRecordComponents();
+        for (var componente : componentes) {
+            try {
+                Object a = componente.getAccessor().invoke(antes);
+                Object d = componente.getAccessor().invoke(despues);
+                if (a == null ? d != null : !a.equals(d)) {
+                    cambiados.add(componente.getName());
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return cambiados;
+    }
+}

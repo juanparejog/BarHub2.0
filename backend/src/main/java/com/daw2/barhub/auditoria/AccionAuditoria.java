@@ -24,5 +24,6 @@ public enum AccionAuditoria {
     USUARIO_BORRADO,
     CAJA_ABIERTA,
     CAJA_CERRADA,
-    ACCESO_DENEGADO
+    ACCESO_DENEGADO,
+    AJUSTES_CAMBIADOS
 }

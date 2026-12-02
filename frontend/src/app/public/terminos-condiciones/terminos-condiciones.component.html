@@ -28,19 +28,27 @@
             <span class="value">Juan Parejo García</span>
           </div>
           <div class="info-item">
-            <span class="label">{{ 'term.1.demo' | t }}</span>
-            <span class="value">Bar La Avenida</span>
+            <span class="label">{{ 'term.1.local' | t }}</span>
+            <span class="value">{{ ajustes()?.nombre }}</span>
           </div>
+          @if (ajustes()?.titular; as titular) {
+            <div class="info-item">
+              <span class="label">{{ 'term.1.titularLocal' | t }}</span>
+              <span class="value">{{ titular }}@if (ajustes()?.nif; as nif) { ({{ 'term.1.nif' | t }} {{ nif }})}</span>
+            </div>
+          }
           <div class="info-item">
             <span class="label">{{ 'legal.ubicacion' | t }}</span>
-            <span class="value">{{ 'term.1.direccion' | t }}</span>
+            <span class="value">{{ ajustes()?.direccion }}</span>
           </div>
           <div class="info-item">
             <span class="label">{{ 'term.1.emails' | t }}</span>
             <div class="links-group">
               <a href="mailto:info@barhub.com" class="value link">info&#64;barhub.com</a>
-              <span class="separator">•</span>
-              <a href="mailto:info@barlaavenida.com" class="value link">info&#64;barlaavenida.com</a>
+              @if (ajustes()?.correo; as correo) {
+                <span class="separator">•</span>
+                <a [href]="'mailto:' + correo" class="value link">{{ correo }}</a>
+              }
             </div>
           </div>
         </div>

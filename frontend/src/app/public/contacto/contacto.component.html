@@ -8,7 +8,7 @@
   </header>
 
   <div class="contact-grid">
-    <!-- Sección Bar La Avenida -->
+    <!-- Datos del local (ajustes del local) -->
     <section class="contact-card primary">
       <div class="card-header">
         <div class="icon-wrapper">
@@ -20,20 +20,24 @@
       <div class="info-list">
         <div class="info-item">
           <span class="label">{{ 'contacto.local' | t }}</span>
-          <span class="value highlight">Bar La Avenida</span>
+          <span class="value highlight">{{ ajustes()?.nombre }}</span>
         </div>
         <div class="info-item">
           <span class="label">{{ 'contacto.direccion' | t }}</span>
-          <span class="value">C/ Avenida Sinforiano Madroñero, 06011 Badajoz</span>
+          <span class="value">{{ ajustes()?.direccion }}</span>
         </div>
-        <div class="info-item">
-          <span class="label">{{ 'contacto.telefono' | t }}</span>
-          <a href="tel:+34924000000" class="value link">+34 924 00 00 00</a>
-        </div>
-        <div class="info-item">
-          <span class="label">{{ 'contacto.email' | t }}</span>
-          <a href="mailto:info@barlaavenida.com" class="value link">info&#64;barlaavenida.com</a>
-        </div>
+        @if (ajustes()?.telefono; as telefono) {
+          <div class="info-item">
+            <span class="label">{{ 'contacto.telefono' | t }}</span>
+            <a [href]="'tel:' + sinEspacios(telefono)" class="value link">{{ telefono }}</a>
+          </div>
+        }
+        @if (ajustes()?.correo; as correo) {
+          <div class="info-item">
+            <span class="label">{{ 'contacto.email' | t }}</span>
+            <a [href]="'mailto:' + correo" class="value link">{{ correo }}</a>
+          </div>
+        }
       </div>
     </section>
 

@@ -1,0 +1,232 @@
+<div class="crud-container">
+  <div class="crud-header mb-3">
+    <div>
+      <h1 class="crud-title">Ajustes del local</h1>
+      <p class="text-muted small mb-0">
+        Lo que ven tus clientes en la portada, la carta y el contacto, y las funciones que usa tu local.
+        Los textos en portugués e inglés son opcionales: si los dejas vacíos, se muestra el español.
+      </p>
+    </div>
+  </div>
+
+  @if (cargando) {
+    <output class="d-block text-muted">Cargando los ajustes…</output>
+  } @else if (errorCarga) {
+    <div class="alert alert-danger" role="alert">{{ errorCarga }}</div>
+  } @else {
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" autocomplete="off" novalidate>
+
+    <fieldset class="crud-card ajustes-seccion">
+      <legend>Tu local</legend>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="aj-nombre" class="form-label">Nombre del local *</label>
+          <input id="aj-nombre" formControlName="nombre" class="form-control" [class.is-invalid]="invalido('nombre')" maxlength="80" type="text">
+          <div class="invalid-feedback">Escribe el nombre (hasta 80 caracteres).</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-direccion" class="form-label">Dirección *</label>
+          <input id="aj-direccion" formControlName="direccion" class="form-control" [class.is-invalid]="invalido('direccion')" maxlength="160" placeholder="Calle Mayor 1, 06001 Badajoz" type="text">
+          <div class="invalid-feedback">Escribe la dirección (hasta 160 caracteres).</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-enlaceMaps" class="form-label">Enlace de Google Maps</label>
+          <input id="aj-enlaceMaps" formControlName="enlaceMaps" class="form-control" [class.is-invalid]="invalido('enlaceMaps')" placeholder="https://maps.app.goo.gl/…" aria-describedby="aj-enlaceMaps-ayuda" type="url">
+          <div id="aj-enlaceMaps-ayuda" class="form-text">El enlace de «Compartir» de tu local en Google Maps. Si lo dejas vacío, se busca la dirección.</div>
+          <div class="invalid-feedback">Tiene que ser un enlace https.</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-telefono" class="form-label">Teléfono para reservas</label>
+          <input id="aj-telefono" formControlName="telefono" class="form-control" [class.is-invalid]="invalido('telefono')" placeholder="924 000 000" type="tel">
+          <div class="invalid-feedback">Solo números y espacios, con un + delante si quieres (de 9 a 15 cifras).</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-correo" class="form-label">Correo de contacto</label>
+          <input id="aj-correo" formControlName="correo" class="form-control" [class.is-invalid]="invalido('correo')" type="email">
+          <div class="invalid-feedback">El correo no es válido.</div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="crud-card ajustes-seccion">
+      <legend>Presentación y horario</legend>
+      <div class="row">
+        <div class="col-12 mb-3">
+          <label for="aj-presentacionEs" class="form-label">Presentación en español *</label>
+          <textarea id="aj-presentacionEs" formControlName="presentacionEs" class="form-control" [class.is-invalid]="invalido('presentacionEs')" maxlength="400" aria-describedby="aj-presentacionEs-ayuda" rows="3"></textarea>
+          <div id="aj-presentacionEs-ayuda" class="form-text">2 o 3 frases: qué ofrecéis y qué os hace distintos. Sale en la portada después de «Bienvenido a» y el nombre.</div>
+          <div class="invalid-feedback">Escribe la presentación (hasta 400 caracteres).</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-presentacionPt" class="form-label">Presentación en portugués</label>
+          <textarea id="aj-presentacionPt" formControlName="presentacionPt" class="form-control" [class.is-invalid]="invalido('presentacionPt')" maxlength="400" rows="3"></textarea>
+          <div class="invalid-feedback">Hasta 400 caracteres.</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-presentacionEn" class="form-label">Presentación en inglés</label>
+          <textarea id="aj-presentacionEn" formControlName="presentacionEn" class="form-control" [class.is-invalid]="invalido('presentacionEn')" maxlength="400" rows="3"></textarea>
+          <div class="invalid-feedback">Hasta 400 caracteres.</div>
+        </div>
+        <div class="col-md-4 mb-3">
+          <label for="aj-horarioEs" class="form-label">Horario en español *</label>
+          <input id="aj-horarioEs" formControlName="horarioEs" class="form-control" [class.is-invalid]="invalido('horarioEs')" maxlength="120" placeholder="L-V 8:00-23:30, S-D 10:00-01:00" type="text">
+          <div class="invalid-feedback">Escribe el horario (hasta 120 caracteres).</div>
+        </div>
+        <div class="col-md-4 mb-3">
+          <label for="aj-horarioPt" class="form-label">Horario en portugués</label>
+          <input id="aj-horarioPt" formControlName="horarioPt" class="form-control" [class.is-invalid]="invalido('horarioPt')" maxlength="120" type="text">
+          <div class="invalid-feedback">Hasta 120 caracteres.</div>
+        </div>
+        <div class="col-md-4 mb-3">
+          <label for="aj-horarioEn" class="form-label">Horario en inglés</label>
+          <input id="aj-horarioEn" formControlName="horarioEn" class="form-control" [class.is-invalid]="invalido('horarioEn')" maxlength="120" type="text">
+          <div class="invalid-feedback">Hasta 120 caracteres.</div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="crud-card ajustes-seccion">
+      <legend>Redes sociales</legend>
+      <p class="form-text mt-0">Pega el enlace completo de cada una (https://…). Las que dejes vacías no salen.</p>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="aj-instagram" class="form-label">Instagram</label>
+          <input id="aj-instagram" formControlName="instagram" class="form-control" [class.is-invalid]="invalido('instagram')" placeholder="https://www.instagram.com/…" type="url">
+          <div class="invalid-feedback">Tiene que ser un enlace https de instagram.com.</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-facebook" class="form-label">Facebook</label>
+          <input id="aj-facebook" formControlName="facebook" class="form-control" [class.is-invalid]="invalido('facebook')" placeholder="https://www.facebook.com/…" type="url">
+          <div class="invalid-feedback">Tiene que ser un enlace https de facebook.com.</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-tiktok" class="form-label">TikTok</label>
+          <input id="aj-tiktok" formControlName="tiktok" class="form-control" [class.is-invalid]="invalido('tiktok')" placeholder="https://www.tiktok.com/@…" type="url">
+          <div class="invalid-feedback">Tiene que ser un enlace https de tiktok.com.</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-x" class="form-label">X (Twitter)</label>
+          <input id="aj-x" formControlName="x" class="form-control" [class.is-invalid]="invalido('x')" placeholder="https://x.com/…" type="url">
+          <div class="invalid-feedback">Tiene que ser un enlace https de x.com.</div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="crud-card ajustes-seccion">
+      <legend>Funciones</legend>
+      <div class="row">
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-carrusel" formControlName="carrusel" class="form-check-input" type="checkbox" role="switch">
+            <label for="aj-carrusel" class="form-check-label">Carrusel de fotos en la portada</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">Las fotos grandes de arriba de la portada.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-cuentasCliente" formControlName="cuentasCliente" class="form-check-input" type="checkbox" role="switch">
+            <label for="aj-cuentasCliente" class="form-check-label">Cuentas de cliente</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">Sin ellas, la portada no ofrece registrarse y los clientes piden sin cuenta.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-pedidoEnMesa" formControlName="pedidoEnMesa" class="form-check-input" type="checkbox" role="switch">
+            <label for="aj-pedidoEnMesa" class="form-check-label">Pedido en mesa con QR</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">El cliente pide desde su mesa escaneando el QR.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-pedidoRecoger" formControlName="pedidoRecoger" class="form-check-input" type="checkbox" role="switch">
+            <label for="aj-pedidoRecoger" class="form-check-label">Pedido para recoger</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">El cliente pide y pasa a recogerlo.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-pedidoDomicilio" formControlName="pedidoDomicilio" class="form-check-input" type="checkbox" role="switch">
+            <label for="aj-pedidoDomicilio" class="form-check-label">Pedido a domicilio</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">El cliente pide y se lo lleváis.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-pagoEfectivo" formControlName="pagoEfectivo" class="form-check-input" type="checkbox" role="switch">
+            <label for="aj-pagoEfectivo" class="form-check-label">Pago en efectivo</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">Sin él, en la app solo se paga con tarjeta.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-cajaActiva" formControlName="cajaActiva" class="form-check-input" type="checkbox" role="switch">
+            <label for="aj-cajaActiva" class="form-check-label">Caja de BarHub</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">Desactívala si cobras con tu TPV: BarHub se queda con los pedidos y las comandas.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-pantallaCocina" formControlName="pantallaCocina" class="form-check-input" type="checkbox" role="switch">
+            <label for="aj-pantallaCocina" class="form-check-label">Pantalla de comandas en cocina o barra</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">Los pedidos aparecen solos, sin recargar.</div>
+        </div>
+      </div>
+      @if (sinFormaDePedir) {
+        <p class="text-danger small mb-0" role="alert">Tiene que haber al menos una forma de pedir.</p>
+      }
+    </fieldset>
+
+    <fieldset class="crud-card ajustes-seccion">
+      <legend>Colores</legend>
+      <p class="form-text mt-0">Código #RRGGBB, por ejemplo #0a2342. Vacíos, se usan los colores de serie.</p>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="aj-colorPrincipal" class="form-label">Color principal</label>
+          <input id="aj-colorPrincipal" formControlName="colorPrincipal" class="form-control" [class.is-invalid]="invalido('colorPrincipal')" placeholder="#0a2342" type="text">
+          <div class="invalid-feedback">Tiene que ser un código #RRGGBB.</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-colorAcento" class="form-label">Color de acento</label>
+          <input id="aj-colorAcento" formControlName="colorAcento" class="form-control" [class.is-invalid]="invalido('colorAcento')" placeholder="#7da7d9" type="text">
+          <div class="invalid-feedback">Tiene que ser un código #RRGGBB.</div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="crud-card ajustes-seccion">
+      <legend>Aviso legal</legend>
+      <p class="form-text mt-0">La ley obliga a que la web diga quién está detrás.</p>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="aj-titular" class="form-label">Titular o razón social</label>
+          <input id="aj-titular" formControlName="titular" class="form-control" [class.is-invalid]="invalido('titular')" maxlength="120" type="text">
+          <div class="invalid-feedback">Hasta 120 caracteres.</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-nif" class="form-label">NIF o CIF</label>
+          <input id="aj-nif" formControlName="nif" class="form-control" [class.is-invalid]="invalido('nif')" maxlength="12" placeholder="12345678Z" type="text">
+          <div class="invalid-feedback">Revisa el NIF o CIF.</div>
+        </div>
+      </div>
+    </fieldset>
+
+    @if (errores.length) {
+      <div class="alert alert-danger" role="alert">
+        <p class="mb-1 fw-semibold">No se han guardado los ajustes:</p>
+        <ul class="mb-0">
+          @for (error of errores; track error) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="d-flex justify-content-end gap-2 mt-3">
+      <button type="submit" class="btn-crud-primary d-inline-flex align-items-center gap-1" [disabled]="guardando">
+        <i class="bi bi-check-lg" aria-hidden="true"></i> {{ guardando ? 'Guardando…' : 'Guardar ajustes' }}
+      </button>
+    </div>
+  </form>
+  }
+</div>

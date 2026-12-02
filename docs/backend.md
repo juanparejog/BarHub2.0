@@ -153,6 +153,17 @@ El turno de un empleado empieza al iniciar sesión. Termina con «Terminar turno
 | `POST` | `/turnos/terminar` | Empleado o admin | Registra la salida ahora; `409` si no hay turno abierto |
 | `GET` | `/turnos?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Admin | Turnos del rango (por defecto, los últimos 7 días; como mucho un año) |
 
+### 3.5.1.1. Ajustes del local · `/ajustes`
+
+Lo que cambia de un bar a otro y el bar contesta en el formulario de alta: nombre, presentación y horario (en español, y opcionalmente en portugués e inglés), dirección, enlace de Google Maps, teléfono, correo, redes sociales, carrusel de la portada, formas de pedir (en mesa, para recoger, a domicilio), pago en efectivo, caja, pantalla de cocina, cuentas de cliente, colores y datos del aviso legal (titular y NIF). Es una sola fila; mientras el administrador no guarda la suya, se devuelven los del bar de demostración. Todo es público, porque sale en la web del bar.
+
+Al guardar se envían todos los campos. El servidor quita los espacios sobrantes, deja en `null` los vacíos y lo comprueba todo: longitudes, teléfono, correo, colores `#RRGGBB`, NIF de 9 caracteres, enlaces `https` solo de Google Maps y de cada red social (por su dominio, sin usuario ni puerto) y al menos una forma de pedir. Si algo no vale, responde `400` con `errores`, una frase por problema, y no guarda nada. Cada cambio queda en la auditoría como `AJUSTES_CAMBIADOS`, con los campos que han cambiado.
+
+| Método | Endpoint | Quién | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/ajustes` | Público | Ajustes del local |
+| `PUT` | `/ajustes` | Admin | Guarda todos los ajustes; `400` con `errores` si alguno no es válido |
+
 ### 3.5.2. Registro de auditoría · `/auditoria`
 
 Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. Al terminar la petición, `AuditoriaInterceptor` guarda quién (de la sesión, o el nombre escrito en un login), la acción, el resultado según la respuesta (`2xx` correcto, `429` bloqueado, otros `4xx` rechazado, `5xx` error), la IP, la petición y, si el endpoint los añade con `Auditoria.objetivo()` y `Auditoria.detalle()`, sobre quién se actuó y qué cambió. Va antes que la reautenticación, así que también queda la acción que esta para. Los `403` de Spring Security por rol se anotan como `ACCESO_DENEGADO` (`AccesoDenegadoAuditado`). Cada entrada se guarda en su propia transacción y un fallo al guardarla no afecta a la respuesta. Se borran pasados `app.auditoria.dias` (365). Antes de guardarla, deja en el log la línea del SOC `evento=auditoria accion=... resultado=... ip=...`, sin usuario ni detalle ([seguridad.md](seguridad.md#5-soc-detección-y-alertas)); con Docker Compose el log va también en JSON a `/var/log/barhub/backend.log`.
@@ -214,7 +225,7 @@ Se definen en la tabla `roles` (relación N:M con `users` mediante `user_roles`)
 
 El acceso se aplica a dos niveles: **backend** (Spring Security con el JWT y los roles de `UserDetailsImpl`) y **frontend** (`auth.guard.ts` / `role.guard.ts`). El backend es la barrera real; los guardas del frontend solo mejoran la experiencia.
 
-**Denegación por defecto.** `SecurityConfig` solo deja sin sesión `/auth/**`, la lectura de la carta y las mesas, crear un pedido, la configuración y el intento de pago (`/pagos/configuracion` y `/pagos/intento`) y los avisos de la CSP; cada una de las demás rutas lleva su rol, y cualquier ruta no declarada se rechaza (`anyRequest().denyAll()`). Las operaciones de escritura llevan además `@PreAuthorize` por rol. Los intentos de acceder a pedidos o perfiles ajenos reciben un `404` uniforme.
+**Denegación por defecto.** `SecurityConfig` solo deja sin sesión `/auth/**`, la lectura de la carta, las mesas y los ajustes del local, crear un pedido, la configuración y el intento de pago (`/pagos/configuracion` y `/pagos/intento`) y los avisos de la CSP; cada una de las demás rutas lleva su rol, y cualquier ruta no declarada se rechaza (`anyRequest().denyAll()`). Las operaciones de escritura llevan además `@PreAuthorize` por rol. Los intentos de acceder a pedidos o perfiles ajenos reciben un `404` uniforme.
 
 ## 5. Ciclo de vida de un pedido
 

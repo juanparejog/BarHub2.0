@@ -74,6 +74,8 @@ public class SecurityConfig {
 
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/productos/**", "/mesas/**").permitAll()
+                        // Ajustes del local: los lee la web publica; cambiarlos, solo el administrador (mas abajo)
+                        .requestMatchers(HttpMethod.GET, "/ajustes").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
 
@@ -109,6 +111,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/mesas/{id:\\d+}/estado").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
                         .requestMatchers("/productos/**", "/mesas/**").hasRole(ROL_ADMIN) 
                         .requestMatchers("/usuarios/**", "/roles/**").hasRole(ROL_ADMIN)
+                        .requestMatchers("/ajustes", "/ajustes/**").hasRole(ROL_ADMIN)
 
                         .anyRequest().denyAll()
                 );

@@ -1,4 +1,5 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { AjustesService } from '../../services/ajustes.service';
 
 @Component({
     selector: 'app-terminos-condiciones',
@@ -7,4 +8,13 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class TerminosCondicionesComponent {}
+export class TerminosCondicionesComponent {
+  private readonly ajustesService = inject(AjustesService);
+
+  /** Datos del local para el aviso legal (nombre, titular, NIF, direccion y correo). */
+  readonly ajustes = this.ajustesService.ajustes;
+
+  constructor() {
+    this.ajustesService.cargar();
+  }
+}

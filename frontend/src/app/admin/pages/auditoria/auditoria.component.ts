@@ -51,7 +51,8 @@ const ICONOS_ACCION: Readonly<Record<string, string>> = {
   USUARIO_BORRADO: 'bi-person-x',
   CAJA_ABIERTA: 'bi-cash-coin',
   CAJA_CERRADA: 'bi-cash-coin',
-  ACCESO_DENEGADO: 'bi-slash-circle'
+  ACCESO_DENEGADO: 'bi-slash-circle',
+  AJUSTES_CAMBIADOS: 'bi-sliders'
 };
 
 /**

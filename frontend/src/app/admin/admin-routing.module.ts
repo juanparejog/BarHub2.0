@@ -34,6 +34,7 @@ import { VerUsuarioComponent } from './pages/usuarios/ver-usuario/ver-usuario.co
 import { MetricasComponent } from './pages/metricas/metricas.component';
 import { RegistroJornadaComponent } from './pages/registro-jornada/registro-jornada.component';
 import { AuditoriaComponent } from './pages/auditoria/auditoria.component';
+import { AjustesLocalComponent } from './pages/ajustes-local/ajustes-local.component';
 
 const routes: Routes = [
   {
@@ -77,6 +78,7 @@ const routes: Routes = [
       { path: 'metricas', component: MetricasComponent },
       { path: 'registro-jornada', component: RegistroJornadaComponent },
       { path: 'auditoria', component: AuditoriaComponent },
+      { path: 'ajustes', component: AjustesLocalComponent },
 
       { path: '**', redirectTo: '' }
     ]
