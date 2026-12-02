@@ -367,7 +367,7 @@ El fichero real es [`infra/caddy/Caddyfile`](../infra/caddy/Caddyfile) y es la r
 | Ruta | Destino |
 | :--- | :--- |
 | `/api/*` | `backend:8080`, quitando el prefijo `/api` antes de reenviar. Los avisos en tiempo real (`/api/eventos/*`, `text/event-stream`) pasan al momento y sin comprimir |
-| Imágenes subidas | Ruta propia definida en el mismo fichero |
+| Imágenes subidas | `/assets/images/usuarios/*`, `/assets/images/productos/*` y `/assets/images/local/*` (logo y fotos del local) se sirven desde sus volúmenes (`uploads_usuarios`, `uploads_productos` y `uploads_local`, de solo lectura para Caddy); si el fichero no está, se pide al frontend, que lleva las imágenes de demostración |
 | Resto | `frontend:80` (SPA) |
 
 El contenedor del frontend lleva su propio `Caddyfile` (caché de los bundles con hash y reescritura de rutas de la SPA).

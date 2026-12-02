@@ -157,14 +157,18 @@ El turno de un empleado empieza al iniciar sesión. Termina con «Terminar turno
 
 Lo que cambia de un bar a otro y el bar contesta en el formulario de alta: nombre, presentación y horario (en español, y opcionalmente en portugués e inglés), dirección, enlace de Google Maps, teléfono, correo, redes sociales, carrusel de la portada, formas de pedir (en mesa, para recoger, a domicilio), pago en efectivo, caja, pantalla de cocina, cuentas de cliente, colores y datos del aviso legal (titular y NIF). Es una sola fila; mientras el administrador no guarda la suya, se devuelven los del bar de demostración. Todo es público, porque sale en la web del bar.
 
-Al guardar se envían todos los campos. El servidor quita los espacios sobrantes, deja en `null` los vacíos y lo comprueba todo: longitudes, teléfono, correo, colores `#RRGGBB`, NIF de 9 caracteres, enlaces `https` solo de Google Maps y de cada red social (por su dominio, sin usuario ni puerto) y al menos una forma de pedir. Si algo no vale, responde `400` con `errores`, una frase por problema, y no guarda nada. Cada cambio queda en la auditoría como `AJUSTES_CAMBIADOS`, con los campos que han cambiado.
+Al guardar se envían todos los campos. El servidor quita los espacios sobrantes, deja en `null` los vacíos y lo comprueba todo: longitudes, teléfono, correo, colores `#RRGGBB`, NIF de 9 caracteres, enlaces `https` solo de Google Maps y de cada red social (por su dominio, sin usuario ni puerto) y al menos una forma de pedir. Si algo no vale, responde `400` con `errores`, una frase por problema, y no guarda nada. Cada cambio queda en la auditoría como `AJUSTES_CAMBIADOS`, con los campos que han cambiado (o la imagen subida o quitada).
+
+Las imágenes del local se guardan en `app.upload.local` (`/data/uploads/local/` en Docker, volumen `uploads_local`) con el nombre del hueco y un sufijo aleatorio. La comprobación de las imágenes subidas es común a productos, fotos de perfil y fotos del local (`ImagenesSubidas`).
 
 El servidor también los respeta (`ReglasDelLocal`), no solo la web: rechaza los pedidos de una forma que el local no acepta y en efectivo si solo acepta tarjeta (`400`), el registro de clientes sin cuentas de cliente (`403`) y abrir la caja si el local cobra con su TPV (`409`). Cerrar una caja abierta se deja siempre.
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/ajustes` | Público | Ajustes del local |
-| `PUT` | `/ajustes` | Admin | Guarda todos los ajustes; `400` con `errores` si alguno no es válido |
+| `PUT` | `/ajustes` | Admin | Guarda todos los ajustes salvo las imágenes; `400` con `errores` si alguno no es válido |
+| `POST` | `/ajustes/imagenes/{hueco}` | Admin | Sube la imagen de un hueco (`logo`, `carrusel1`, `carrusel2`, `carrusel3` o `interior`), en `multipart/form-data` con la parte `file`: jpg, png o webp de hasta 5 MB, comprobando la extensión, el tipo y la firma del fichero. Borra la anterior. `404` si el hueco no existe |
+| `DELETE` | `/ajustes/imagenes/{hueco}` | Admin | Quita la imagen del hueco y borra el fichero; la web vuelve a la de demostración |
 
 ### 3.5.2. Registro de auditoría · `/auditoria`
 
@@ -290,7 +294,7 @@ sequenceDiagram
 | Origen de los avisos | `AvisoDeCambios`, un `@EntityListeners` de JPA en `Pedido`, `DetallePedido` y `Mesa`, publica un `CambioEnTiempoReal` al guardar o borrar. Así sale de cualquier ruta que cambie esos datos, sin tocar cada servicio |
 | Envío | `EventosEnTiempoReal` lo recibe con `@TransactionalEventListener(phase = AFTER_COMMIT)`: un cambio que hace rollback no se avisa |
 | Canales | `PERSONAL` recibe todo; `CLIENTE` solo los pedidos cuyo dueño es ese usuario |
-| Sesión | Cada 25 s se manda un latido (comentario SSE, mantiene la conexión a través de proxies) y se comprueba que la sesión sigue abierta, sin contar como actividad. Al cerrar sesión, cambiar la contraseña, eliminar la cuenta o caducar, el servidor corta la conexión |
+| Sesión | Cada 25 s se manda un latido (comentario SSE, mantiene la conexión a través de proxies) y se comprueba que la sesión sigue abierta, sin contar como actividad. Al cerrar sesión (también desde otra), cambiar la contraseña, activar o quitar la verificación en dos pasos o eliminar la cuenta, el servidor corta la conexión al momento (evento `SesionRevocada`, tras confirmar la transacción); si la sesión caduca, la corta el siguiente latido |
 | Duración y límites | Cada conexión dura como mucho `app.tiempo-real.duracion` (5 min) y el navegador se vuelve a conectar con su token del momento. 5 conexiones por usuario (se cierra la más antigua) y `app.tiempo-real.maximo-conexiones` (500) en total; por encima, `503` |
 | Hilos | `SseEmitter` usa el modo asíncrono de Spring MVC: una conexión abierta no ocupa un hilo de Tomcat. `SecurityConfig` deja pasar los despachos `ASYNC` porque la petición ya se autorizó al abrirla |
 | Caddy | `reverse_proxy` entrega cada aviso al momento con `text/event-stream`, y `encode` no comprime ese tipo (comprimido llegaría a trozos) |

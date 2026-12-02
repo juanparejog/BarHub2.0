@@ -50,13 +50,13 @@
 }
 
 .paginador-boton:focus-visible {
-  outline: 3px solid #7da7d9;
+  outline: 3px solid var(--brand-accent);
   outline-offset: 2px;
 }
 
 .paginador-boton.activa {
-  background: #0a2342;
-  border-color: #0a2342;
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
   color: #ffffff;
   box-shadow: 0 6px 14px -6px rgba(10, 35, 66, 0.7);
   cursor: default;
@@ -94,8 +94,8 @@
 }
 
 :host-context(.dark-theme) .paginador-boton:hover:not(:disabled):not(.activa) {
-  border-color: #7da7d9;
-  color: #7da7d9;
+  border-color: var(--brand-accent);
+  color: var(--brand-accent);
 }
 
 @media (max-width: 575.98px) {

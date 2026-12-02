@@ -85,4 +85,14 @@ describe('HomeComponent', () => {
     expect(texto(fixture)).toContain('Tapas caseiras.');
     expect(texto(fixture)).toContain('L-D 9:00-23:00');
   });
+
+  it('con imágenes del local usa su logo, sus fotos del carrusel y la de su interior', () => {
+    const fixture = crear(ajustesDePrueba({ logo: 'logo-1.png', fotoCarrusel2: 'carrusel2-1.jpg', fotoInterior: 'interior-1.webp' }));
+
+    expect(buscar(fixture, '.home-bar-logo')?.getAttribute('src')).toBe('assets/images/local/logo-1.png');
+    const fotos = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.carousel-img'));
+    expect(fotos.map(f => f.getAttribute('src'))).toEqual(['assets/images/local/carrusel2-1.jpg']);
+    expect(buscar(fixture, 'img[src="assets/images/local/interior-1.webp"]')).not.toBeNull();
+    expect(buscar(fixture, '.img-overlay-tag')).toBeNull();
+  });
 });

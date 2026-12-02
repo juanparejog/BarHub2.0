@@ -1,6 +1,8 @@
 package com.daw2.barhub.auth.sesion;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +55,14 @@ public class SesionService {
     private final SesionRepository repositorio;
     private final SesionProperties propiedades;
     private final Clock reloj;
+
+    /** Para avisar de cada sesion revocada (ver SesionRevocada). Sin el, en las pruebas unitarias, no se avisa. */
+    private ApplicationEventPublisher eventos;
+
+    @Autowired
+    void setEventos(ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
+    }
 
     public SesionService(SesionRepository repositorio, SesionProperties propiedades, Clock reloj) {
         this.repositorio = repositorio;
@@ -270,9 +280,12 @@ public class SesionService {
         return sesion;
     }
 
-    private static void revocar(Sesion sesion, Instant ahora, String motivo) {
+    private void revocar(Sesion sesion, Instant ahora, String motivo) {
         sesion.setRevocadaEn(ahora);
         sesion.setMotivoRevocacion(motivo);
+        if (eventos != null) {
+            eventos.publishEvent(new SesionRevocada(sesion.getId(), sesion.getUsuarioId()));
+        }
     }
 
     private static String generarToken() {

@@ -41,6 +41,7 @@ services:
       - STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
       - APP_UPLOAD_USUARIOS=/data/uploads/usuarios/
       - APP_UPLOAD_PRODUCTOS=/data/uploads/productos/
+      - APP_UPLOAD_LOCAL=/data/uploads/local/
       - APP_SEED_DEMO=${APP_SEED_DEMO:-false}
       - APP_SEED_ADMIN_USERNAME=${APP_SEED_ADMIN_USERNAME:-admin}
       - APP_SEED_ADMIN_PASSWORD=${APP_SEED_ADMIN_PASSWORD:-}
@@ -59,6 +60,7 @@ services:
     volumes:
       - uploads_usuarios:/data/uploads/usuarios
       - uploads_productos:/data/uploads/productos
+      - uploads_local:/data/uploads/local
       - backend_logs:/var/log/barhub
     networks:
       - barhub-net
@@ -87,6 +89,7 @@ services:
       - caddy_logs:/var/log/caddy
       - uploads_usuarios:/srv/uploads/assets/images/usuarios:ro
       - uploads_productos:/srv/uploads/assets/images/productos:ro
+      - uploads_local:/srv/uploads/assets/images/local:ro
     networks:
       - barhub-net
 
@@ -235,3 +238,4 @@ volumes:
   grafana_data:
   uploads_usuarios:
   uploads_productos:
+  uploads_local:

@@ -5,7 +5,7 @@
    .footer {
     width: 100%; /* Cambiado de 100vw para evitar scroll horizontal */
     /* Al final de la pagina, no pegado a la pantalla: no tapa el contenido ni la barra del carrito */
-    background: linear-gradient(180deg, #0a2342 0%, #081b33 100%); /* Oxford Blue */
+    background: linear-gradient(180deg, var(--brand-blue) 0%, #081b33 100%); /* Oxford Blue */
     color: #e2e8f0;
     padding: 22px 0 18px 0;
     font-size: 0.95rem;
@@ -48,7 +48,7 @@
   }
   
   .footer-links a {
-    color: #7da7d9;
+    color: var(--brand-accent);
     text-decoration: none;
     position: relative;
     padding: 2px 0;
@@ -65,7 +65,7 @@
     height: 2px;
     bottom: 0;
     left: 0;
-    background: linear-gradient(90deg, #7da7d9, #ffffff);
+    background: linear-gradient(90deg, var(--brand-accent), #ffffff);
     background-color: #6366f1; /* Accent color / Indigo suave */
     transform: scaleX(0);
     transform-origin: bottom right;

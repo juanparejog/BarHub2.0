@@ -163,12 +163,12 @@ He intentado tratar la seguridad como parte del desarrollo y no como algo que se
 
 ### Pruebas de seguridad dinámicas
 
-Además de las auditorías estáticas, he probado el backend en ejecución (instancia local con Docker Compose, a través de Caddy) con un script propio: en la última ejecución, ya con los ajustes del local de la 2.2, **147 comprobaciones y 0 fallos** ([informe](docs/evidencias/seguridad-2026-12-02.md)); en el cierre de la 2.1 fueron 138 ([informe](docs/evidencias/seguridad-2026-11-28.md)). La pasada final de todas las pruebas automáticas está en [`docs/evidencias/cierre-2.1-2026-11-28.md`](docs/evidencias/cierre-2.1-2026-11-28.md).
+Además de las auditorías estáticas, he probado el backend en ejecución (instancia local con Docker Compose, a través de Caddy) con un script propio: en la última ejecución, ya con los ajustes y las imágenes del local de la 2.2, **149 comprobaciones y 0 fallos** ([informe](docs/evidencias/seguridad-2026-12-02.md)); en el cierre de la 2.1 fueron 138 ([informe](docs/evidencias/seguridad-2026-11-28.md)). La pasada final de todas las pruebas automáticas está en [`docs/evidencias/cierre-2.1-2026-11-28.md`](docs/evidencias/cierre-2.1-2026-11-28.md).
 
 | Área | Qué se comprueba | Resultado |
 | :--- | :--- | :---: |
 | Registro | No se puede obtener el rol de admin o de empleado al registrarse | Verificado |
-| Control de acceso | 34 rutas protegidas frente a anónimos y clientes (401 / 403), también una ruta no declarada | 0 fallos |
+| Control de acceso | 36 rutas protegidas frente a anónimos y clientes (401 / 403), también una ruta no declarada | 0 fallos |
 | Propiedad de los datos | Un cliente no lee ni modifica el perfil de otro ni se asigna roles | Verificado |
 | Pedidos | El servidor ignora los precios, el estado y el usuario enviados por el cliente | Verificado |
 | Pagos con tarjeta | Sin pago cobrado en Stripe, con un id inventado o con el estado de pago del cliente, el pedido no queda pagado; el importe del pago lo pone el servidor | Verificado |

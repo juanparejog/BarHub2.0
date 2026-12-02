@@ -1,8 +1,9 @@
+import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { AjustesLocal, AjustesService, enlaceMapa, redesSociales, textoEnIdioma } from './ajustes.service';
+import { AjustesLocal, AjustesService, contraste, enlaceMapa, fotosCarrusel, redesSociales, textoEnIdioma } from './ajustes.service';
 
 function ajustesDePrueba(cambios: Partial<AjustesLocal> = {}): AjustesLocal {
   return {
@@ -37,6 +38,23 @@ describe('ajustes del local', () => {
     expect(enlaceMapa(ajustesDePrueba({ enlaceMaps: 'https://maps.app.goo.gl/abc' }))).toBe('https://maps.app.goo.gl/abc');
     expect(enlaceMapa(ajustesDePrueba())).toBe(
       'https://www.google.com/maps/search/?api=1&query=Calle%20Mayor%201%2C%2006001%20Badajoz');
+  });
+});
+
+describe('imágenes del local', () => {
+  it('el carrusel usa las fotos subidas, en orden y saltando los huecos vacíos', () => {
+    expect(fotosCarrusel(ajustesDePrueba())).toEqual([]);
+    expect(fotosCarrusel(ajustesDePrueba({ fotoCarrusel1: 'a.jpg', fotoCarrusel3: 'c.webp' })))
+      .toEqual(['assets/images/local/a.jpg', 'assets/images/local/c.webp']);
+  });
+});
+
+describe('contraste entre colores', () => {
+  it('calcula el contraste como WCAG', () => {
+    expect(contraste('#ffffff', '#000000')).toBeCloseTo(21, 1);
+    expect(contraste('#0a2342', '#ffffff')).toBeGreaterThan(14);
+    expect(contraste('#ffff00', '#ffffff')).toBeLessThan(1.1);
+    expect(contraste('#ffffff', '#0a2342')).toBeCloseTo(contraste('#0a2342', '#ffffff'), 5);
   });
 });
 
@@ -77,11 +95,40 @@ describe('AjustesService', () => {
     expect(recibidos).toEqual(['Bar Pepe', 'Bar Pepe', 'Bar Pepe']);
   });
 
+  it('pone los colores del local en toda la web y, sin colores, deja los de serie', () => {
+    const raiz = document.documentElement.style;
+    const poner = vi.spyOn(raiz, 'setProperty');
+    const quitar = vi.spyOn(raiz, 'removeProperty');
+    servicio.cargar();
+    backend.expectOne(r => r.url.endsWith('/ajustes')).flush(ajustesDePrueba({ colorPrincipal: '#7a1f2b', colorAcento: '#f0c040' }));
+    expect(poner).toHaveBeenCalledWith('--brand-blue', '#7a1f2b');
+    expect(poner).toHaveBeenCalledWith('--brand-accent', '#f0c040');
+
+    servicio.guardar(ajustesDePrueba()).subscribe();
+    backend.expectOne(r => r.method === 'PUT').flush(ajustesDePrueba());
+    expect(quitar).toHaveBeenCalledWith('--brand-blue');
+    expect(quitar).toHaveBeenCalledWith('--brand-accent');
+    vi.restoreAllMocks();
+  });
+
   it('al guardar, la copia compartida pasa a ser la guardada', () => {
     servicio.guardar(ajustesDePrueba({ nombre: 'Bar Nuevo' })).subscribe();
     const peticion = backend.expectOne(r => r.method === 'PUT' && r.url.endsWith('/ajustes'));
     expect(peticion.request.body.nombre).toBe('Bar Nuevo');
     peticion.flush(ajustesDePrueba({ nombre: 'Bar Nuevo' }));
     expect(servicio.ajustes()?.nombre).toBe('Bar Nuevo');
+  });
+
+  it('sube y quita imágenes del local, y la copia compartida queda al día', () => {
+    servicio.subirImagen('logo', new File([new Uint8Array([1])], 'logo.png', { type: 'image/png' })).subscribe();
+    const subida = backend.expectOne(r => r.method === 'POST' && r.url.endsWith('/ajustes/imagenes/logo'));
+    expect(subida.request.body instanceof FormData).toBe(true);
+    expect((subida.request.body as FormData).get('file')).toBeTruthy();
+    subida.flush(ajustesDePrueba({ logo: 'logo-1234abcd.png' }));
+    expect(servicio.ajustes()?.logo).toBe('logo-1234abcd.png');
+
+    servicio.quitarImagen('logo').subscribe();
+    backend.expectOne(r => r.method === 'DELETE' && r.url.endsWith('/ajustes/imagenes/logo')).flush(ajustesDePrueba());
+    expect(servicio.ajustes()?.logo).toBeUndefined();
   });
 });

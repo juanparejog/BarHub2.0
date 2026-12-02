@@ -178,6 +178,40 @@
     </fieldset>
 
     <fieldset class="crud-card ajustes-seccion">
+      <legend>Imágenes</legend>
+      <p class="form-text mt-0">
+        jpg, png o webp de hasta 5 MB. Se guardan al elegirlas. Las que no subas se ven como en la demostración.
+        Las fotos del carrusel solo salen si el carrusel está activado en «Funciones».
+      </p>
+      <div class="ajustes-imagenes">
+        @for (h of huecos; track h.hueco) {
+          <div class="ajustes-imagen">
+            <img [src]="imagen(h.campo, h.demo)" [alt]="h.titulo" class="ajustes-imagen-vista">
+            <div class="fw-semibold mt-2">{{ h.titulo }}</div>
+            <div class="small text-muted mb-2">{{ tieneImagen(h.campo) ? 'Del local' : 'De demostración' }}</div>
+            <div class="d-flex flex-wrap gap-2">
+              <label class="btn btn-sm btn-outline-primary mb-0" [class.disabled]="imagenEnCurso">
+                <i class="bi bi-upload" aria-hidden="true"></i> Subir
+                <input type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp"
+                  [disabled]="!!imagenEnCurso" (change)="subirImagen(h.hueco, $event)" [attr.aria-label]="'Subir ' + h.titulo">
+              </label>
+              @if (tieneImagen(h.campo)) {
+                <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!!imagenEnCurso"
+                  (click)="quitarImagen(h.hueco)">Quitar</button>
+              }
+            </div>
+            @if (imagenEnCurso === h.hueco) {
+              <output class="small text-muted d-block mt-1">Guardando…</output>
+            }
+          </div>
+        }
+      </div>
+      @if (errorImagen) {
+        <p class="text-danger small mt-2 mb-0" role="alert">{{ errorImagen }}</p>
+      }
+    </fieldset>
+
+    <fieldset class="crud-card ajustes-seccion">
       <legend>Colores</legend>
       <p class="form-text mt-0">Código #RRGGBB, por ejemplo #0a2342. Vacíos, se usan los colores de serie.</p>
       <div class="row">
@@ -192,6 +226,14 @@
           <div class="invalid-feedback">Tiene que ser un código #RRGGBB.</div>
         </div>
       </div>
+      <div class="d-flex flex-wrap gap-3 align-items-center">
+        <span class="ajustes-muestra" [style.background-color]="colorValido('colorPrincipal') ?? '#0a2342'">Principal</span>
+        <span class="ajustes-muestra ajustes-muestra-acento" [style.background-color]="colorValido('colorPrincipal') ?? '#0a2342'"
+          [style.color]="colorValido('colorAcento') ?? '#7da7d9'">Acento</span>
+      </div>
+      @for (aviso of avisosColor; track aviso) {
+        <p class="text-warning-emphasis small mt-2 mb-0" role="status">{{ aviso }}</p>
+      }
     </fieldset>
 
     <fieldset class="crud-card ajustes-seccion">

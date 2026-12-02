@@ -26,12 +26,14 @@ describe('AjustesLocalComponent', () => {
   const leer = vi.fn();
   const guardar = vi.fn();
   const mostrarToast = vi.fn();
+  const subirImagen = vi.fn();
+  const quitarImagen = vi.fn();
 
   function crear() {
     TestBed.configureTestingModule({
       imports: [AjustesLocalComponent],
       providers: [
-        { provide: AjustesService, useValue: { leer, guardar } },
+        { provide: AjustesService, useValue: { leer, guardar, subirImagen, quitarImagen } },
         { provide: DialogService, useValue: { mostrarToast } }
       ]
     });
@@ -40,7 +42,7 @@ describe('AjustesLocalComponent', () => {
     return fixture;
   }
 
-  beforeEach(() => [leer, guardar, mostrarToast].forEach(f => f.mockReset()));
+  beforeEach(() => [leer, guardar, mostrarToast, subirImagen, quitarImagen].forEach(f => f.mockReset()));
 
   it('carga los ajustes en el formulario, con los vacíos como cadenas vacías', () => {
     leer.mockReturnValue(of(ajustesDePrueba()));
@@ -104,5 +106,54 @@ describe('AjustesLocalComponent', () => {
     leer.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     const fixture = crear();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No se pudieron cargar los ajustes');
+  });
+
+  it('avisa si los colores se van a leer mal, sin impedir guardar', () => {
+    leer.mockReturnValue(of(ajustesDePrueba()));
+    const fixture = crear();
+    const componente = fixture.componentInstance;
+
+    componente.formulario.patchValue({ colorPrincipal: '#0a2342', colorAcento: '#7da7d9' });
+    expect(componente.avisosColor).toEqual([]);
+
+    componente.formulario.patchValue({ colorPrincipal: '#ffe066', colorAcento: '#ffd700' });
+    expect(componente.avisosColor.length).toBe(2);
+    expect(componente.avisosColor[0]).toContain('4,5:1');
+
+    componente.formulario.patchValue({ colorPrincipal: 'rojo', colorAcento: '' });
+    expect(componente.avisosColor).toEqual([]);
+  });
+
+  it('sube una imagen, la enseña como del local y se puede quitar', () => {
+    leer.mockReturnValue(of(ajustesDePrueba()));
+    subirImagen.mockReturnValue(of(ajustesDePrueba({ logo: 'logo-1234abcd.png' })));
+    quitarImagen.mockReturnValue(of(ajustesDePrueba()));
+    const fixture = crear();
+    const componente = fixture.componentInstance;
+    const fichero = new File([new Uint8Array([1])], 'logo.png', { type: 'image/png' });
+
+    componente.subirImagen('logo', { target: { files: [fichero], value: 'logo.png' } } as unknown as Event);
+    expect(subirImagen).toHaveBeenCalledWith('logo', fichero);
+    expect(componente.imagen('logo', 'assets/images/logo.png')).toBe('assets/images/local/logo-1234abcd.png');
+    expect(componente.tieneImagen('logo')).toBe(true);
+
+    componente.quitarImagen('logo');
+    expect(componente.imagen('logo', 'assets/images/logo.png')).toBe('assets/images/logo.png');
+  });
+
+  it('no sube ficheros que no son imágenes y enseña el motivo del servidor', () => {
+    leer.mockReturnValue(of(ajustesDePrueba()));
+    subirImagen.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 400, error: { message: 'El archivo no es una imagen valida' }
+    })));
+    const fixture = crear();
+    const componente = fixture.componentInstance;
+
+    componente.subirImagen('logo', { target: { files: [new File(['x'], 'a.svg', { type: 'image/svg+xml' })], value: '' } } as unknown as Event);
+    expect(subirImagen).not.toHaveBeenCalled();
+    expect(componente.errorImagen).toContain('jpg, png o webp');
+
+    componente.subirImagen('logo', { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })], value: '' } } as unknown as Event);
+    expect(componente.errorImagen).toBe('El archivo no es una imagen valida');
   });
 });

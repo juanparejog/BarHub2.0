@@ -1,0 +1,180 @@
+/* Portada: modo oscuro y pantallas pequeñas. Va después de home.component.css (styleUrls) y lo sobrescribe. */
+
+/* =========================================================
+   SOPORTE DE MODO OSCURO MEDIANTE :host-context
+   ========================================================= */
+
+:host-context(.dark-theme) .home-bar-content,
+:host-context(.dark-theme) .home-bar-map,
+:host-context([data-theme="dark"]) .home-bar-content,
+:host-context([data-theme="dark"]) .home-bar-map {
+  background-color: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5);
+}
+
+:host-context(.dark-theme) .home-bar-titles h1,
+:host-context([data-theme="dark"]) .home-bar-titles h1 {
+  color: #ffffff !important;
+}
+
+:host-context(.dark-theme) .lead,
+:host-context([data-theme="dark"]) .lead {
+  color: #e2e8f0;
+}
+
+:host-context(.dark-theme) .info-badge,
+:host-context([data-theme="dark"]) .info-badge {
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+:host-context(.dark-theme) .info-badge:hover,
+:host-context([data-theme="dark"]) .info-badge:hover {
+  background-color: #1e293b;
+  border-color: #3b82f6;
+}
+
+:host-context(.dark-theme) .badge-icon-box,
+:host-context(.dark-theme) [data-theme="dark"] .badge-icon-box {
+  background-color: #1d4ed8;
+  color: #ffffff;
+}
+
+:host-context(.dark-theme) .badge-content strong,
+:host-context([data-theme="dark"]) .badge-content strong {
+  color: #f8fafc;
+}
+
+:host-context(.dark-theme) .badge-content p,
+:host-context([data-theme="dark"]) .badge-content p {
+  color: #cbd5e1;
+}
+
+:host-context(.dark-theme) .btn-bar-outline,
+:host-context([data-theme="dark"]) .btn-bar-outline {
+  color: #ffffff !important;
+  border-color: #ffffff;
+}
+
+:host-context(.dark-theme) .btn-bar-outline:hover,
+:host-context([data-theme="dark"]) .btn-bar-outline:hover {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+:host-context(.dark-theme) .btn-bar-subtle,
+:host-context([data-theme="dark"]) .btn-bar-subtle {
+  background-color: #334155;
+  color: #f8fafc !important;
+}
+
+:host-context(.dark-theme) .btn-bar-subtle:hover,
+:host-context([data-theme="dark"]) .btn-bar-subtle:hover {
+  background-color: #475569;
+}
+
+:host-context(.dark-theme) .home-bar-actions,
+:host-context([data-theme="dark"]) .home-bar-actions {
+  border-top-color: #334155;
+}
+
+/* --- RESPONSIVE --- */
+@media (max-width: 900px) {
+  .home-bar-content {
+    padding: 28px 20px;
+  }
+
+  .home-bar-info-flex {
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .home-bar-header {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .home-bar-titles h1 {
+    font-size: 1.9rem;
+  }
+
+  .lead {
+    text-align: center;
+  }
+
+  .carousel-img {
+    height: 280px;
+  }
+
+  .home-bar-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .btn-bar {
+    width: 100%;
+  }
+
+  .map-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+/* Modo oscuro: contraste revisado (WCAG AA) */
+:host-context(.dark-theme) .btn-bar-subtle:hover {
+  color: #f1f5f9;
+}
+
+:host-context(.dark-theme) .home-bar-logo {
+  border-color: #334155;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Escritorio: carrusel más alto y secciones con más aire. El ancho de la columna (casi toda la
+   pantalla, con tope de 1920 px para el zoom alejado) está en .home-bar-container */
+@media (min-width: 901px) {
+  .carousel-img {
+    height: clamp(380px, 58vh, 640px);
+  }
+
+  .home-bar-content {
+    padding: clamp(40px, 3.5vw, 64px);
+  }
+
+  .home-bar-info-img img {
+    height: clamp(340px, 28vw, 480px);
+  }
+}
+
+/* Móvil: carrusel sin flechas (se pasa deslizando y cambia solo), texto más compacto y más alto
+   para que el título y la frase quepan sobre la foto */
+@media (max-width: 576px) {
+  .home-bar-carousel {
+    border-radius: 18px;
+  }
+
+  .carousel-img {
+    height: 300px;
+  }
+
+  .carousel-control-prev,
+  .carousel-control-next {
+    display: none;
+  }
+
+  .carousel-caption {
+    padding: 48px 18px 18px;
+  }
+
+  .carousel-caption h5 {
+    font-size: 1.45rem;
+  }
+
+  .carousel-caption p {
+    font-size: 0.92rem;
+  }
+}

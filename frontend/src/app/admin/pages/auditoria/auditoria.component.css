@@ -7,7 +7,7 @@
   padding: 1.25rem 1.5rem;
   border-radius: 16px;
   color: #e2e8f0;
-  background: linear-gradient(135deg, #0a2342 0%, #12315a 60%, #1d4ed8 140%);
+  background: linear-gradient(135deg, var(--brand-blue) 0%, #12315a 60%, #1d4ed8 140%);
   box-shadow: 0 16px 32px -20px rgba(10, 35, 66, 0.9);
 }
 
@@ -83,8 +83,8 @@
 }
 
 .auditoria-rango.activo {
-  background: #0a2342;
-  border-color: #0a2342;
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
   color: #ffffff;
 }
 
@@ -130,7 +130,7 @@
   font-size: 0.8rem;
   font-weight: 800;
   color: #ffffff;
-  background: #0a2342;
+  background: var(--brand-blue);
 }
 
 .auditoria-accion {

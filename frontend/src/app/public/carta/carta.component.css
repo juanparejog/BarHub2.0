@@ -3,7 +3,7 @@
    ========================================================================== */
 
    :host {
-    --primary: #0a2342;
+    --primary: var(--brand-blue);
     --primary-hover: #12345e;
     --primary-glow: rgba(10, 35, 66, 0.18);
     --accent: #10b981;

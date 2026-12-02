@@ -4,7 +4,7 @@
 
 :host {
   --bg-card: #ffffff;
-  --text-title: #0A2342;
+  --text-title: var(--brand-blue);
   --text-muted: #4A6782;
   --border-line: rgba(74, 103, 130, 0.25);
   --bg-badge: rgba(10, 35, 66, 0.12);

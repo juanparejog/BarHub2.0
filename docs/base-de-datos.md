@@ -179,6 +179,7 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `cuentas_cliente` | `bit` | Con `0`, los clientes piden sin cuenta |
 | `color_principal`, `color_acento` | `varchar(7)` | `#rrggbb`, o `null` para los colores de serie |
 | `titular`, `nif` | `varchar(120)`, `varchar(9)` | Para el aviso legal de la web del bar |
+| `logo`, `foto_carrusel1`, `foto_carrusel2`, `foto_carrusel3`, `foto_interior` | `varchar(120)` | Nombre del fichero de cada imagen del local en `uploads_local`; `null` para usar la de demostración |
 | `actualizado_en` | `datetime(6)` | Último cambio |
 
 ## 3. Tablas de cuentas y seguridad

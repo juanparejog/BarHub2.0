@@ -193,7 +193,7 @@ ng-container {
 }
 
 .avatar-wrapper:focus-visible {
-  outline: 3px solid #7da7d9;
+  outline: 3px solid var(--brand-accent);
   outline-offset: 3px;
 }
 

@@ -2,6 +2,7 @@ package com.daw2.barhub.auth.sesion;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -25,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /**
  * Reglas de las sesiones con un repositorio en memoria y un reloj que se adelanta a mano.
@@ -212,6 +214,17 @@ class SesionServiceTest {
         assertTrue(servicio.cerrarDe(id, USUARIO));
         assertEquals(SesionService.MOTIVO_USUARIO, guardadas.get(id).getMotivoRevocacion());
         assertFalse(servicio.cerrarDe(id, USUARIO), "ya estaba cerrada");
+    }
+
+    @Test
+    void cadaSesionCerradaSeAvisaParaCortarSusConexiones() {
+        ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
+        servicio.setEventos(eventos);
+        String id = abrirCliente().sesion().getId();
+
+        servicio.cerrarDe(id, USUARIO);
+
+        verify(eventos).publishEvent(new SesionRevocada(id, USUARIO));
     }
 
     @Test

@@ -4,7 +4,7 @@
   --aviso-exito: #10b981;
   --aviso-error: #dc2626;
   --aviso-info: #1d4ed8;
-  --aviso-marca: #0a2342;
+  --aviso-marca: var(--brand-blue);
   --aviso-curva: cubic-bezier(0.16, 1, 0.3, 1);
 }
 

@@ -66,7 +66,7 @@
   left: 50%;
   width: 0;
   height: 2px;
-  background: linear-gradient(90deg, #7da7d9, #ffffff);
+  background: linear-gradient(90deg, var(--brand-accent), #ffffff);
   border-radius: 2px;
   transition: width 0.3s ease, left 0.3s ease;
 }
@@ -141,7 +141,7 @@
 
 .user-avatar-wrapper {
   font-size: 1.4rem;
-  color: #7da7d9;
+  color: var(--brand-accent);
   display: flex;
   align-items: center;
   transition: transform 0.2s ease;

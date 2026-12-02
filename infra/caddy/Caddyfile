@@ -41,7 +41,7 @@
 
     # Imagenes subidas desde la app (volumenes). Si no existe el fichero,
     # se pide al frontend (imagenes de demo incluidas en el build)
-    @subidas path /assets/images/usuarios/* /assets/images/productos/*
+    @subidas path /assets/images/usuarios/* /assets/images/productos/* /assets/images/local/*
     handle @subidas {
         route {
             root * /srv/uploads

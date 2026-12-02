@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -33,6 +33,27 @@ export interface AjustesLocal {
   colorAcento: string | null;
   titular: string | null;
   nif: string | null;
+  // Imágenes del local (nombre del fichero). Solo lectura: se cambian con subirImagen y quitarImagen
+  logo?: string | null;
+  fotoCarrusel1?: string | null;
+  fotoCarrusel2?: string | null;
+  fotoCarrusel3?: string | null;
+  fotoInterior?: string | null;
+}
+
+/** Huecos de imagen del local, como en la URL de /ajustes/imagenes/{hueco}. */
+export type HuecoImagen = 'logo' | 'carrusel1' | 'carrusel2' | 'carrusel3' | 'interior';
+
+/** Ruta pública de una imagen subida por el local (la sirve Caddy desde su volumen). */
+export function rutaImagen(nombre: string): string {
+  return `assets/images/local/${nombre}`;
+}
+
+/** Las fotos del carrusel que ha subido el local, en orden (vacío: se usan las de demostración). */
+export function fotosCarrusel(ajustes: AjustesLocal): string[] {
+  return [ajustes.fotoCarrusel1, ajustes.fotoCarrusel2, ajustes.fotoCarrusel3]
+    .filter((foto): foto is string => !!foto)
+    .map(rutaImagen);
 }
 
 /** Red social con su enlace, para pintar los iconos de la portada. */
@@ -66,6 +87,21 @@ export function redesSociales(ajustes: AjustesLocal): RedSocial[] {
     .map(([nombre, icono, enlace]) => ({ nombre, icono, enlace }));
 }
 
+/** Luminancia relativa de un color #rrggbb (WCAG 2.1). */
+function luminancia(hex: string): number {
+  const canal = (i: number) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5);
+}
+
+/** Contraste entre dos colores #rrggbb, de 1 a 21 (WCAG pide 4,5 para el texto normal). */
+export function contraste(a: string, b: string): number {
+  const [claro, oscuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return (claro + 0.05) / (oscuro + 0.05);
+}
+
 /** Enlace para abrir el local en Google Maps: el que ha puesto el bar o, si no hay, una búsqueda con su dirección. */
 export function enlaceMapa(ajustes: AjustesLocal): string {
   return ajustes.enlaceMaps ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ajustes.direccion)}`;
@@ -78,6 +114,7 @@ export function enlaceMapa(ajustes: AjustesLocal): string {
 @Injectable({ providedIn: 'root' })
 export class AjustesService {
   private readonly http = inject(HttpClient);
+  private readonly documento = inject(DOCUMENT);
   private readonly url = `${environment.urlBackendSpring}/ajustes`;
   private readonly valor = signal<AjustesLocal | null>(null);
   /** La petición en curso, compartida por todos los que la esperan. */
@@ -95,7 +132,7 @@ export class AjustesService {
       return of(actuales);
     }
     this.peticion ??= this.http.get<AjustesLocal>(this.url).pipe(
-      tap({ next: ajustes => this.valor.set(ajustes), error: () => (this.peticion = undefined) }),
+      tap({ next: ajustes => this.fijar(ajustes), error: () => (this.peticion = undefined) }),
       shareReplay(1)
     );
     return this.peticion;
@@ -113,6 +150,31 @@ export class AjustesService {
 
   /** Guarda todos los ajustes. Si el servidor los rechaza, responde 400 con `errores`. */
   guardar(ajustes: AjustesLocal): Observable<AjustesLocal> {
-    return this.http.put<AjustesLocal>(this.url, ajustes).pipe(tap(guardados => this.valor.set(guardados)));
+    return this.http.put<AjustesLocal>(this.url, ajustes).pipe(tap(guardados => this.fijar(guardados)));
+  }
+
+  /** Sube la imagen de un hueco (jpg, png o webp de hasta 5 MB); la anterior se borra en el servidor. */
+  subirImagen(hueco: HuecoImagen, fichero: File): Observable<AjustesLocal> {
+    const datos = new FormData();
+    datos.append('file', fichero);
+    return this.http.post<AjustesLocal>(`${this.url}/imagenes/${hueco}`, datos).pipe(tap(a => this.fijar(a)));
+  }
+
+  /** Quita la imagen de un hueco: vuelve la de demostración. */
+  quitarImagen(hueco: HuecoImagen): Observable<AjustesLocal> {
+    return this.http.delete<AjustesLocal>(`${this.url}/imagenes/${hueco}`).pipe(tap(a => this.fijar(a)));
+  }
+
+  /** Guarda la copia compartida y pone los colores del local en toda la web (o los de serie si no tiene). */
+  private fijar(ajustes: AjustesLocal): void {
+    this.valor.set(ajustes);
+    const raiz = this.documento.documentElement.style;
+    for (const [variable, color] of [['--brand-blue', ajustes.colorPrincipal], ['--brand-accent', ajustes.colorAcento]]) {
+      if (color) {
+        raiz.setProperty(variable as string, color);
+      } else {
+        raiz.removeProperty(variable as string);
+      }
+    }
   }
 }

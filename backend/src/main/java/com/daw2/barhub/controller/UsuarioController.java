@@ -1,5 +1,6 @@
 package com.daw2.barhub.controller;
 
+import com.daw2.barhub.imagenes.ImagenesSubidas;
 import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditar;
 import com.daw2.barhub.auditoria.Auditoria;
@@ -29,15 +30,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -47,9 +44,6 @@ import java.util.stream.Collectors;
 public class UsuarioController {
 
     private static final String USUARIO_NO_ENCONTRADO = "Usuario no encontrado";
-    private static final Set<String> EXTENSIONES_PERMITIDAS = Set.of("jpg", "jpeg", "png", "webp");
-    private static final Pattern NOMBRE_IMAGEN_VALIDO =
-            Pattern.compile("^[a-z0-9](?:[a-z0-9_-]|\\.(?!(?:jpg|jpeg|png|webp)$)){0,100}\\.(?:jpg|jpeg|png|webp)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern EMAIL_VALIDO = Pattern.compile("^[^@\\s]+@[^@\\s.]+\\.[^@\\s]+$");
 
     private final UserService userService;
@@ -108,18 +102,18 @@ public class UsuarioController {
             Auditoria.objetivo(objetivo(usuarioGuardado));
             Auditoria.detalle("Roles: " + nombresRoles(usuarioGuardado));
             if (file != null && !file.isEmpty()) {
-                String nombreImagen = guardarImagenEnDisco(file, usuarioGuardado.getId());
+                String nombreImagen = ImagenesSubidas.guardar(file, carpeta(), "usuario-" + usuarioGuardado.getId());
                 subido = carpeta().resolve(nombreImagen);
                 usuarioGuardado.setImagen(nombreImagen);
                 usuarioGuardado = userService.save(usuarioGuardado);
             }
             return ResponseEntity.status(HttpStatus.CREATED).body(UsuarioDto.from(usuarioGuardado));
         } catch (IllegalArgumentException e) {
-            borrarFichero(subido);
+            ImagenesSubidas.borrarFichero(subido);
             return ResponseEntity.badRequest().body(ErrorDto.from(e.getMessage()));
         } catch (Exception e) {
             log.error("Error al crear usuario", e);
-            borrarFichero(subido);
+            ImagenesSubidas.borrarFichero(subido);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(ErrorDto.from("Error al crear usuario"));
         }
@@ -167,7 +161,7 @@ public class UsuarioController {
 
             String imagenAnterior = usuarioExistente.getImagen();
             if (file != null && !file.isEmpty()) {
-                String nombreImagen = guardarImagenEnDisco(file, usuarioExistente.getId());
+                String nombreImagen = ImagenesSubidas.guardar(file, carpeta(), "usuario-" + usuarioExistente.getId());
                 subido = carpeta().resolve(nombreImagen);
                 usuarioExistente.setImagen(nombreImagen);
             }
@@ -194,7 +188,7 @@ public class UsuarioController {
             return ResponseEntity.badRequest().body(ErrorDto.from(e.getMessage()));
         } catch (Exception e) {
             log.error("Error al actualizar usuario", e);
-            borrarFichero(subido);
+            ImagenesSubidas.borrarFichero(subido);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ErrorDto.from("No se pudo actualizar el usuario"));
         }
@@ -212,7 +206,7 @@ public class UsuarioController {
             }
             String imagen = usuario != null ? usuario.getImagen() : null;
             userService.delete(id);
-            borrarImagen(imagen);
+            borrarImagenGuardada(imagen);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             log.error("Error al eliminar usuario", e);
@@ -272,7 +266,7 @@ public class UsuarioController {
     /** La foto anterior ya no se usa: se borra para no dejar ficheros huérfanos. */
     private void borrarImagenSiYaNoSeUsa(String anterior, String actual) {
         if (anterior != null && !anterior.equals(actual)) {
-            borrarImagen(anterior);
+            borrarImagenGuardada(anterior);
         }
     }
 
@@ -395,84 +389,13 @@ public class UsuarioController {
                 : (String) atributos.getAttribute(SesionService.ATRIBUTO_SESION, RequestAttributes.SCOPE_REQUEST);
     }
 
+    /** Borra una imagen guardada por su nombre (ver ImagenesSubidas). */
+    private void borrarImagenGuardada(String nombre) {
+        ImagenesSubidas.borrar(carpeta(), nombre);
+    }
+
     private Path carpeta() {
         return Paths.get(uploadDir).toAbsolutePath().normalize();
-    }
-
-    private String guardarImagenEnDisco(MultipartFile file, Long idUsuario) throws IOException {
-        String original = file.getOriginalFilename();
-        String extension = (original != null && original.contains("."))
-                ? original.substring(original.lastIndexOf('.') + 1).toLowerCase()
-                : "";
-        String tipo = file.getContentType();
-        if (!EXTENSIONES_PERMITIDAS.contains(extension) || tipo == null || !tipo.startsWith("image/")) {
-            throw new IllegalArgumentException("Formato de imagen no permitido (jpg, png o webp)");
-        }
-
-        byte[] cabecera;
-        try (InputStream in = file.getInputStream()) {
-            cabecera = in.readNBytes(12);
-        }
-        if (!cabeceraCoincide(cabecera, extension)) {
-            throw new IllegalArgumentException("El archivo no es una imagen valida");
-        }
-
-        // Sufijo aleatorio: no se pisan ficheros ni se sirve una foto antigua desde cache
-        String nombreFinal = "usuario-" + idUsuario + "-" + UUID.randomUUID().toString().substring(0, 8)
-                + "." + extension;
-        Path carpeta = carpeta();
-        Files.createDirectories(carpeta);
-
-        Path destino = carpeta.resolve(nombreFinal).normalize();
-        if (!destino.startsWith(carpeta)) {
-            throw new IllegalArgumentException("Nombre de archivo no valido");
-        }
-        try (InputStream in = file.getInputStream()) {
-            Files.copy(in, destino, StandardCopyOption.REPLACE_EXISTING);
-        }
-        return nombreFinal;
-    }
-
-    /** Borra una imagen por nombre, solo si es un nombre valido y queda dentro de la carpeta de subidas. */
-    private void borrarImagen(String nombre) {
-        if (nombre == null || nombre.isBlank() || !NOMBRE_IMAGEN_VALIDO.matcher(nombre).matches()) {
-            return;
-        }
-        Path carpeta = carpeta();
-        Path ruta = carpeta.resolve(nombre).normalize();
-        if (ruta.startsWith(carpeta)) {
-            borrarFichero(ruta);
-        }
-    }
-
-    private void borrarFichero(Path ruta) {
-        if (ruta == null) {
-            return;
-        }
-        try {
-            Files.deleteIfExists(ruta);
-        } catch (IOException e) {
-            log.warn("No se pudo borrar {}", ruta.getFileName(), e);
-        }
-    }
-
-    /** Comprueba los primeros bytes (firma) del fichero segun la extension declarada. */
-    private boolean cabeceraCoincide(byte[] h, String extension) {
-        if (h.length < 12) {
-            return false;
-        }
-        switch (extension) {
-            case "jpg":
-            case "jpeg":
-                return (h[0] & 0xFF) == 0xFF && (h[1] & 0xFF) == 0xD8 && (h[2] & 0xFF) == 0xFF;
-            case "png":
-                return (h[0] & 0xFF) == 0x89 && h[1] == 'P' && h[2] == 'N' && h[3] == 'G';
-            case "webp":
-                return h[0] == 'R' && h[1] == 'I' && h[2] == 'F' && h[3] == 'F'
-                        && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P';
-            default:
-                return false;
-        }
     }
 
     private void actualizarTipoVivienda(User usuarioExistente, UsuarioDto usuarioDto) {

@@ -14,7 +14,7 @@ WORKDIR /app
 
 # /var/log/barhub: log en JSON para el SOC (volumen backend_logs, ver infra/docker/docker-compose.yml)
 RUN addgroup -S barhub && adduser -S barhub -G barhub \
- && mkdir -p /data/uploads/usuarios /data/uploads/productos /var/log/barhub \
+ && mkdir -p /data/uploads/usuarios /data/uploads/productos /data/uploads/local /var/log/barhub \
  && chown -R barhub:barhub /data/uploads /app /var/log/barhub
 
 COPY --from=build --chown=barhub:barhub /src/build/libs/barhub.jar app.jar

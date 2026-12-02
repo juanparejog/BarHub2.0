@@ -6,32 +6,42 @@
       <div id="barCarousel" class="home-bar-carousel carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4000">
 
         <div class="carousel-inner">
-          <div class="carousel-item active">
-            <img src="assets/images/tapas.jpg" class="d-block w-100 carousel-img" [alt]="'home.tapas.alt' | t">
-            <div class="carousel-caption">
-              <span class="caption-badge"><i class="bi bi-star-fill"></i> {{ 'home.tapas.etiqueta' | t }}</span>
-              <h5>{{ 'home.tapas.titulo' | t }}</h5>
-              <p>{{ 'home.tapas.texto' | t }}</p>
+          @if (fotos().length) {
+            <!-- Fotos del local -->
+            @for (foto of fotos(); track foto; let primera = $first) {
+              <div class="carousel-item" [class.active]="primera">
+                <img [src]="foto" class="d-block w-100 carousel-img" [alt]="ajustes()?.nombre">
+              </div>
+            }
+          } @else {
+            <!-- Fotos de demostración -->
+            <div class="carousel-item active">
+              <img src="assets/images/tapas.jpg" class="d-block w-100 carousel-img" [alt]="'home.tapas.alt' | t">
+              <div class="carousel-caption">
+                <span class="caption-badge"><i class="bi bi-star-fill"></i> {{ 'home.tapas.etiqueta' | t }}</span>
+                <h5>{{ 'home.tapas.titulo' | t }}</h5>
+                <p>{{ 'home.tapas.texto' | t }}</p>
+              </div>
             </div>
-          </div>
 
-          <div class="carousel-item">
-            <img src="assets/images/barra.jpg" class="d-block w-100 carousel-img" [alt]="'home.barra.alt' | t">
-            <div class="carousel-caption">
-              <span class="caption-badge"><i class="bi bi-cup-straw"></i> {{ 'home.barra.etiqueta' | t }}</span>
-              <h5>{{ 'home.barra.titulo' | t }}</h5>
-              <p>{{ 'home.barra.texto' | t }}</p>
+            <div class="carousel-item">
+              <img src="assets/images/barra.jpg" class="d-block w-100 carousel-img" [alt]="'home.barra.alt' | t">
+              <div class="carousel-caption">
+                <span class="caption-badge"><i class="bi bi-cup-straw"></i> {{ 'home.barra.etiqueta' | t }}</span>
+                <h5>{{ 'home.barra.titulo' | t }}</h5>
+                <p>{{ 'home.barra.texto' | t }}</p>
+              </div>
             </div>
-          </div>
 
-          <div class="carousel-item">
-            <img src="assets/images/terraza.jpg" class="d-block w-100 carousel-img" [alt]="'home.terraza.alt' | t">
-            <div class="carousel-caption">
-              <span class="caption-badge"><i class="bi bi-sun"></i> {{ 'home.terraza.etiqueta' | t }}</span>
-              <h5>{{ 'home.terraza.titulo' | t }}</h5>
-              <p>{{ 'home.terraza.texto' | t }}</p>
+            <div class="carousel-item">
+              <img src="assets/images/terraza.jpg" class="d-block w-100 carousel-img" [alt]="'home.terraza.alt' | t">
+              <div class="carousel-caption">
+                <span class="caption-badge"><i class="bi bi-sun"></i> {{ 'home.terraza.etiqueta' | t }}</span>
+                <h5>{{ 'home.terraza.titulo' | t }}</h5>
+                <p>{{ 'home.terraza.texto' | t }}</p>
+              </div>
             </div>
-          </div>
+          }
         </div>
 
         <button class="carousel-control-prev" type="button" data-bs-target="#barCarousel" data-bs-slide="prev">
@@ -53,7 +63,7 @@
       <div class="home-bar-info-text">
         <div class="home-bar-header">
           <div class="logo-wrapper">
-            <img src="assets/images/logo.png" [alt]="'home.logo' | t" class="home-bar-logo">
+            <img [src]="logo()" [alt]="'home.logo' | t" class="home-bar-logo">
             <span class="status-indicator" [title]="'home.abierto' | t"></span>
           </div>
           <div class="home-bar-titles">
@@ -119,10 +129,14 @@
       <!-- Imagen con marco flotante y animación -->
       <div class="home-bar-info-img">
         <div class="img-wrapper">
-          <img src="assets/images/laAvenida.jpg" [alt]="'home.interior' | t"/>
-          <div class="img-overlay-tag">
-            <i class="bi bi-heart-fill text-danger"></i> {{ 'home.tradicion' | t }}
-          </div>
+          @if (fotoInterior(); as foto) {
+            <img [src]="foto" [alt]="'home.interior' | t"/>
+          } @else {
+            <img src="assets/images/laAvenida.jpg" [alt]="'home.interior' | t"/>
+            <div class="img-overlay-tag">
+              <i class="bi bi-heart-fill text-danger"></i> {{ 'home.tradicion' | t }}
+            </div>
+          }
         </div>
       </div>
 

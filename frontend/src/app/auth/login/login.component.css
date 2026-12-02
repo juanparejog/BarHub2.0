@@ -38,7 +38,7 @@ body {
 
 h2 {
   margin-bottom: 24px;
-  color: #0a2342;
+  color: var(--brand-blue);
   letter-spacing: 0;
   font-family: var(--fuente-titulos);
   font-weight: 700;
@@ -201,7 +201,7 @@ button:disabled {
    ========================================================================== */
 
 button[type="submit"] {
-  background: #0a2342;
+  background: var(--brand-blue);
   color: #ffffff;
   letter-spacing: 0.02em;
   border-radius: 10px;

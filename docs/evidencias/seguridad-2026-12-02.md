@@ -1,8 +1,8 @@
 # Resultados de las pruebas de seguridad
 
-Fecha: 2026-12-02 11:25 | Objetivo: http://localhost/api (a través de Caddy)
+Fecha: 2026-12-02 16:18 | Objetivo: http://localhost/api (a través de Caddy)
 
-Resultado: **147 OK, 0 fallos**. Usuarios de prueba creados por el script: `prueba_*_0a06ab` (clientes).
+Resultado: **149 OK, 0 fallos**. Usuarios de prueba creados por el script: `prueba_*_170cd2` (clientes).
 
 
 ## 1. Registro y escalada de privilegios
@@ -51,6 +51,8 @@ Resultado: **147 OK, 0 fallos**. Usuarios de prueba creados por el script: `prue
 | GET /turnos/actual | sin token 401, cliente 403 | sin token 401, cliente 403 | OK |
 | POST /turnos/terminar | sin token 401, cliente 403 | sin token 401, cliente 403 | OK |
 | PUT /ajustes | sin token 401, cliente 403 | sin token 401, cliente 403 | OK |
+| POST /ajustes/imagenes/logo | sin token 401, cliente 403 | sin token 401, cliente 403 | OK |
+| DELETE /ajustes/imagenes/logo | sin token 401, cliente 403 | sin token 401, cliente 403 | OK |
 | GET /ruta-no-declarada | sin token 401, cliente 403 | sin token 401, cliente 403 | OK |
 | GET /productos/ | publico 200 | sin token 200 | OK |
 | GET /mesas/ | publico 200 | sin token 200 | OK |
@@ -67,7 +69,7 @@ Resultado: **147 OK, 0 fallos**. Usuarios de prueba creados por el script: `prue
 | Cliente A lee el perfil de B | 404 | 404 | OK |
 | Cliente A modifica el perfil de B | 404 | 404 | OK |
 | Cliente A se asigna roles de admin en su perfil (PUT, respuesta 200) | roles sin cambios | ["ROLE_CLIENTE"] | OK |
-| Cliente A cambia su correo sin confirmarlo (PUT, respuesta 200) | correo sin cambios | prueba_sinr_0a06ab@ejemplo.test | OK |
+| Cliente A cambia su correo sin confirmarlo (PUT, respuesta 200) | correo sin cambios | prueba_sinr_170cd2@ejemplo.test | OK |
 
 ## 4. Pedidos: precio manipulado y pedidos ajenos
 
@@ -172,7 +174,7 @@ Resultado: **147 OK, 0 fallos**. Usuarios de prueba creados por el script: `prue
 | Cambiar el correo por uno no válido | 400 | 400 | OK |
 | Pedir el cambio de correo | 202 | 202 | OK |
 | Pedir otro enlace en menos de un minuto | 429 | 429 | OK |
-| Hasta abrir el enlace la cuenta sigue con el correo anterior | prueba_admi_0a06ab@ejemplo.test | prueba_admi_0a06ab@ejemplo.test | OK |
+| Hasta abrir el enlace la cuenta sigue con el correo anterior | prueba_admi_170cd2@ejemplo.test | prueba_admi_170cd2@ejemplo.test | OK |
 | El enlace llega al correo nuevo con el token en el fragmento (#token=) | presente en Mailpit | presente | OK |
 | Confirmar el cambio con el enlace | 200 | 200 | OK |
 | El mismo enlace por segunda vez | 400 (un solo uso) | 400 | OK |
@@ -195,9 +197,9 @@ Resultado: **147 OK, 0 fallos**. Usuarios de prueba creados por el script: `prue
 | PATCH /mesas/{id}/estado sin sesión | 401 | 401 | OK |
 | Un cliente cambia el estado de una mesa | 403 (solo personal) | 403 | OK |
 | El cliente abre su canal | 200, text/event-stream sin comprimir y aviso «conectado» | 200, text/event-stream, sin comprimir, ['conectado'] | OK |
-| A no recibe avisos de los pedidos de B | ningún aviso | pedido de B 155: ningún aviso | OK |
-| A recibe el aviso de su propio pedido (solo el id) | event pedido, data {"id":156} | [["pedido", "{\"id\":156}"], ["pedido", "{\"id\":156}"]] | OK |
-| Al cerrar esa sesión desde otra, el servidor corta su canal | cortado en menos de 30 s | cierre de sesiones 200; cortado a los 24 s | OK |
+| A no recibe avisos de los pedidos de B | ningún aviso | pedido de B 171: ningún aviso | OK |
+| A recibe el aviso de su propio pedido (solo el id) | event pedido, data {"id":172} | [["pedido", "{\"id\":172}"], ["pedido", "{\"id\":172}"]] | OK |
+| Al cerrar esa sesión desde otra, el servidor corta su canal | cortado en menos de 5 s | cierre de sesiones 200; cortado a los 0 s | OK |
 
 ## 13. Pago con tarjeta (Stripe en modo de pruebas)
 
@@ -216,7 +218,7 @@ Resultado: **147 OK, 0 fallos**. Usuarios de prueba creados por el script: `prue
 
 | Prueba | Esperado | Obtenido | Resultado |
 | :--- | :--- | :--- | :---: |
-| GET /ajustes sin sesión | 200, solo los datos públicos del local | 200, 27 campos | OK |
+| GET /ajustes sin sesión | 200, solo los datos públicos del local | 200, 32 campos | OK |
 | PUT /ajustes con un cuerpo válido | sin token 401, cliente 403 | sin token 401, cliente 403 | OK |
 | Los ajustes no cambian tras esos intentos | iguales que antes | iguales | OK |
 | Pedido MESA (el local lo acepta) | 400 por las líneas, no por el local | 400, El pedido debe incluir al menos un producto. | OK |

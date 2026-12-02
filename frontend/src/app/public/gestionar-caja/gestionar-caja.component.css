@@ -103,7 +103,7 @@
 }
 
 .caja-cifra-destacada {
-  background: linear-gradient(135deg, #0a2342 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, var(--brand-blue) 0%, #1d4ed8 100%);
   border-color: transparent;
 }
 
@@ -208,7 +208,7 @@
 }
 
 .caja-periodo-tipo.activo {
-  background: #0a2342;
+  background: var(--brand-blue);
   color: #ffffff;
 }
 

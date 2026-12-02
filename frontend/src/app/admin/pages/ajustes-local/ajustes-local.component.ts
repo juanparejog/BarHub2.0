@@ -1,13 +1,23 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AjustesLocal, AjustesService } from '../../../services/ajustes.service';
+import { AjustesLocal, AjustesService, HuecoImagen, contraste, rutaImagen } from '../../../services/ajustes.service';
 import { DialogService } from '../../../main/services/shared/services/dialog.service';
 
 /** Patrones iguales a los del servidor, para avisar antes de enviar. El servidor vuelve a comprobarlo todo. */
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const TELEFONO = /^\+?[0-9 ]{9,19}$/;
 const HTTPS = /^https:\/\/\S+$/;
+
+/** Huecos de imagen del local, con su campo en los ajustes y la imagen de demostración que sustituyen. */
+const HUECOS: ReadonlyArray<{ hueco: HuecoImagen; campo: keyof AjustesLocal; titulo: string; demo: string }> = [
+  { hueco: 'logo', campo: 'logo', titulo: 'Logo', demo: 'assets/images/logo.png' },
+  { hueco: 'carrusel1', campo: 'fotoCarrusel1', titulo: 'Carrusel, foto 1', demo: 'assets/images/tapas.jpg' },
+  { hueco: 'carrusel2', campo: 'fotoCarrusel2', titulo: 'Carrusel, foto 2', demo: 'assets/images/barra.jpg' },
+  { hueco: 'carrusel3', campo: 'fotoCarrusel3', titulo: 'Carrusel, foto 3', demo: 'assets/images/terraza.jpg' },
+  { hueco: 'interior', campo: 'fotoInterior', titulo: 'Foto del local', demo: 'assets/images/laAvenida.jpg' }
+];
+const TAMANO_MAXIMO = 5 * 1024 * 1024;
 
 /** Los ajustes tal como los guarda el formulario: sin null (los campos vacíos son cadenas vacías). */
 type ValoresFormulario = { [K in keyof AjustesLocal]: NonNullable<AjustesLocal[K]> };
@@ -59,6 +69,13 @@ export class AjustesLocalComponent implements OnInit {
     nif: ['', Validators.maxLength(12)]
   });
 
+  readonly huecos = HUECOS;
+  /** Ajustes leídos del servidor, para las imágenes (el formulario no las lleva). */
+  ajustesActuales: AjustesLocal | null = null;
+  /** Hueco que se está subiendo o quitando, y el error de la última subida. */
+  imagenEnCurso: HuecoImagen | null = null;
+  errorImagen = '';
+
   cargando = true;
   guardando = false;
   /** Lo que el servidor no ha aceptado, una frase por problema. */
@@ -68,6 +85,7 @@ export class AjustesLocalComponent implements OnInit {
   ngOnInit(): void {
     this.ajustesService.leer().subscribe({
       next: ajustes => {
+        this.ajustesActuales = ajustes;
         this.formulario.reset(this.aFormulario(ajustes));
         this.cargando = false;
       },
@@ -78,13 +96,95 @@ export class AjustesLocalComponent implements OnInit {
     });
   }
 
+  /** La imagen que se ve ahora en ese hueco: la del local o la de demostración. */
+  imagen(campo: keyof AjustesLocal, demo: string): string {
+    const nombre = this.ajustesActuales?.[campo];
+    return typeof nombre === 'string' && nombre ? rutaImagen(nombre) : demo;
+  }
+
+  tieneImagen(campo: keyof AjustesLocal): boolean {
+    return !!this.ajustesActuales?.[campo];
+  }
+
+  subirImagen(hueco: HuecoImagen, evento: Event): void {
+    const entrada = evento.target as HTMLInputElement;
+    const fichero = entrada.files?.[0];
+    entrada.value = '';
+    if (!fichero) {
+      return;
+    }
+    this.errorImagen = '';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(fichero.type) || fichero.size > TAMANO_MAXIMO) {
+      this.errorImagen = 'La imagen tiene que ser jpg, png o webp, de hasta 5 MB.';
+      return;
+    }
+    this.imagenEnCurso = hueco;
+    this.ajustesService.subirImagen(hueco, fichero).subscribe({
+      next: ajustes => this.imagenCambiada(ajustes, 'Imagen guardada.'),
+      error: (error: HttpErrorResponse) => this.imagenFallida(error)
+    });
+  }
+
+  quitarImagen(hueco: HuecoImagen): void {
+    this.errorImagen = '';
+    this.imagenEnCurso = hueco;
+    this.ajustesService.quitarImagen(hueco).subscribe({
+      next: ajustes => this.imagenCambiada(ajustes, 'Imagen quitada: se ve la de demostración.'),
+      error: (error: HttpErrorResponse) => this.imagenFallida(error)
+    });
+  }
+
+  private imagenCambiada(ajustes: AjustesLocal, mensaje: string): void {
+    this.ajustesActuales = ajustes;
+    this.imagenEnCurso = null;
+    this.dialogService.mostrarToast(mensaje);
+  }
+
+  private imagenFallida(error: HttpErrorResponse): void {
+    this.imagenEnCurso = null;
+    this.errorImagen = error.status === 400 && error.error?.message
+      ? error.error.message
+      : 'No se pudo guardar la imagen. Inténtalo de nuevo.';
+  }
+
+  /** El color escrito si es un #rrggbb válido; si no, null. */
+  colorValido(campo: 'colorPrincipal' | 'colorAcento'): string | null {
+    const valor = this.formulario.controls[campo].value.trim();
+    return COLOR.test(valor) ? valor : null;
+  }
+
+  /**
+   * Avisos (no impiden guardar) si los colores elegidos se van a leer mal: el principal lleva texto
+   * blanco encima y el de acento se usa sobre el principal.
+   */
+  get avisosColor(): string[] {
+    const principal = this.colorValido('colorPrincipal');
+    const acento = this.colorValido('colorAcento');
+    const avisos: string[] = [];
+    if (principal) {
+      const valor = contraste(principal, '#ffffff');
+      if (valor < 4.5) {
+        avisos.push(`Con este color principal, el texto blanco de botones y cabeceras se lee mal `
+          + `(contraste ${valor.toFixed(1).replace('.', ',')}:1; el mínimo es 4,5:1). Elige un tono más oscuro.`);
+      }
+    }
+    if (acento) {
+      const valor = contraste(acento, principal ?? '#0a2342');
+      if (valor < 3) {
+        avisos.push(`El color de acento apenas se distingue del principal `
+          + `(contraste ${valor.toFixed(1).replace('.', ',')}:1). Elige uno más claro.`);
+      }
+    }
+    return avisos;
+  }
+
   /** true si no hay ninguna forma de pedir marcada. */
   get sinFormaDePedir(): boolean {
     const v = this.formulario.getRawValue();
     return !v.pedidoEnMesa && !v.pedidoRecoger && !v.pedidoDomicilio;
   }
 
-  invalido(campo: keyof AjustesLocal): boolean {
+  invalido(campo: keyof AjustesLocalComponent['formulario']['controls']): boolean {
     const control = this.formulario.controls[campo];
     return control.invalid && (control.touched || control.dirty);
   }
@@ -99,6 +199,7 @@ export class AjustesLocalComponent implements OnInit {
     this.guardando = true;
     this.ajustesService.guardar(this.deFormulario()).subscribe({
       next: guardados => {
+        this.ajustesActuales = guardados;
         this.formulario.reset(this.aFormulario(guardados));
         this.guardando = false;
         this.dialogService.mostrarToast('Ajustes del local guardados.');

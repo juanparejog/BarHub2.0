@@ -1,11 +1,13 @@
 package com.daw2.barhub.tiemporeal;
 
+import com.daw2.barhub.auth.sesion.SesionRevocada;
 import com.daw2.barhub.auth.sesion.SesionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -110,6 +112,18 @@ public class EventosEnTiempoReal {
     public void alParar() {
         parando = true;
         abiertas.values().forEach(this::cerrar);
+    }
+
+    /**
+     * Al revocarse una sesion (cuando la transaccion se confirma) se cortan al momento sus conexiones,
+     * sin esperar al latido. El latido sigue de respaldo, por ejemplo para las sesiones que caducan.
+     */
+    @TransactionalEventListener(fallbackExecution = true)
+    public void alRevocarSesion(SesionRevocada revocada) {
+        abiertas.values().stream()
+                .filter(s -> s.sesionId().equals(revocada.sesionId()) && s.usuarioId().equals(revocada.usuarioId()))
+                .toList()
+                .forEach(this::cerrar);
     }
 
     /** Latido: mantiene viva la conexion a traves de proxies y corta la de una sesion que ya no vale. */

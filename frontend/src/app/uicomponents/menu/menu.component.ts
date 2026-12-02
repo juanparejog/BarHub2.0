@@ -1,6 +1,6 @@
 import { IMAGEN_USUARIO_POR_DEFECTO, ponerImagenPorDefecto } from '../../shared/imagen-por-defecto';
-import { AjustesService } from '../../services/ajustes.service';
-import { Component, OnInit, ChangeDetectionStrategy, HostListener, inject } from '@angular/core';
+import { AjustesService, rutaImagen } from '../../services/ajustes.service';
+import { Component, OnInit, ChangeDetectionStrategy, HostListener, computed, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from 'src/app/auth/auth.service';
 import { ThemeService } from 'src/app/services/theme.service';
@@ -20,6 +20,11 @@ export class MenuComponent implements OnInit {
   private readonly ajustesService = inject(AjustesService);
   /** Ajustes del local: sin caja de BarHub o sin pantalla de cocina, esos enlaces no salen. */
   readonly ajustes = this.ajustesService.ajustes;
+  /** Logo del local o, si no ha subido uno, el de serie. */
+  readonly logo = computed(() => {
+    const logo = this.ajustes()?.logo;
+    return logo ? rutaImagen(logo) : 'assets/images/logo.png';
+  });
   
   constructor(
     public authService: AuthService,

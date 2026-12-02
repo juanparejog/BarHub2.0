@@ -49,7 +49,7 @@ Versiones y decisiones de la migración a Angular 22 (versión 2.1):
 | CSP | La build de producción desactiva `inlineCritical`: Angular cargaría la hoja de estilos con un `onload` en línea, que la CSP de Caddy bloquea. No hay scripts en línea ni `eval`; los estilos de los componentes sí van en línea (`style-src 'unsafe-inline'`) |
 | Tests | Vitest con jsdom (sin navegador), desde el builder `@angular/build:unit-test`; se ejecutan en el CI y su cobertura va a SonarCloud. Los recorridos completos en navegador están en [`e2e/`](../e2e/README.md) (Playwright) |
 
-Tests unitarios: **236 en 43 archivos** (Vitest). Por áreas:
+Tests unitarios: **244 en 43 archivos** (Vitest). Por áreas:
 
 | Área | Archivos `*.spec.ts` | Qué comprueban |
 | :--- | :--- | :--- |
@@ -152,7 +152,7 @@ sequenceDiagram
 | `metricas` | — | Estadísticas y rendimiento del negocio |
 | `registro-jornada` | — | Entradas, salidas y horas del personal, con rangos rápidos y una tarjeta por empleado |
 | `auditoria` | — | Registro de auditoría con filtros por fechas, usuario, acción y resultado, paginado (`AuditoriaService`) |
-| `ajustes-local` | — | Ajustes del local: datos, presentación y horario en los tres idiomas, redes, funciones, colores y aviso legal (`AjustesService`) |
+| `ajustes-local` | — | Ajustes del local: datos, presentación y horario en los tres idiomas, redes, funciones, colores (con muestra y aviso si el contraste no llega al mínimo de WCAG), imágenes (logo, tres fotos del carrusel y la del local, con vista previa, subir y quitar) y aviso legal (`AjustesService`) |
 
 ## 6. Componentes compartidos
 

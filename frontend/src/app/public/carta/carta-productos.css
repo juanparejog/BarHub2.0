@@ -317,9 +317,9 @@
   }
 
   .vivienda-radio-btn.active {
-    background: #0A2342;
+    background: var(--brand-blue);
     color: #ffffff;
-    border-color: #0A2342;
+    border-color: var(--brand-blue);
   }
 
   /* Grid Helper Classes */

@@ -100,6 +100,19 @@ public class AjustesLocal {
     @Column(length = 9)
     private String nif;
 
+    // Imagenes del local (nombre del fichero en la carpeta de subidas): se cambian con /ajustes/imagenes,
+    // no con el resto de ajustes. Sin imagen, la web usa las del bar de demostracion
+    @Column(length = AjustesLocalDto.MAX_IMAGEN)
+    private String logo;
+    @Column(name = "foto_carrusel1", length = AjustesLocalDto.MAX_IMAGEN)
+    private String fotoCarrusel1;
+    @Column(name = "foto_carrusel2", length = AjustesLocalDto.MAX_IMAGEN)
+    private String fotoCarrusel2;
+    @Column(name = "foto_carrusel3", length = AjustesLocalDto.MAX_IMAGEN)
+    private String fotoCarrusel3;
+    @Column(name = "foto_interior", length = AjustesLocalDto.MAX_IMAGEN)
+    private String fotoInterior;
+
     @UpdateTimestamp
     @Column(name = "actualizado_en")
     private Instant actualizadoEn;

@@ -45,7 +45,7 @@ class AjustesLocalDtoTest {
         AjustesLocalDto dto = con("nif", " b-12.345.678 ");
         dto = new AjustesLocalDto("  Bar Pepe  ", dto.presentacionEs(), "   ", dto.presentacionEn(), dto.horarioEs(),
                 dto.horarioPt(), dto.horarioEn(), dto.direccion(), "", "924   000  000", dto.correo(), null, null, null,
-                null, true, true, false, false, true, false, true, true, "#0A2342", null, dto.titular(), dto.nif())
+                null, true, true, false, false, true, false, true, true, "#0A2342", null, dto.titular(), dto.nif(), null, null, null, null, null)
                 .normalizado();
 
         assertThat(dto.nombre()).isEqualTo("Bar Pepe");
@@ -128,7 +128,7 @@ class AjustesLocalDtoTest {
         AjustesLocalDto sinPedidos = con("pedidoEnMesa", false);
         sinPedidos = new AjustesLocalDto(sinPedidos.nombre(), sinPedidos.presentacionEs(), null, null,
                 sinPedidos.horarioEs(), null, null, sinPedidos.direccion(), null, null, null, null, null, null, null,
-                true, false, false, false, true, true, true, true, null, null, null, null);
+                true, false, false, false, true, true, true, true, null, null, null, null, null, null, null, null, null);
         assertThat(errores(sinPedidos)).anyMatch(e -> e.contains("al menos una forma de pedir"));
     }
 

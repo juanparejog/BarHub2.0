@@ -41,7 +41,12 @@ public record AjustesLocalDto(
         String colorPrincipal,
         String colorAcento,
         String titular,
-        String nif) {
+        String nif,
+        String logo,
+        String fotoCarrusel1,
+        String fotoCarrusel2,
+        String fotoCarrusel3,
+        String fotoInterior) {
 
     static final int MAX_NOMBRE = 80;
     static final int MAX_PRESENTACION = 400;
@@ -50,6 +55,7 @@ public record AjustesLocalDto(
     static final int MAX_ENLACE = 300;
     static final int MAX_CORREO = 120;
     static final int MAX_TITULAR = 120;
+    static final int MAX_IMAGEN = 120;
 
     private static final Pattern TELEFONO = Pattern.compile("^\\+?[0-9 ]{9,19}$");
     private static final Pattern CORREO = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
@@ -68,7 +74,17 @@ public record AjustesLocalDto(
                 a.getInstagram(), a.getFacebook(), a.getTiktok(), a.getX(),
                 a.isCarrusel(), a.isPedidoEnMesa(), a.isPedidoRecoger(), a.isPedidoDomicilio(),
                 a.isPagoEfectivo(), a.isCajaActiva(), a.isPantallaCocina(), a.isCuentasCliente(),
-                a.getColorPrincipal(), a.getColorAcento(), a.getTitular(), a.getNif());
+                a.getColorPrincipal(), a.getColorAcento(), a.getTitular(), a.getNif(),
+                a.getLogo(), a.getFotoCarrusel1(), a.getFotoCarrusel2(), a.getFotoCarrusel3(), a.getFotoInterior());
+    }
+
+    /** Copia con las imagenes de otros ajustes: las imagenes no se cambian al guardar el resto. */
+    public AjustesLocalDto conImagenesDe(AjustesLocalDto otros) {
+        return new AjustesLocalDto(nombre, presentacionEs, presentacionPt, presentacionEn, horarioEs, horarioPt,
+                horarioEn, direccion, enlaceMaps, telefono, correo, instagram, facebook, tiktok, x, carrusel,
+                pedidoEnMesa, pedidoRecoger, pedidoDomicilio, pagoEfectivo, cajaActiva, pantallaCocina,
+                cuentasCliente, colorPrincipal, colorAcento, titular, nif,
+                otros.logo(), otros.fotoCarrusel1(), otros.fotoCarrusel2(), otros.fotoCarrusel3(), otros.fotoInterior());
     }
 
     /** Quita espacios sobrantes, deja en null los campos vacios y pone el NIF y los colores en su forma. */
@@ -84,7 +100,8 @@ public record AjustesLocalDto(
                 pagoEfectivo, cajaActiva, pantallaCocina, cuentasCliente,
                 minusculas(colorPrincipal), minusculas(colorAcento),
                 texto(titular),
-                nif == null ? null : texto(nif.replaceAll("[\\s.-]", "").toUpperCase(Locale.ROOT)));
+                nif == null ? null : texto(nif.replaceAll("[\\s.-]", "").toUpperCase(Locale.ROOT)),
+                logo, fotoCarrusel1, fotoCarrusel2, fotoCarrusel3, fotoInterior);
     }
 
     /** Lo que no se puede guardar, en frases para el administrador. Vacia si todo es valido. Sobre el normalizado. */
@@ -146,7 +163,7 @@ public record AjustesLocalDto(
         return errores;
     }
 
-    /** Copia los valores (ya validados) en la entidad. */
+    /** Copia los valores (ya validados) en la entidad, salvo las imagenes (ver AjustesLocalService). */
     public void aplicarA(AjustesLocal a) {
         a.setNombre(nombre);
         a.setPresentacionEs(presentacionEs);

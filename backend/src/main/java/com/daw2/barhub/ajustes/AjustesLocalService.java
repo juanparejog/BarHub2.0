@@ -34,10 +34,25 @@ public class AjustesLocalService {
             throw new AjustesNoValidosException(errores);
         }
         AjustesLocal ajustes = repository.findById(AjustesLocal.ID).orElseGet(AjustesLocal::porDefecto);
-        List<String> cambiados = AjustesLocalDto.cambios(AjustesLocalDto.from(ajustes), limpios);
+        AjustesLocalDto actuales = AjustesLocalDto.from(ajustes);
+        limpios = limpios.conImagenesDe(actuales);
+        List<String> cambiados = AjustesLocalDto.cambios(actuales, limpios);
         limpios.aplicarA(ajustes);
         repository.save(ajustes);
         return cambiados;
+    }
+
+    /**
+     * Pone (o quita, con null) la imagen de un hueco. Devuelve el nombre de la que habia, para que el
+     * controlador borre el fichero.
+     */
+    @Transactional
+    public String cambiarImagen(HuecoImagen hueco, String nombre) {
+        AjustesLocal ajustes = repository.findById(AjustesLocal.ID).orElseGet(AjustesLocal::porDefecto);
+        String anterior = hueco.leer(ajustes);
+        hueco.poner(ajustes, nombre);
+        repository.save(ajustes);
+        return anterior;
     }
 
     /** Ajustes que no se pueden guardar, con un mensaje por cada problema. */

@@ -3,7 +3,7 @@
 
     <!-- Logo & Brand -->
     <a class="navbar-brand custom-brand" routerLink="/home">
-      <img src="assets/images/logo.png" alt="BarHub Logo" class="brand-logo">
+      <img [src]="logo()" [alt]="ajustes()?.nombre ?? 'BarHub'" class="brand-logo">
     </a>
 
     <!-- Botón Hamburguesa Móvil -->
