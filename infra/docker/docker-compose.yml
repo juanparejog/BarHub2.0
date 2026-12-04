@@ -158,7 +158,7 @@ services:
 
   alloy:
     profiles: ["soc"]
-    image: grafana/alloy:v1.21.0
+    image: grafana/alloy:v1.22.0
     container_name: barhub-alloy
     restart: unless-stopped
     # Como root para leer el log de Caddy (0600, de root), pero sin ninguna capacidad: solo lee
