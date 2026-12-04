@@ -141,7 +141,7 @@ services:
   # Ningun puerto sale del propio equipo: en produccion se entra por un tunel SSH.
   loki:
     profiles: ["soc"]
-    image: grafana/loki:3.7.7
+    image: grafana/loki:3.7.11
     container_name: barhub-loki
     restart: unless-stopped
     command: ["-config.file=/etc/loki/barhub/loki.yml"]
