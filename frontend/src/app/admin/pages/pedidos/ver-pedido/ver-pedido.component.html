@@ -1,4 +1,5 @@
 @if (pedido) {
+  @let tipo = tipoDePedido(pedido.tipo_pedido);
   <div class="crud-container">
     <!-- Header principal -->
     <div class="crud-header">
@@ -35,45 +36,32 @@
               </td>
               <!-- Tipo de Pedido -->
               <td>
-              <span class="badge-tipo-pedido" [ngClass]="{
-                  'tipo-recoger': pedido.tipo_pedido?.toLowerCase() === 'recoger',
-                  'tipo-mesa': pedido.tipo_pedido?.toLowerCase() === 'mesa',
-                  'tipo-domicilio': pedido.tipo_pedido?.toLowerCase() === 'domicilio'
-                }">
-                <i class="bi" [ngClass]="{
-                    'bi-bag-fill': pedido.tipo_pedido?.toLowerCase() === 'recoger',
-                    'bi-card-list': pedido.tipo_pedido?.toLowerCase() === 'mesa',
-                    'bi-scooter': pedido.tipo_pedido?.toLowerCase() === 'domicilio'
-                  }"></i>
-                  {{ pedido.tipo_pedido }}
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">
+                  <i class="bi me-1" [ngClass]="ICONO_TIPO[tipo]" aria-hidden="true"></i>
+                  {{ nombreEstado(tipo) }}
                 </span>
               </td>
               <!-- Detalle de Ubicación -->
               <td>
-                @if (pedido.tipo_pedido?.toLowerCase() === 'mesa') {
-                  <span class="fw-medium text-body">
-                    {{ getMesaCodigo(pedido.id_mesa) }}
-                  </span>
-                }
-                @if (pedido.tipo_pedido?.toLowerCase() === 'domicilio') {
-                  <span class="fw-medium text-body">
-                    {{ pedido.direccion_envio || 'Sin dirección registrada' }}
-                  </span>
-                }
-                @if (pedido.tipo_pedido?.toLowerCase() === 'recoger') {
-                  <span class="fw-medium text-body">
-                    {{ pedido.direccion_tienda || 'Recoger en Local' }}
-                  </span>
+                @switch (tipo) {
+                  @case ('MESA') {
+                    <span class="fw-medium text-body">{{ getMesaCodigo(pedido.id_mesa) }}</span>
+                  }
+                  @case ('DOMICILIO') {
+                    <span class="fw-medium text-body">{{ pedido.direccion_envio || 'Sin dirección registrada' }}</span>
+                  }
+                  @case ('RECOGER') {
+                    <span class="fw-medium text-body">En el local</span>
+                  }
                 }
               </td>
               <!-- Estado -->
               <td>
-              <span class="badge text-capitalize px-3 py-1" [ngClass]="{
-                    'bg-warning-subtle text-warning': pedido.estado === 'pendiente',
-                    'bg-success-subtle text-success': pedido.estado === 'completado',
-                    'bg-danger-subtle text-danger': pedido.estado === 'cancelado'
-                  }">
-                  {{ pedido.estado }}
+                <span class="badge px-3 py-1" [ngClass]="claseEstado(pedido.estado)">
+                  {{ nombreEstado(pedido.estado) }}
+                </span>
+                <span class="badge px-3 py-1 ms-1" [ngClass]="claseEstadoPago(pedido.estado_pago)">
+                  {{ nombreEstadoPago(pedido.estado_pago) }}
                 </span>
               </td>
               <!-- Fecha formateada -->

@@ -25,5 +25,6 @@ public enum AccionAuditoria {
     CAJA_ABIERTA,
     CAJA_CERRADA,
     ACCESO_DENEGADO,
-    AJUSTES_CAMBIADOS
+    AJUSTES_CAMBIADOS,
+    QR_MESA_RENOVADO
 }

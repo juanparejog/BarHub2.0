@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { switchMap } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { Mesa } from '../interface/mesa';
+import { claseEstado, nombreEstado } from 'src/app/shared/estados';
 import { MesaService } from '../services/mesa';
 
 @Component({
@@ -11,6 +12,8 @@ import { MesaService } from '../services/mesa';
     standalone: false
 })
 export class VerMesaComponent implements OnInit {
+  readonly claseEstado = claseEstado;
+  readonly nombreEstado = nombreEstado;
 
   mesa!: Mesa;
 
@@ -31,10 +34,7 @@ export class VerMesaComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: mesa => {
-          this.mesa = { ...mesa, estado: String(mesa.estado).toLowerCase() };
-          console.log('Mesa cargada:', this.mesa);
-        },
+        next: mesa => this.mesa = mesa,
         error: error => {
           console.error('Error al cargar la mesa:', error);
         }

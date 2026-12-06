@@ -1,11 +1,19 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
+import { switchMap } from 'rxjs';
 import { PedidoService } from "../services/pedido";
 import { Pedido } from "../interface/pedido";
-import { UsuarioService } from "../../usuarios/services/usuario";
-import { MesaService } from "../../mesas/services/mesa";
+import {
+  ESTADOS_PAGO, ESTADOS_PEDIDO, TipoPedido, nombreEstado, nombreEstadoPago, tipoDePedido
+} from 'src/app/shared/estados';
 
+/**
+ * Edición de un pedido desde el panel. Solo deja cambiar lo que el servidor cambia (PUT /pedidos/{id}):
+ * el estado, el cobro y, si se lleva o se recoge, la dirección y el teléfono. Lo demás (cliente, tipo,
+ * mesa, fecha y total) se muestra pero no se edita: el total sale de los precios de la carta.
+ * Los pedidos se crean desde la carta, no desde aquí.
+ */
 @Component({
     selector: 'app-editar-pedido',
     templateUrl: './editar-pedido.component.html',
@@ -14,121 +22,81 @@ import { MesaService } from "../../mesas/services/mesa";
 })
 export class EditarPedidoComponent implements OnInit {
 
-  users: any[] = [];
-  mesas: any[] = [];
-  formulario!: FormGroup;
-  editar: boolean = false;
+  readonly estados = ESTADOS_PEDIDO;
+  readonly estadosPago = ESTADOS_PAGO;
+  readonly nombreEstado = nombreEstado;
+  readonly nombreEstadoPago = nombreEstadoPago;
+
+  pedido: Pedido | null = null;
+  tipo: TipoPedido = 'MESA';
+  error = '';
+  guardando = false;
+
+  readonly formulario: FormGroup;
 
   constructor(
     private readonly activatedRoute: ActivatedRoute,
     private readonly fb: FormBuilder,
     private readonly router: Router,
-    private readonly usuarioService: UsuarioService,
-    private readonly mesaService: MesaService,
     private readonly pedidoService: PedidoService,
   ) {
-    this.crearFormulario();
+    this.formulario = this.fb.group({
+      estado: ['PENDIENTE', Validators.required],
+      estado_pago: ['PENDIENTE', Validators.required],
+      direccion_envio: ['', Validators.maxLength(255)],
+      telefono_contacto: ['', Validators.maxLength(20)]
+    });
   }
 
   ngOnInit(): void {
-    this.usuarioService.get().subscribe(data => this.users = data);
-    this.mesaService.get().subscribe(data => this.mesas = data);
+    this.activatedRoute.params
+      .pipe(switchMap(({ id }) => this.pedidoService.getId(id)))
+      .subscribe({
+        next: pedido => this.cargar(pedido),
+        error: () => void this.router.navigate(['/admin/gestionar-pedidos'])
+      });
+  }
 
-    this.escucharTipoPedido();
-
-    this.activatedRoute.params.subscribe(params => {
-      if (params['id']) {
-        this.editar = true;
-        this.cargarPedido(params['id']);
-      }
+  private cargar(pedido: Pedido): void {
+    this.pedido = pedido;
+    this.tipo = tipoDePedido(pedido.tipo_pedido);
+    this.formulario.reset({
+      estado: String(pedido.estado ?? 'PENDIENTE').toUpperCase(),
+      estado_pago: String(pedido.estado_pago ?? 'PENDIENTE').toUpperCase(),
+      direccion_envio: pedido.direccion_envio ?? '',
+      telefono_contacto: pedido.telefono_contacto ?? ''
     });
   }
 
-  crearFormulario() {
-    this.formulario = this.fb.group({
-      id: [null],
-      id_user: [null, Validators.required],
-      tipo_pedido: ['recoger', Validators.required],
-      id_mesa: [null],
-      direccion_envio: [''],
-      direccion_tienda: ['Local Principal'],
-      estado: ['pendiente', Validators.required],
-      fecha: [new Date().toISOString().split('T')[0], Validators.required],
-      total: [0, [Validators.required, Validators.min(0)]]
-    });
+  get total(): number {
+    return Number(this.pedido?.precioTotal ?? this.pedido?.precio_total ?? this.pedido?.total ?? 0);
   }
 
-  escucharTipoPedido() {
-    this.formulario.get('tipo_pedido')?.valueChanges.subscribe(tipo => {
-      const tipoNormalizado = tipo?.toLowerCase();
-      
-      if (tipoNormalizado === 'recoger') {
-        this.formulario.patchValue({ id_mesa: null, direccion_envio: '' }, { emitEvent: false });
-      } else if (tipoNormalizado === 'domicilio') {
-        this.formulario.patchValue({ id_mesa: null, direccion_tienda: '' }, { emitEvent: false });
-      } else if (tipoNormalizado === 'mesa') {
-        this.formulario.patchValue({ direccion_envio: '', direccion_tienda: '' }, { emitEvent: false });
-      }
-    });
-  }
-
-  cargarPedido(id: string) {
-    this.pedidoService.getId(id).subscribe({
-      next: (pedido: Pedido) => {
-        if (pedido.tipo_pedido) {
-          pedido.tipo_pedido = pedido.tipo_pedido.toLowerCase() as any;
-        }
-        this.formulario.patchValue(pedido);
-      },
-      error: (err) => {
-        console.error('Error al cargar el pedido:', err);
-        void this.router.navigate(['/admin/gestionar-pedidos']);
-      }
-    });
-  }
-
-  guardar() {
-    if (this.formulario.invalid) {
+  guardar(): void {
+    if (!this.pedido?.id || this.formulario.invalid || this.guardando) {
       this.formulario.markAllAsTouched();
       return;
     }
-
-    const rawData = this.formulario.value;
-    const tipo = rawData.tipo_pedido?.toLowerCase();
-
-    const pedidoAEnviar: Pedido = {
-      ...rawData,
-      tipo_pedido: tipo,
-      id_mesa: tipo === 'mesa' ? rawData.id_mesa : null,
-      direccion_envio: tipo === 'domicilio' ? rawData.direccion_envio : null,
-      direccion_tienda: tipo === 'recoger' ? (rawData.direccion_tienda || 'Local Principal') : null
+    const datos = this.formulario.value;
+    const cambios: Partial<Pedido> = {
+      id: this.pedido.id,
+      estado: datos.estado,
+      estado_pago: datos.estado_pago
     };
-
-    if (this.editar && rawData.id) {
-      this.editarPedido(pedidoAEnviar);
-    } else {
-      this.crearPedido(pedidoAEnviar);
+    if (this.tipo === 'DOMICILIO') {
+      cambios.direccion_envio = datos.direccion_envio.trim();
     }
-  }
+    if (this.tipo !== 'MESA') {
+      cambios.telefono_contacto = datos.telefono_contacto.trim();
+    }
 
-  crearPedido(pedido: Pedido) {
-    this.pedidoService.post(pedido).subscribe({
-      next: () => {
-        void this.router.navigate(['/admin/gestionar-pedidos']);
-      },
-      error: (err) => {
-        console.error('Error al crear el pedido:', err);
-      }
-    });
-  }
-
-  editarPedido(pedido: Pedido) {
-    this.pedidoService.put(pedido).subscribe({
-      next: () => {
-        void this.router.navigate(['/admin/gestionar-pedidos']);
-      },
-      error: (err) => {
-        console.error('Error al actualizar el pedido:', err);
+    this.guardando = true;
+    this.error = '';
+    this.pedidoService.put(cambios).subscribe({
+      next: () => void this.router.navigate(['/admin/gestionar-pedidos']),
+      error: err => {
+        this.guardando = false;
+        this.error = err?.error?.message || 'No se ha podido guardar el pedido. Inténtalo de nuevo.';
       }
     });
   }

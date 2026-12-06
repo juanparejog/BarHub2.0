@@ -83,7 +83,7 @@ Clientes, empleados y administradores.
 | :--- | :--- | :--- |
 | `id` | `bigint` PK | Identificador; es lo que lleva el QR de la mesa |
 | `codigoqr` | `varchar(255)`, único | Código de la mesa |
-| `token_qr` | `varchar(255)`, único | Sin uso: el QR de la mesa lleva su id, no este token ([seguridad.md](seguridad.md#3-modelo-de-amenazas-básico), amenaza 8) |
+| `token_qr` | `varchar(255)`, único | Token aleatorio del enlace del QR (`?mesa=ID&t=TOKEN`), que se comprueba en los pedidos en mesa de los clientes. Se crea con la mesa (y al arrancar para las que no lo tienen) y nunca sale en el JSON de la mesa ([seguridad.md](seguridad.md#3-modelo-de-amenazas-básico), amenaza 8) |
 | `estado` | `enum` | `DISPONIBLE`, `OCUPADA`, `RESERVADA` |
 | `created_at`, `updated_at` | `datetime(6)` | Alta y última modificación |
 

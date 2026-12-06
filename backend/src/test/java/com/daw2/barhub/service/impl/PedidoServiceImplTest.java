@@ -1,5 +1,6 @@
 package com.daw2.barhub.service.impl;
 
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auth.models.User;
 import com.daw2.barhub.auth.repository.UserRepository;
@@ -35,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -112,12 +114,14 @@ class PedidoServiceImplTest {
         Long productoId = 10L;
         Mesa mesa = new Mesa();
         mesa.setId(mesaId);
+        mesa.setTokenQr("token-de-la-mesa");
         when(mesaRepository.findById(mesaId)).thenReturn(Optional.of(mesa));
         when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto(productoId, 2.5)));
         guardarDevuelveLoRecibido();
 
         PedidoDto dto = pedidoDto(TipoPedido.MESA, "efectivo", linea(productoId, 2));
         dto.setIdMesa(mesaId);
+        dto.setTokenMesa("token-de-la-mesa");
 
         Pedido pedido = servicio.crearPedidoSeguro(dto, null);
 
@@ -245,6 +249,49 @@ class PedidoServiceImplTest {
 
         assertThrows(IllegalArgumentException.class, () -> servicio.crearPedidoSeguro(dto, null));
         verify(pedidoRepository, never()).save(any(Pedido.class));
+    }
+
+    @Test
+    void elClienteNoPideEnMesaSinElTokenDeSuQr() {
+        Mesa mesa = new Mesa();
+        mesa.setId(4L);
+        mesa.setTokenQr("token-de-la-mesa-4");
+        Long mesaId = 4L;
+        when(mesaRepository.findById(mesaId)).thenReturn(Optional.of(mesa));
+
+        PedidoDto sinToken = pedidoDto(TipoPedido.MESA, "efectivo", linea(10L, 1));
+        sinToken.setIdMesa(4L);
+        PedidoDto otroToken = pedidoDto(TipoPedido.MESA, "efectivo", linea(10L, 1));
+        otroToken.setIdMesa(4L);
+        otroToken.setTokenMesa("token-de-otra-mesa");
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> servicio.crearPedidoSeguro(sinToken, null));
+        assertTrue(error.getMessage().contains("QR de la mesa"));
+        assertThrows(IllegalArgumentException.class, () -> servicio.crearPedidoSeguro(otroToken, null));
+        verify(pedidoRepository, never()).save(any(Pedido.class));
+    }
+
+    @Test
+    void elPersonalPideEnCualquierMesaSinToken() {
+        Mesa mesa = new Mesa();
+        mesa.setId(4L);
+        mesa.setTokenQr("token-de-la-mesa-4");
+        Long mesaId = 4L;
+        Long productoId = 10L;
+        when(mesaRepository.findById(mesaId)).thenReturn(Optional.of(mesa));
+        when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto(productoId, 1.5)));
+        guardarDevuelveLoRecibido();
+        PedidoDto dto = pedidoDto(TipoPedido.MESA, "efectivo", linea(10L, 1));
+        dto.setIdMesa(4L);
+
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "camarera", null, List.of(new SimpleGrantedAuthority("ROLE_EMPLEADO"))));
+        try {
+            assertSame(mesa, servicio.crearPedidoSeguro(dto, "camarera").getMesa());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test
@@ -451,5 +498,26 @@ class PedidoServiceImplTest {
         assertEquals("Calle Vieja", resultado.getDireccionEnvio());
         assertEquals(EstadoPedido.PENDIENTE, resultado.getEstado());
         assertNotEquals("111", resultado.getTelefonoContacto());
+    }
+
+    @Test
+    void cambiarElEstadoNoTocaElCobroNiElTotal() {
+        Pedido existente = new Pedido();
+        existente.setEstado(EstadoPedido.PENDIENTE);
+        existente.setEstadoPago(EstadoPago.COMPLETADO);
+        existente.setPrecioTotal(new BigDecimal("12.50"));
+        when(pedidoRepository.findById(5L)).thenReturn(existente);
+        guardarDevuelveLoRecibido();
+
+        // Lo que envía la pantalla de comandas: solo el estado nuevo
+        PedidoDto dto = new PedidoDto();
+        dto.setEstado(EstadoPedido.SERVIDO);
+        dto.setPrecioTotal(new BigDecimal("0.01"));
+
+        Pedido resultado = servicio.updateFromDto(5L, dto);
+
+        assertEquals(EstadoPedido.SERVIDO, resultado.getEstado());
+        assertEquals(EstadoPago.COMPLETADO, resultado.getEstadoPago());
+        assertEquals(new BigDecimal("12.50"), resultado.getPrecioTotal());
     }
 }

@@ -57,7 +57,6 @@ const routes: Routes = [
       { path: 'ver-mesa/:id', component: VerMesaComponent },
       
       // Pedidos
-      { path: 'crear-pedido', component: EditarPedidoComponent },
       { path: 'editar-pedido/:id', component: EditarPedidoComponent },
       { path: 'gestionar-pedidos', component: GestionarPedidoComponent },
       { path: 'ver-pedido/:id', component: VerPedidoComponent },

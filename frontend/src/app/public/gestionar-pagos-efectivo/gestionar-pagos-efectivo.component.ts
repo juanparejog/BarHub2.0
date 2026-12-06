@@ -5,6 +5,7 @@ import { PedidoService } from '../services/pedido';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { Pedido } from '../../public/interface/pedido';
 import { AvisoService } from '../../shared/avisos/aviso.service';
+import { tipoDePedido } from '../../shared/estados';
 
 const EUROS = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
@@ -108,31 +109,10 @@ export class GestionarPagosEfectivoComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Mantiene exactamente el tipo de pedido original de la BD
-    const tipoPed = (this.pedidoSeleccionado as any).tipo_pedido || 
-                    (this.pedidoSeleccionado as any).tipoPedido || 
-                    (this.pedidoSeleccionado as any).tipo || 
-                    'RECOGER';
-  
-    const payloadActualizacion = {
-      id: this.pedidoSeleccionado.id,
-      id_mesa: this.pedidoSeleccionado.mesaId || (this.pedidoSeleccionado as any).id_mesa || null,
-      tipo_pedido: tipoPed,
-      tipoPedido: tipoPed,
-      estado: this.pedidoSeleccionado.estado || 'PENDIENTE',
-      
-      estado_pago: 'COMPLETADO',
-      metodo_pago: 'EFECTIVO',
-      precio_total: Number(total),
-  
-      detalles: (this.pedidoSeleccionado.detalles || []).map((det: any) => ({
-        id_producto: det.id_producto || det.producto?.id || 0,
-        cantidad: det.cantidad,
-        precio_unitario: det.precio_unitario || det.precioUnitario || 0
-      }))
-    };
-  
-    this.pedidoService.put(payloadActualizacion as any).subscribe({
+    // El servidor solo cambia lo que recibe: aquí, que el pedido queda cobrado
+    const payloadActualizacion = { id: this.pedidoSeleccionado.id, estado_pago: 'COMPLETADO' };
+
+    this.pedidoService.put(payloadActualizacion).subscribe({
       next: () => {
         const entregado = Number(this.montoEntregado);
         this.avisos.exito({
@@ -155,30 +135,7 @@ export class GestionarPagosEfectivoComponent implements OnInit, OnDestroy {
   }
 
   getTipoPedidoClass(pedido: any): string {
-    if (!pedido) return 'is-recoger';
-
-    const tipo = String(
-      pedido.tipoPedido ?? 
-      pedido.tipo_pedido ?? 
-      pedido.tipo ?? 
-      ''
-    ).trim().toUpperCase();
-
-    const direccion = String(pedido.direccionEnvio ?? pedido.direccion_envio ?? '').trim();
-    if (tipo === 'DOMICILIO' || tipo === 'DELIVERY' || (direccion.length > 0 && !direccion.toLowerCase().includes('recogida'))) {
-      return 'is-domicilio';
-    }
-
-    if (tipo === 'RECOGER' || tipo === 'TAKEAWAY' || tipo === 'PARA_LLEVAR' || tipo === 'LLEVAR') {
-      return 'is-recoger';
-    }
-
-    const mesa = pedido.mesaId ?? pedido.id_mesa ?? pedido.idMesa;
-    if (tipo === 'MESA' || (mesa !== undefined && mesa !== null && Number(mesa) > 0)) {
-      return 'is-mesa';
-    }
-
-    return 'is-recoger';
+    return pedido ? `is-${tipoDePedido(pedido.tipoPedido ?? pedido.tipo_pedido).toLowerCase()}` : 'is-recoger';
   }
 
   getTipoPedidoIcon(pedido: any): string {

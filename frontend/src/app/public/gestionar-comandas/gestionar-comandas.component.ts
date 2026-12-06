@@ -3,6 +3,7 @@ import { EMPTY, Subject } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { DetallesService } from '../../admin/pages/detalles_pedidos/services/detalle';
 import { PedidoService } from '../../admin/pages/pedidos/services/pedido';
+import { EstadoPedido } from '../../shared/estados';
 import { ProductoService } from '../../admin/pages/productos/services/producto';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { AvisoSonoroService } from '../../services/aviso-sonoro.service';
@@ -233,19 +234,11 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
 
     if (estadoActual === estadoEnviar) return;
 
-    // Se clona el objeto pedido manteniendo su estructura intacta para evitar errores 500 en Spring Boot
-    const payloadActualizacion = {
-      ...pedido,
-      estado: estadoEnviar,
-      tipoPedido: pedido.tipoPedido || pedido.tipo_pedido || 'MESA',
-      tipo_pedido: pedido.tipoPedido || pedido.tipo_pedido || 'MESA',
-      estadoPago: pedido.estadoPago || pedido.estado_pago || 'PENDIENTE',
-      estado_pago: pedido.estadoPago || pedido.estado_pago || 'PENDIENTE',
-      metodoPago: pedido.metodoPago || pedido.metodo_pago || 'EFECTIVO',
-      metodo_pago: pedido.metodoPago || pedido.metodo_pago || 'EFECTIVO'
-    };
+    // Solo el estado: el servidor deja el resto como está. Enviar el pedido entero podía devolver a
+    // «sin cobrar» uno que se había cobrado después de cargar esta pantalla.
+    const payloadActualizacion = { id: pedido.id, estado: estadoEnviar.toUpperCase() as EstadoPedido };
 
-    this.pedidoService.put(payloadActualizacion as any).subscribe({
+    this.pedidoService.put(payloadActualizacion).subscribe({
       next: () => {
         pedido.estado = estadoEnviar;
         if (estadoEnviar === 'servido' || estadoEnviar === 'entregado') {

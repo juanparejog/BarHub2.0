@@ -35,10 +35,9 @@
         </div>
         <select id="estadoFiltro" class="form-select toolbar-select" [(ngModel)]="estadoFiltro" (ngModelChange)="pagina = 1" aria-label="Filtrar por estado">
           <option value="">Todos los estados</option>
-          <option value="PENDIENTE">Pendiente</option>
-          <option value="PREPARADO">Preparado</option>
-          <option value="SERVIDO">Servido</option>
-          <option value="COMPLETADO">Completado</option>
+          @for (estado of estados; track estado) {
+            <option [value]="estado">{{ nombreEstado(estado) }}</option>
+          }
         </select>
         <div class="d-flex align-items-center gap-2 ms-lg-auto">
           <select id="criterioOrden" class="form-select toolbar-select" [(ngModel)]="criterioOrden" aria-label="Ordenar por">
@@ -85,43 +84,32 @@
                   <!-- Tipo de Pedido y Detalle -->
                   <td>
                     <div class="d-flex flex-column align-items-start gap-1">
-                <span class="badge-tipo-pedido" [ngClass]="{
-                    'tipo-recoger': pedido.tipo_pedido?.toUpperCase() === 'RECOGER',
-                    'tipo-mesa': pedido.tipo_pedido?.toUpperCase() === 'MESA' || !pedido.tipo_pedido,
-                    'tipo-domicilio': pedido.tipo_pedido?.toUpperCase() === 'DOMICILIO'
-                  }">
-                  <i class="bi me-1" [ngClass]="{
-                      'bi-house-door-fill': pedido.tipo_pedido?.toUpperCase() === 'DOMICILIO',
-                      'bi-shop': pedido.tipo_pedido?.toUpperCase() === 'RECOGER',
-                      'bi-card-list': pedido.tipo_pedido?.toUpperCase() === 'MESA' || !pedido.tipo_pedido
-                    }"></i>
-                        {{ pedido.tipo_pedido || 'MESA' }}
+                      @let tipo = tipoDePedido(pedido.tipo_pedido);
+                      <span class="badge bg-secondary-subtle text-secondary-emphasis">
+                        <i class="bi me-1" [ngClass]="ICONO_TIPO[tipo]" aria-hidden="true"></i>
+                        {{ nombreEstado(tipo) }}
                       </span>
-                      @if (pedido.tipo_pedido?.toUpperCase() === 'MESA' || !pedido.tipo_pedido) {
-                        <small class="text-body fw-medium">
-                          Mesa #{{ pedido.id_mesa }} ({{ pedido.mesa?.codigoqr || 'Sin QR' }})
-                        </small>
-                      }
-                      @if (pedido.tipo_pedido?.toUpperCase() === 'DOMICILIO') {
-                        <small class="text-body fw-medium">
-                          {{ pedido.direccion_envio || 'Dirección no disponible' }}
-                        </small>
-                      }
-                      @if (pedido.tipo_pedido?.toUpperCase() === 'RECOGER') {
-                        <small class="text-body fw-medium">
-                          {{ pedido.direccion_tienda || 'Tienda Principal' }}
-                        </small>
+                      @switch (tipo) {
+                        @case ('MESA') {
+                          <small class="text-body fw-medium">
+                            Mesa #{{ pedido.id_mesa }} ({{ pedido.mesa?.codigoqr || 'Sin QR' }})
+                          </small>
+                        }
+                        @case ('DOMICILIO') {
+                          <small class="text-body fw-medium">
+                            {{ pedido.direccion_envio || 'Dirección no disponible' }}
+                          </small>
+                        }
+                        @case ('RECOGER') {
+                          <small class="text-body fw-medium">En el local</small>
+                        }
                       }
                     </div>
                   </td>
                   <!-- Estado -->
                   <td>
-              <span class="badge-estado" [ngClass]="{
-                  'estado-pendiente': pedido.estado?.toUpperCase() === 'PENDIENTE',
-                  'estado-preparado': pedido.estado?.toUpperCase() === 'PREPARADO',
-                  'estado-servido': pedido.estado?.toUpperCase() === 'SERVIDO' || pedido.estado?.toUpperCase() === 'COMPLETADO'
-                }">
-                      {{ pedido.estado }}
+                    <span class="badge px-3 py-1" [ngClass]="claseEstado(pedido.estado)">
+                      {{ nombreEstado(pedido.estado) }}
                     </span>
                   </td>
                   <!-- Fecha (Formato D/M/A - H:min:seg) -->

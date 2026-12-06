@@ -73,6 +73,8 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
 
                         .requestMatchers("/auth/**").permitAll()
+                        // El enlace del QR de cada mesa lleva su token: solo para el personal, que lo imprime
+                        .requestMatchers(HttpMethod.GET, "/mesas/{id:\\d+}/qr").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
                         .requestMatchers(HttpMethod.GET, "/productos/**", "/mesas/**").permitAll()
                         // Ajustes del local: los lee la web publica; cambiarlos, solo el administrador (mas abajo)
                         .requestMatchers(HttpMethod.GET, "/ajustes").permitAll()

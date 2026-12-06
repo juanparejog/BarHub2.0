@@ -70,7 +70,7 @@ test('la carta muestra los iconos de los alérgenos, filtra por ellos y el QR de
   await page.getByRole('button', { name: /Ver QR de Mesa/ }).first().click();
   const qr = page.getByRole('img', { name: /Código QR de la mesa/ });
   await expect(qr).toHaveAttribute('src', /^data:image\/png;base64,/);
-  await expect(page.getByTestId('url-qr')).toHaveText(new RegExp(`^${new URL(page.url()).origin}/carta\\?mesa=\\d+$`));
+  await expect(page.getByTestId('url-qr')).toHaveText(new RegExp(`^${new URL(page.url()).origin}/carta\\?mesa=\\d+&t=[A-Za-z0-9_-]+$`));
   await expect(page.getByRole('link', { name: 'Descargar para imprimir' })).toHaveAttribute('download', /^barhub-mesa-\d+-qr\.png$/);
 
   // Sin try/finally: si algo falla arriba se ve ese error, y la próxima ejecución borra lo que quede

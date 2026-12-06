@@ -7,6 +7,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ## [Sin publicar]
 
 ### Añadido
+- Pruebas dinámicas del QR de las mesas (sección 15 del script de seguridad): el JSON público de las mesas no lleva el token, el enlace del QR solo lo pide el personal y un pedido en mesa sin token o con uno inventado se rechaza. Resultado: 154 OK y 0 fallos ([informe](docs/evidencias/seguridad-2026-12-06.md)).
+- QR de mesa con token: cada mesa tiene un token aleatorio que va en el enlace de su QR (`/carta?mesa=ID&t=TOKEN`) y el servidor lo comprueba al crear un pedido en mesa de un cliente. Ya no se puede pedir a nombre de otra mesa cambiando el número de la URL (amenaza 8). El personal sigue pudiendo elegir cualquier mesa. El token no sale en el JSON de las mesas ni en el de los pedidos: el personal lo pide con `GET /mesas/{id}/qr` para dibujar el QR, y el administrador puede generar uno nuevo desde la pantalla de mesas si el QR se ha copiado (`POST /mesas/{id}/qr`, en la auditoría). Las mesas que ya existían reciben su token al arrancar: **hay que volver a imprimir los QR**.
 - Ajustes del local (`/ajustes` y pantalla «Ajustes del local» en el panel del administrador): nombre, presentación y horario en los tres idiomas, dirección, enlace de Google Maps, teléfono, correo, redes sociales, carrusel, formas de pedir, pago en efectivo, caja, pantalla de cocina, cuentas de cliente, colores y datos del aviso legal, en una sola fila. Los lee cualquiera y solo el administrador los cambia; el servidor valida cada campo (enlaces `https` solo de Google Maps y de cada red social, colores, teléfono, NIF y al menos una forma de pedir) y cada cambio queda en la auditoría como «Ajustes del local cambiados», con los campos cambiados. Mientras no se guardan, valen los del bar de demostración. Es la base para que cada bar tenga su web sin tocar código.
 - Redes sociales del local en la portada, con su icono, si el bar las tiene.
 - Pruebas dinámicas de los ajustes del local (sección 14 del script de seguridad): lectura pública solo con los datos públicos, cambios rechazados sin sesión y como cliente, formas de pedir y de pago aplicadas en el servidor, subida y borrado de imágenes cerrados sin sesión y a clientes, y corte de los avisos en tiempo real en menos de 5 s al cerrar una sesión. Resultado: 149 OK y 0 fallos ([informe](docs/evidencias/seguridad-2026-12-02.md)).
@@ -16,6 +18,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - El servidor respeta los ajustes del local, no solo la web: rechaza los pedidos de una forma de pedir que el local no acepta y en efectivo si solo acepta tarjeta (`400`), y el registro de clientes si no usa cuentas de cliente (`403`).
 
 ### Cambiado
+- `GET /mesas/{id}` devuelve la mesa sin campos internos (antes devolvía la entidad entera).
+- En la carta, un cliente solo pide en mesa entrando por el QR de su mesa; el personal puede elegirla de la lista.
 - La portada sale de los ajustes del local: nombre, presentación y horario en el idioma elegido (en español si el bar no los ha traducido), dirección, teléfono (que se puede pulsar para llamar), carrusel solo si el bar lo quiere y botón de registro solo si usa cuentas de cliente. Mientras llegan los ajustes no se enseñan datos de ningún bar.
 - El contacto y el aviso legal también salen de los ajustes: nombre, dirección, teléfono y correo del local, y en el aviso legal su titular y su NIF. El teléfono y el correo solo aparecen si el bar los ha puesto.
 - La carta solo ofrece las formas de pedir que acepta el local (si no acepta pedidos en mesa, el QR solo abre la carta) y la recogida es en la dirección del local, no en una fija. La confirmación no ofrece el efectivo si el local solo acepta tarjeta, y avisa si entonces no hay forma de pagar.
@@ -24,6 +28,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - La comprobación de las imágenes subidas (extensión, tipo, firma del fichero, nombre y carpeta) pasa a una sola clase, `ImagenesSubidas`, que usan los productos, las fotos de perfil y las del local, en lugar de estar copiada en dos controladores.
 - Los estilos de la portada se reparten en dos hojas (`home.component.css` y `home-oscuro-movil.css`, con el modo oscuro y las pantallas pequeñas), como ya tenía la carta, para seguir por debajo del presupuesto de 10 kB por hoja.
 - El mapa de la portada pasa a ser un enlace «Abrir en Google Maps» en lugar de un mapa incrustado: la portada ya no carga nada de Google hasta que el visitante lo pulsa, y el enlace sirve para cualquier bar. Se quitan el lema y los textos fijos del bar de demostración de los ficheros de traducción.
+
+### Corregido
+- Estados de pedidos y mesas: la web usaba valores que el servidor ya no tiene (`EN_PROCESO`, `CANCELADO`, `PAGADO`, `completado`, estados y tipos en minúsculas). Ahora salen de un solo sitio, `shared/estados.ts`, con los mismos valores que los enums del servidor, y el panel los enseña con su nombre y su color.
+- Editar un pedido desde el panel fallaba al guardar (el servidor rechazaba `completado` y `cancelado`) y ofrecía cambiar el cliente, el tipo, la mesa, la fecha y el total, que el servidor no cambia. Ahora solo deja cambiar el estado, el cobro y, si se lleva o se recoge, la dirección y el teléfono; lo demás se muestra sin editar. Se quita la ruta `crear-pedido`, que no podía funcionar (un pedido necesita productos y se hace desde la carta).
+- Cambiar el estado de un pedido sin enviar su cobro lo dejaba «sin cobrar»: `PedidoDto` tenía `PENDIENTE` como valor por defecto. Con la pantalla de comandas abierta, servir un pedido que se había cobrado después de cargarla deshacía el cobro y lo sacaba de la caja. Ahora el cobro solo cambia si se envía, y las comandas y el cobro en efectivo envían solo lo que cambian.
+- `PUT /pedidos/{id}` ya no cambia el total: sale de los precios de la carta al crear el pedido.
+- Crear una mesa o cambiarle el estado desde el panel fallaba: el formulario enviaba el estado en minúsculas, que el servidor rechaza, y al editar no marcaba el estado actual. Las fichas de mesas y pedidos salían sin color.
 
 ## [2.1.0] - 2026-11-29
 

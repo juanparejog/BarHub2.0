@@ -1,97 +1,78 @@
 <div class="crud-container">
   <div class="crud-form-card">
     <div class="crud-header">
-      <h1 class="crud-title">{{ editar ? 'Editar Pedido #' + formulario.get('id')?.value : 'Crear Nuevo Pedido' }}</h1>
+      <h1 class="crud-title">Editar pedido #{{ pedido?.id }}</h1>
     </div>
 
-    <form (ngSubmit)="guardar()" [formGroup]="formulario">
-      <div class="row">
-        <!-- Usuario -->
-        <div class="col-md-6 mb-3">
-          <label for="id_user" class="form-label">Usuario</label>
-          <select id="id_user" formControlName="id_user" class="form-select form-control">
-            <option [ngValue]="null" disabled>Seleccione un usuario...</option>
-            @for (user of users; track user) {
-              <option [ngValue]="user.id">
-                {{ user.nombre }} (ID: {{ user.id }})
-              </option>
-            }
-          </select>
-        </div>
+    @if (pedido) {
+      <!-- Lo que no se edita: viene del pedido que hizo el cliente -->
+      <dl class="row small mb-4">
+        <dt class="col-sm-4">Tipo</dt>
+        <dd class="col-sm-8">{{ nombreEstado(tipo) }}</dd>
+        @if (tipo === 'MESA') {
+          <dt class="col-sm-4">Mesa</dt>
+          <dd class="col-sm-8">#{{ pedido.id_mesa }}</dd>
+        }
+        <dt class="col-sm-4">Fecha</dt>
+        <dd class="col-sm-8">{{ pedido.fecha | date:'dd/MM/yyyy HH:mm' }}</dd>
+        <dt class="col-sm-4">Total</dt>
+        <dd class="col-sm-8 font-monospace">{{ total | currency:'EUR':'symbol':'1.2-2' }}</dd>
+        @if (pedido.metodo_pago) {
+          <dt class="col-sm-4">Forma de pago</dt>
+          <dd class="col-sm-8 text-capitalize">{{ pedido.metodo_pago | lowercase }}</dd>
+        }
+      </dl>
 
-        <!-- Tipo de Pedido -->
-        <div class="col-md-6 mb-3">
-          <label for="tipo_pedido" class="form-label">Tipo de Pedido</label>
-          <select id="tipo_pedido" formControlName="tipo_pedido" class="form-select form-control">
-            <option value="recoger">Para Recoger</option>
-            <option value="domicilio">A Domicilio</option>
-            <option value="mesa">Mesa</option>
-          </select>
-        </div>
-
-        <!-- Opción A: Mesa -->
-        @if (formulario.get('tipo_pedido')?.value?.toLowerCase() === 'mesa') {
+      <form (ngSubmit)="guardar()" [formGroup]="formulario">
+        <div class="row">
           <div class="col-md-6 mb-3">
-            <label for="id_mesa" class="form-label">Seleccionar Mesa</label>
-            <select id="id_mesa" formControlName="id_mesa" class="form-select form-control">
-              <option [ngValue]="null" disabled>Seleccione una mesa...</option>
-              @for (mesa of mesas; track mesa) {
-                <option [ngValue]="mesa.id">
-                  Mesa #{{ mesa.id }} - {{ mesa.codigoqr }}
-                </option>
+            <label for="estado" class="form-label">Estado</label>
+            <select id="estado" formControlName="estado" class="form-select form-control">
+              @for (estado of estados; track estado) {
+                <option [value]="estado">{{ nombreEstado(estado) }}</option>
               }
             </select>
           </div>
-        }
 
-        <!-- Opción B: Domicilio -->
-        @if (formulario.get('tipo_pedido')?.value?.toLowerCase() === 'domicilio') {
           <div class="col-md-6 mb-3">
-            <label for="direccion_envio" class="form-label">Dirección de Entrega</label>
-            <input id="direccion_envio" type="text" formControlName="direccion_envio" class="form-control" placeholder="Calle, número, piso...">
+            <label for="estado_pago" class="form-label">Cobro</label>
+            <select id="estado_pago" formControlName="estado_pago" class="form-select form-control">
+              @for (estado of estadosPago; track estado) {
+                <option [value]="estado">{{ nombreEstadoPago(estado) }}</option>
+              }
+            </select>
           </div>
+
+          @if (tipo === 'DOMICILIO') {
+            <div class="col-md-6 mb-3">
+              <label for="direccion_envio" class="form-label">Dirección de entrega</label>
+              <input id="direccion_envio" type="text" formControlName="direccion_envio" class="form-control"
+                     maxlength="255" autocomplete="off">
+            </div>
+          }
+
+          @if (tipo !== 'MESA') {
+            <div class="col-md-6 mb-3">
+              <label for="telefono_contacto" class="form-label">Teléfono de contacto</label>
+              <input id="telefono_contacto" type="tel" formControlName="telefono_contacto" class="form-control"
+                     maxlength="20" autocomplete="off">
+            </div>
+          }
+        </div>
+
+        @if (error) {
+          <p class="text-danger small mb-0" role="alert">{{ error }}</p>
         }
 
-        <!-- Opción C: Recoger -->
-        @if (formulario.get('tipo_pedido')?.value?.toLowerCase() === 'recoger') {
-          <div class="col-md-6 mb-3">
-            <label for="direccion_tienda" class="form-label">Tienda / Local de Recogida</label>
-            <input id="direccion_tienda" type="text" formControlName="direccion_tienda" class="form-control" placeholder="Nombre o dirección del local">
-          </div>
-        }
-
-        <!-- Estado -->
-        <div class="col-md-6 mb-3">
-          <label for="estado" class="form-label">Estado</label>
-          <select id="estado" formControlName="estado" class="form-select form-control">
-            <option value="pendiente">Pendiente</option>
-            <option value="completado">Completado</option>
-            <option value="cancelado">Cancelado</option>
-          </select>
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <button type="button" class="btn-crud-secondary" routerLink="/admin/gestionar-pedidos">
+            Volver
+          </button>
+          <button type="submit" class="btn-crud-primary" [disabled]="formulario.invalid || guardando">
+            Guardar
+          </button>
         </div>
-
-        <!-- Fecha -->
-        <div class="col-md-6 mb-3">
-          <label for="fecha" class="form-label">Fecha</label>
-          <input id="fecha" type="date" formControlName="fecha" class="form-control">
-        </div>
-
-        <!-- Total -->
-        <div class="col-md-6 mb-3">
-          <label for="total" class="form-label">Total (€)</label>
-          <input id="total" type="number" step="0.01" formControlName="total" class="form-control" placeholder="0.00">
-        </div>
-      </div>
-
-      <!-- Botones de Acción -->
-      <div class="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" class="btn-crud-secondary" routerLink="/admin/gestionar-pedidos">
-          Volver
-        </button>
-        <button type="submit" class="btn-crud-primary" [disabled]="formulario.invalid">
-          {{ editar ? 'Actualizar' : 'Guardar' }}
-        </button>
-      </div>
-    </form>
+      </form>
+    }
   </div>
 </div>

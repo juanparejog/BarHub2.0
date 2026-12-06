@@ -45,6 +45,10 @@ export class CartaComponent implements OnInit {
   tipoPedido: TipoPedido = 'MESA';
   idMesa: number | null = null;
   mesaBloqueadaPorQr = false;
+  /** Token del QR de la mesa (?t=): sin el, un cliente no puede pedir en mesa. */
+  tokenMesa: string | null = null;
+  /** El personal elige la mesa a mano; un cliente, solo escaneando su QR. */
+  esPersonal = false;
 
   /** Ajustes del local (formas de pedir y direccion de recogida): null mientras llegan. */
   ajustes: AjustesLocal | null = null;
@@ -142,6 +146,7 @@ export class CartaComponent implements OnInit {
 
   ngOnInit() {
     this.isLoggedIn = this.authService.isLoggedIn();
+    this.esPersonal = this.authService.hasRole(['ROLE_EMPLEADO', 'ROLE_ADMIN']);
 
     this.ajustesService.obtener().subscribe({
       next: ajustes => {
@@ -169,8 +174,10 @@ export class CartaComponent implements OnInit {
       // Si el local no acepta pedidos en mesa desde la carta, el QR solo abre la carta
       if (params['mesa'] && this.admite('MESA')) {
         const mesa = Number(params['mesa']);
-        if (Number.isInteger(mesa) && mesa > 0) {
+        const token = typeof params['t'] === 'string' && /^[\w-]{16,64}$/.test(params['t']) ? params['t'] : null;
+        if (Number.isInteger(mesa) && mesa > 0 && (token || this.esPersonal)) {
           this.idMesa = mesa;
+          this.tokenMesa = token;
           this.tipoPedido = 'MESA';
           this.mesaBloqueadaPorQr = true;
           this.showToastMessage(this.idiomas.t('carta.toast.qr', { id: mesa }), 'success');
@@ -255,7 +262,7 @@ export class CartaComponent implements OnInit {
 
   get datosServicioCompletos(): boolean {
     if (this.tipoPedido === 'MESA') {
-      return this.idMesa !== null;
+      return this.idMesa !== null && (this.esPersonal || !!this.tokenMesa);
     }
 
     if (this.tipoPedido === 'RECOGER') {
@@ -281,7 +288,7 @@ export class CartaComponent implements OnInit {
 
   getMensajeAdvertencia(): string {
     if (this.tipoPedido === 'MESA') {
-      return this.idiomas.t('carta.falta.mesa');
+      return this.idiomas.t(this.esPersonal || this.tokenMesa ? 'carta.falta.mesa' : 'carta.falta.qr');
     }
     if (this.tipoPedido === 'RECOGER') {
       return this.idiomas.t('carta.falta.telefono');
@@ -441,6 +448,7 @@ export class CartaComponent implements OnInit {
     const pedidoPayload = {
       tipoPedido: this.tipoPedido,
       idMesa: this.tipoPedido === 'MESA' ? this.idMesa : null,
+      tokenMesa: this.tipoPedido === 'MESA' ? this.tokenMesa : null,
       direccionEnvio: this.tipoPedido === 'DOMICILIO' ? this.direccionCompleta : null,
       ubicacionRecogida: this.tipoPedido === 'RECOGER' ? this.direccionCompleta : null,
       telefonoContacto: this.tipoPedido === 'DOMICILIO' || this.tipoPedido === 'RECOGER' ? this.telefonoContacto : null,

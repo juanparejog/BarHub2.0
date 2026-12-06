@@ -108,7 +108,7 @@ flowchart LR
 | 5 | Mass assignment (enviar campos que el cliente no debe controlar) | Manipulación | DTO con los campos permitidos | Verificado |
 | 6 | Subida de archivos maliciosos | Ejecución / DoS | Lista blanca, firma real, límites, nombre aleatorio | Verificado |
 | 7 | Fuga de información en errores | Divulgación | Respuestas genéricas; detalle solo en el log | Verificado |
-| 8 | Pedir a nombre de otra mesa (cambiando el número en la URL del QR) | Manipulación | El personal ve la mesa y la modalidad en cada comanda antes de servirla. La columna `mesas.token_qr` existe, pero el QR no la usa | Pendiente: QR con un token por mesa que se compruebe al crear el pedido |
+| 8 | Pedir a nombre de otra mesa (cambiando el número en la URL del QR) | Manipulación | Cada mesa tiene un token aleatorio (144 bits) que va en el enlace de su QR (`?mesa=ID&t=TOKEN`) y el servidor lo compara en tiempo constante al crear un pedido en mesa de un cliente; el personal puede elegir cualquier mesa. El token no sale en ningún JSON público: solo lo pide el personal (`GET /mesas/{id}/qr`), y el administrador puede generar uno nuevo si el QR se ha copiado. Además, el personal ve la mesa en cada comanda antes de servirla | Mitigado (tests unitarios y de integración, y pruebas dinámicas) |
 | 9 | Dependencias vulnerables | Varias | Snyk y SonarCloud; versiones de seguridad fijadas | Parcial: 2 avisos en el backend sin parche publicado y no explotables en BarHub; 0 en el frontend (ver [auditorias.md](auditorias.md)) |
 | 10 | Escape de contenedor o escalada | Elevación | Usuario no root, imágenes multi-etapa | Aplicada |
 | 11 | Fuerza bruta en el login | Suplantación | Bloqueo de 15 minutos tras 5 fallos de una cuenta o 20 de una IP (429 con `Retry-After`); los códigos incorrectos del segundo paso también cuentan | Mitigado y comprobado en las pruebas dinámicas y en los tests de integración |
@@ -138,6 +138,7 @@ Ataques físicos al local, ingeniería social contra el personal y seguridad del
 La API en ejecución se probó con un script propio contra una instancia local y se repitió tras cada cambio del backend. El script no se versiona; los resultados sí:
 
 - [Pasada final del cierre de la 2.1 (28 de noviembre de 2026): backend, Vitest, E2E, pruebas de seguridad y SOC](evidencias/cierre-2.1-2026-11-28.md)
+- [Pruebas de seguridad (6 de diciembre de 2026, con el token del QR de las mesas)](evidencias/seguridad-2026-12-06.md)
 - [Pruebas de seguridad (2 de diciembre de 2026, con los ajustes del local)](evidencias/seguridad-2026-12-02.md)
 - [Pruebas de seguridad (28 de noviembre de 2026, cierre de la 2.1)](evidencias/seguridad-2026-11-28.md)
 - [Pruebas de seguridad (22 de noviembre de 2026, con Spring Boot 4.2 y Angular 22, a través de Caddy)](evidencias/seguridad-2026-11-22.md)
@@ -146,7 +147,7 @@ La API en ejecución se probó con un script propio contra una instancia local y
 - [Pruebas de seguridad (14 de noviembre de 2026)](evidencias/seguridad-2026-11-14.md)
 - [Subidas de archivos y errores](evidencias/subidas-y-errores.md)
 
-Resultado de la última ejecución (2 de diciembre de 2026): 149 OK y 0 fallos en 14 secciones, que ya cubren también la CSP, el correo, la verificación en dos pasos, el perfil, la privacidad, el tiempo real, el pago con tarjeta y los ajustes del local. En el cierre de la 2.1 fueron 138 OK en 13 secciones.
+Resultado de la última ejecución (6 de diciembre de 2026): 154 OK y 0 fallos en 15 secciones, que ya cubren también la CSP, el correo, la verificación en dos pasos, el perfil, la privacidad, el tiempo real, el pago con tarjeta, los ajustes del local y el QR de las mesas. En el cierre de la 2.1 fueron 138 OK en 13 secciones.
 
 ## 5. SOC: detección y alertas
 

@@ -2,6 +2,7 @@ import { paginar } from 'src/app/shared/paginador/paginar';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MesaService } from '../services/mesa';
 import { Mesa } from '../interface/mesa';
+import { claseEstado, nombreEstado } from 'src/app/shared/estados';
 import { DialogService } from 'src/app/main/services/shared/services/dialog.service';
 
 @Component({
@@ -11,6 +12,8 @@ import { DialogService } from 'src/app/main/services/shared/services/dialog.serv
     standalone: false
 })
 export class GestionarMesaComponent implements OnInit {
+  readonly claseEstado = claseEstado;
+  readonly nombreEstado = nombreEstado;
 
   mesas: Mesa[] = [];
 
@@ -37,8 +40,7 @@ export class GestionarMesaComponent implements OnInit {
   cargarMesas(): void {
     this.mesaService.get().subscribe({
       next: (mesas) => {
-        console.log('Mesas cargadas:', mesas);
-        this.mesas = mesas.map((m) => ({ ...m, estado: String(m.estado).toLowerCase() }));
+        this.mesas = mesas;
       },
       error: (err) => {
         console.error('Error cargando mesas:', err);

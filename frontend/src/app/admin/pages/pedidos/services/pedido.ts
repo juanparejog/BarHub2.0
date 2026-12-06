@@ -23,15 +23,12 @@ export class PedidoService {
     return this.httpClient.get<Pedido[]>(`${this.URL_PEDIDOS}`, { headers: this.getHeaders() });
   }
 
-  post(pedido: Pedido): Observable<Pedido> {
-    return this.httpClient.post<Pedido>(`${this.URL_PEDIDOS}`, pedido, { headers: this.getHeaders() });
-  }
-
   getId(id: string | number): Observable<Pedido> {
     return this.httpClient.get<Pedido>(`${this.URL_PEDIDOS}/${id}`, { headers: this.getHeaders() });
   }
 
-  put(pedido: Pedido): Observable<Pedido> {
+  /** Cambia solo los campos que se envían (estado, estado del pago, dirección y teléfono). */
+  put(pedido: Partial<Pedido>): Observable<Pedido> {
     return this.httpClient.put<Pedido>(`${this.URL_PEDIDOS}/${pedido.id}`, pedido, { headers: this.getHeaders() });
   }
 

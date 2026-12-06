@@ -32,6 +32,11 @@ public class PedidoDto {
     @JsonAlias({"idMesa", "mesaId", "mesa_id"})
     private Long idMesa;
 
+    /** Token del QR de la mesa (?t= en el enlace). Obligatorio en los pedidos en mesa de los clientes. */
+    @JsonProperty("token_mesa")
+    @JsonAlias({"tokenMesa"})
+    private String tokenMesa;
+
     @JsonProperty("tipo_pedido")
     @JsonAlias({"tipoPedido", "tipo", "tipoServicio"})
     private TipoPedido tipoPedido;
@@ -50,7 +55,8 @@ public class PedidoDto {
 
     @JsonProperty("estado_pago")
     @JsonAlias({"estadoPago"})
-    private EstadoPago estadoPago = EstadoPago.PENDIENTE;
+    /** Sin valor por defecto: al editar un pedido, si no se envía, se queda como estaba. */
+    private EstadoPago estadoPago;
 
     @JsonProperty("precio_total")
     @JsonAlias({"precioTotal", "total"})

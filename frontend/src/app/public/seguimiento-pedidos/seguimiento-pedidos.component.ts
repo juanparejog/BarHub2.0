@@ -4,9 +4,19 @@ import { switchMap, takeUntil, catchError } from 'rxjs/operators';
 import { PedidoService } from '../services/pedido';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { Pedido } from '../interface/pedido';
+import { EstadoPedido } from '../../shared/estados';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
 import { ProductoService } from '../../admin/pages/productos/services/producto';
+
+/** Paso del seguimiento de cada estado del servidor: 2 en cocina, 3 listo o de camino, 4 entregado. */
+const NIVEL_POR_ESTADO: Record<EstadoPedido, number> = {
+  PENDIENTE: 2,
+  PREPARADO: 3,
+  DE_CAMINO: 3,
+  LISTO_PARA_RECOGER: 3,
+  SERVIDO: 4
+};
 
 @Component({
     selector: 'app-seguimiento-pedidos',
@@ -46,23 +56,7 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
   }
 
   private getNivelEstado(pedido: any): number {
-    if (!pedido) return 1;
-
-    const estado = (pedido.estado || '').toString().toLowerCase().trim();
-
-    if (['servido', 'entregado', 'completado'].includes(estado)) {
-      return 4;
-    }
-
-    if (['preparado', 'en_camino', 'de_camino', 'listo', 'listo_para_recoger'].includes(estado)) {
-      return 3;
-    }
-
-    if (['pendiente', 'en_proceso', 'en_preparacion', 'preparando', 'cocina'].includes(estado)) {
-      return 2;
-    }
-
-    return 1;
+    return NIVEL_POR_ESTADO[String(pedido?.estado ?? '').trim().toUpperCase() as EstadoPedido] ?? 1;
   }
 
   /** Paso en el que está el pedido: 1 recibido, 2 en cocina, 3 listo o de camino, 4 entregado. */
@@ -236,9 +230,7 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
   }
 
   private filtrarPedidosVisibles(pedido: Pedido): boolean {
-    const estado = (pedido.estado || '').toString().toLowerCase().trim();
-
-    if (estado === 'servido' || estado === 'entregado' || estado === 'completado') {
+    if (this.getNivelEstado(pedido) === 4) {
       const ahora = Date.now();
       const fechaReferencia = (pedido as any).updatedAt 
         ? new Date((pedido as any).updatedAt).getTime() 

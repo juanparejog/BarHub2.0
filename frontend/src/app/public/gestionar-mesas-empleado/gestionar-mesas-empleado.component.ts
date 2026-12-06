@@ -1,11 +1,12 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { EMPTY, Subject } from 'rxjs';
+import { EMPTY, Subject, from } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { MesaService } from '../../admin/pages/mesas/services/mesa';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { AvisoService } from '../../shared/avisos/aviso.service';
 import { Mesa } from '../../admin/pages/mesas/interface/mesa';
 import { CodigoQrService } from '../../auth/dos-factores/codigo-qr.service';
+import { AuthService } from '../../auth/auth.service';
 
 @Component({
     selector: 'app-gestionar-mesas-empleado',
@@ -20,6 +21,11 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
   /** Imagen del QR de la mesa abierta (se dibuja en el navegador, sin servicios de fuera). */
   qrImagen = '';
   qrError = false;
+  /** Enlace que lleva el QR abierto (con el token de la mesa). */
+  urlQr = '';
+  /** El administrador puede pedir un QR nuevo; se confirma antes, porque el impreso deja de valer. */
+  confirmarRenovar = false;
+  renovando = false;
 
   estados = [
     { value: 'disponible', label: 'Disponible', icon: 'event_available', classBadge: 'badge-disponible' },
@@ -32,8 +38,13 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
     private readonly codigoQr: CodigoQrService,
     private readonly cdr: ChangeDetectorRef,
     private readonly tiempoReal: TiempoRealService,
-    private readonly avisos: AvisoService
+    private readonly avisos: AvisoService,
+    private readonly auth: AuthService
   ) {}
+
+  get esAdmin(): boolean {
+    return this.auth.hasRole(['ROLE_ADMIN']);
+  }
 
   private readonly destroy$ = new Subject<void>();
 
@@ -106,29 +117,67 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
     this.mesaSeleccionadaQr = mesa;
     this.qrImagen = '';
     this.qrError = false;
-    this.codigoQr.comoImagen(this.urlCarta(mesa), 320).then(imagen => {
-      if (this.mesaSeleccionadaQr === mesa) {
-        this.qrImagen = imagen;
+    this.urlQr = '';
+    this.confirmarRenovar = false;
+    // El token de la mesa solo lo da el servidor al personal; con el se dibuja el QR en el navegador
+    this.mesaService.qr(mesa.id ?? 0).pipe(
+      switchMap(qr => {
+        const url = this.urlCarta(mesa, qr.token);
+        return from(this.codigoQr.comoImagen(url, 320).then(imagen => ({ url, imagen })));
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: ({ url, imagen }) => {
+        if (this.mesaSeleccionadaQr === mesa) {
+          this.urlQr = url;
+          this.qrImagen = imagen;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {
+        if (this.mesaSeleccionadaQr === mesa) {
+          this.qrError = true;
+          this.cdr.markForCheck();
+        }
+      }
+    });
+  }
+
+  /** Pide un token nuevo para el QR abierto y lo vuelve a dibujar. */
+  renovarQr() {
+    const mesa = this.mesaSeleccionadaQr;
+    if (!mesa || this.renovando) {
+      return;
+    }
+    this.renovando = true;
+    this.mesaService.renovarQr(mesa.id ?? 0).subscribe({
+      next: () => {
+        this.renovando = false;
+        this.avisos.flotante(`QR nuevo para la mesa ${mesa.codigoqr || mesa.id}: imprime este, el anterior ya no vale`);
+        this.verQr(mesa);
+      },
+      error: () => {
+        this.renovando = false;
+        this.avisos.flotante('No se pudo renovar el QR. Inténtalo de nuevo.');
         this.cdr.markForCheck();
       }
-    }, () => {
-      this.qrError = true;
-      this.cdr.markForCheck();
     });
   }
 
   cerrarModalQr() {
     this.mesaSeleccionadaQr = null;
     this.qrImagen = '';
+    this.urlQr = '';
+    this.confirmarRenovar = false;
   }
 
   /**
-   * La carta de esta web con la mesa puesta. Va el id de la mesa, que es lo que lee la carta: el
-   * codigo impreso (QR001...) es solo una etiqueta. La direccion sale de donde se abre la web, asi
-   * que vale igual en local que en produccion.
+   * La carta de esta web con la mesa puesta y su token. Va el id de la mesa, que es lo que lee la
+   * carta (el codigo impreso, QR001..., es solo una etiqueta), y el token, que el servidor comprueba
+   * al pedir. La direccion sale de donde se abre la web, asi que vale igual en local que en produccion.
    */
-  urlCarta(mesa: Mesa): string {
-    return `${location.origin}/carta?mesa=${mesa.id}`;
+  urlCarta(mesa: Mesa, token: string): string {
+    return `${location.origin}/carta?mesa=${mesa.id}&t=${encodeURIComponent(token)}`;
   }
 
   nombreArchivoQr(mesa: Mesa): string {

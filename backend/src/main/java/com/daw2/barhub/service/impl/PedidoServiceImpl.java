@@ -1,5 +1,7 @@
 package com.daw2.barhub.service.impl;
 
+import org.springframework.security.core.GrantedAuthority;
+import com.daw2.barhub.mesas.TokenMesa;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -191,8 +193,20 @@ public class PedidoServiceImpl implements PedidoService {
         if (mesaId == null) {
             throw new IllegalArgumentException("Para pedidos en local es obligatorio seleccionar una mesa.");
         }
-        return mesaRepository.findById(mesaId)
+        Mesa mesa = mesaRepository.findById(mesaId)
                 .orElseThrow(() -> new IllegalArgumentException("La mesa especificada no existe"));
+        // El cliente pide en una mesa con el enlace de su QR; el personal puede elegir cualquiera
+        if (!esPersonal() && !TokenMesa.coincide(pedidoDto.getTokenMesa(), mesa.getTokenQr())) {
+            throw new IllegalArgumentException("El QR de la mesa no es válido: escanéalo otra vez para pedir en mesa.");
+        }
+        return mesa;
+    }
+
+    private static boolean esPersonal() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(rol -> rol.equals("ROLE_EMPLEADO") || rol.equals("ROLE_ADMIN"));
     }
 
     // Las lineas: el precio sale SIEMPRE de la base de datos
@@ -242,9 +256,7 @@ public class PedidoServiceImpl implements PedidoService {
             if (pedidoDto.getEstadoPago() != null) {
                 pedidoExistente.setEstadoPago(pedidoDto.getEstadoPago());
             }
-            if (pedidoDto.getPrecioTotal() != null) {
-                pedidoExistente.setPrecioTotal(pedidoDto.getPrecioTotal());
-            }
+            // El total no se edita: sale de los precios de la carta al crear el pedido
             if (pedidoDto.getDireccionEnvio() != null) {
                 pedidoExistente.setDireccionEnvio(pedidoDto.getDireccionEnvio());
             }

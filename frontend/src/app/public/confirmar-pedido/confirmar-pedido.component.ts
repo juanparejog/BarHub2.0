@@ -30,6 +30,8 @@ interface ProductoSeleccionado {
 interface PedidoTemporal {
   tipoPedido: TipoPedido;
   idMesa?: number | null;
+  /** Token del QR de la mesa (?t= del enlace): el servidor lo pide en los pedidos en mesa de los clientes. */
+  tokenMesa?: string | null;
   direccionEnvio?: string | null;
   ubicacionRecogida?: string | null;
   telefonoContacto?: string | null;
@@ -304,6 +306,7 @@ export class ConfirmarPedidoComponent implements OnInit {
       precio_total: Number(this.calcularTotal()),
       // El servidor comprueba este pago en Stripe antes de dar el pedido por pagado
       pago_id: pagoId,
+      token_mesa: tipo === 'MESA' ? (this.pedidoTemporal.tokenMesa ?? null) : null,
   
       detalles: this.pedidoTemporal.productos.map(item => ({
         idProducto: item.producto.id,

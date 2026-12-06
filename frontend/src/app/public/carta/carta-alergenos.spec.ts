@@ -19,7 +19,7 @@ describe('CartaComponent: alérgenos y mesa del QR', () => {
 
   function crear(parametros: Record<string, string> = {}) {
     const carta = new CartaComponent(
-      { isLoggedIn: () => false } as any,
+      { isLoggedIn: () => false, hasRole: () => false } as any,
       { get: () => of([]) } as any,
       { get: () => of([]) } as any,
       {} as any,
@@ -68,11 +68,18 @@ describe('CartaComponent: alérgenos y mesa del QR', () => {
     expect(crear().alergenosExcluidos.size).toBe(0);
   });
 
-  it('el QR de una mesa la deja elegida; uno que no es un número no', () => {
-    const conMesa = crear({ mesa: '3' });
+  it('el QR de una mesa con su token la deja elegida; sin token o con una mesa que no es un número, no', () => {
+    const conMesa = crear({ mesa: '3', t: 'token-de-la-mesa-3-abc' });
     conMesa.ngOnInit();
     expect(conMesa.idMesa).toBe(3);
+    expect(conMesa.tokenMesa).toBe('token-de-la-mesa-3-abc');
     expect(conMesa.mesaBloqueadaPorQr).toBe(true);
+
+    const sinToken = crear({ mesa: '3' });
+    sinToken.ngOnInit();
+    expect(sinToken.idMesa).toBeNull();
+    expect(sinToken.mesaBloqueadaPorQr).toBe(false);
+    expect(sinToken.showToastMessage).toHaveBeenCalledWith(expect.stringContaining('no es válido'), 'error');
 
     const raro = crear({ mesa: 'QR001' });
     raro.ngOnInit();

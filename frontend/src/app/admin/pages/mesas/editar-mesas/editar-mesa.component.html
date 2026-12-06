@@ -16,9 +16,9 @@
           <div class="col-md-12 mb-3">
             <label for="estado" class="form-label">Estado</label>
             <select id="estado" formControlName="estado" class="form-select form-control" required>
-              <option value="disponible">Disponible</option>
-              <option value="ocupada">Ocupada</option>
-              <option value="reservada">Reservada</option>
+              @for (estado of estados; track estado) {
+                <option [value]="estado">{{ nombreEstado(estado) }}</option>
+              }
             </select>
           </div>
         </div>

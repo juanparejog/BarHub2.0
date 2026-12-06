@@ -29,13 +29,8 @@
                 {{ mesa.codigoqr }}
               </td>
               <td>
-                <span class="badge text-capitalize px-3 py-1"
-                      [ngClass]="{
-                        'bg-success-subtle text-success': mesa.estado === 'disponible',
-                        'bg-danger-subtle text-danger': mesa.estado === 'ocupada',
-                        'bg-warning-subtle text-warning': mesa.estado === 'reservada'
-                      }">
-                  {{ mesa.estado }}
+                <span class="badge px-3 py-1" [ngClass]="claseEstado(mesa.estado)">
+                    {{ nombreEstado(mesa.estado) }}
                 </span>
               </td>
             </tr>

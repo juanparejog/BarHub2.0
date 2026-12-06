@@ -57,7 +57,7 @@
             <label for="idMesaSelect" class="form-label">{{ 'carta.mesa' | t }} <span class="required-asterisk">*</span>:</label>
             <div class="input-select-wrapper">
               <span class="input-icon"><i class="bi bi-qr-code-scan"></i></span>
-              <select id="idMesaSelect" class="form-select-custom" [(ngModel)]="idMesa" [disabled]="mesaBloqueadaPorQr">
+              <select id="idMesaSelect" class="form-select-custom" [(ngModel)]="idMesa" [disabled]="mesaBloqueadaPorQr || !esPersonal">
                 <option [ngValue]="null" disabled>{{ 'carta.mesa.elegir' | t }}</option>
                 @for (mesa of mesas; track mesa) {
                   <option [value]="mesa.id">{{ 'carta.mesa.opcion' | t: { id: mesa.id ?? '', estado: estadoMesa(mesa.estado) } }}</option>
@@ -67,6 +67,10 @@
             @if (mesaBloqueadaPorQr) {
               <small class="qr-detected-notice">
                 <i class="bi bi-check-circle-fill"></i> {{ 'carta.mesa.qr' | t }}
+              </small>
+            } @else if (!esPersonal) {
+              <small class="d-block mt-2 text-body-secondary">
+                <i class="bi bi-qr-code-scan" aria-hidden="true"></i> {{ 'carta.mesa.escanea' | t }}
               </small>
             }
           </div>

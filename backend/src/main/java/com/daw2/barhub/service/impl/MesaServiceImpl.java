@@ -1,5 +1,6 @@
 package com.daw2.barhub.service.impl;
 
+import com.daw2.barhub.mesas.TokenMesa;
 import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.repository.MesaRepository;
 import com.daw2.barhub.service.MesaService;
@@ -15,6 +16,10 @@ public class MesaServiceImpl implements MesaService {
 
     @Override
     public Mesa save(Mesa entity) {
+        // Toda mesa nueva sale con su token de QR
+        if (entity.getTokenQr() == null) {
+            entity.setTokenQr(TokenMesa.nuevo());
+        }
         return mesaRepository.save(entity);
     }
 

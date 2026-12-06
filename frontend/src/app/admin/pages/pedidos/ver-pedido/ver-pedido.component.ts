@@ -5,6 +5,9 @@ import { UsuarioService } from "../../usuarios/services/usuario";
 import { MesaService } from "../../mesas/services/mesa";
 import { Pedido } from '../interface/pedido';
 import { PedidoService } from '../services/pedido';
+import {
+  TipoPedido, claseEstado, claseEstadoPago, nombreEstado, nombreEstadoPago, tipoDePedido
+} from 'src/app/shared/estados';
 
 @Component({
     selector: 'app-ver-pedido',
@@ -16,6 +19,17 @@ export class VerPedidoComponent implements OnInit {
   users: any[] = [];
   mesas: any[] = [];
   pedido!: Pedido;
+
+  readonly nombreEstado = nombreEstado;
+  readonly nombreEstadoPago = nombreEstadoPago;
+  readonly claseEstado = claseEstado;
+  readonly claseEstadoPago = claseEstadoPago;
+  readonly tipoDePedido = tipoDePedido;
+  readonly ICONO_TIPO: Record<TipoPedido, string> = {
+    MESA: 'bi-card-list',
+    RECOGER: 'bi-bag-fill',
+    DOMICILIO: 'bi-scooter'
+  };
 
   constructor(
     private readonly pedidoService: PedidoService,
@@ -39,10 +53,7 @@ export class VerPedidoComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: pedido => {
-          this.pedido = pedido;
-          console.log('Pedido cargado:', this.pedido);
-        },
+        next: pedido => this.pedido = pedido,
         error: error => {
           console.error('Error al cargar el pedido:', error);
         }

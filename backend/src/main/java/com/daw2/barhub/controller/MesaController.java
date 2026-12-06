@@ -1,5 +1,9 @@
 package com.daw2.barhub.controller;
 
+import com.daw2.barhub.auditoria.AccionAuditoria;
+import com.daw2.barhub.auditoria.Auditar;
+import com.daw2.barhub.auditoria.Auditoria;
+import com.daw2.barhub.mesas.TokenMesa;
 import com.daw2.barhub.model.dto.ErrorDto;
 import com.daw2.barhub.model.dto.MesaDto;
 import com.daw2.barhub.model.entity.Mesa;
@@ -51,7 +55,41 @@ public class MesaController {
         if (mesa == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(MESA_NO_ENCONTRADA));
         }
-        return ResponseEntity.ok(mesa);
+        // El DTO: la entidad llevaria el token del QR a cualquiera (esta ruta es publica)
+        return ResponseEntity.ok(MesaDto.from(mesa));
+    }
+
+    /** Enlace del QR de la mesa: su id y su token. Solo el personal, que es quien lo imprime (ver SecurityConfig). */
+    public record QrMesa(Long mesa, String token) {
+    }
+
+    @GetMapping("{id}/qr")
+    public ResponseEntity<?> qr(@PathVariable Long id) {
+        Mesa mesa = mesaService.findById(id);
+        if (mesa == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(MESA_NO_ENCONTRADA));
+        }
+        if (mesa.getTokenQr() == null) {
+            mesa = mesaService.save(mesa);
+        }
+        return ResponseEntity.ok(new QrMesa(mesa.getId(), mesa.getTokenQr()));
+    }
+
+    /**
+     * Token nuevo para el QR de la mesa: el QR impreso deja de valer y hay que imprimir el nuevo. Por
+     * si se ha copiado o fotografiado el enlace. Solo el administrador.
+     */
+    @PostMapping("{id}/qr")
+    @Auditar(AccionAuditoria.QR_MESA_RENOVADO)
+    public ResponseEntity<?> renovarQr(@PathVariable Long id) {
+        Mesa mesa = mesaService.findById(id);
+        if (mesa == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(MESA_NO_ENCONTRADA));
+        }
+        mesa.setTokenQr(TokenMesa.nuevo());
+        mesa = mesaService.save(mesa);
+        Auditoria.detalle("Mesa " + mesa.getId() + " (" + mesa.getCodigoqr() + ")");
+        return ResponseEntity.ok(new QrMesa(mesa.getId(), mesa.getTokenQr()));
     }
 
     @PutMapping("{id}")

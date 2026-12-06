@@ -37,7 +37,7 @@ export class BienvenidaComponent implements OnInit {
       next: (mesas) => {
         if (mesas) {
           this.totalMesasCount = mesas.length;
-          this.mesasLibresCount = mesas.filter((m: any) => String(m.estado).toLowerCase() === 'disponible' || m.disponible === true).length;
+          this.mesasLibresCount = mesas.filter(m => String(m.estado).toUpperCase() === 'DISPONIBLE').length;
         }
       },
       error: (err) => console.error('Error al obtener mesas:', err)
@@ -48,9 +48,7 @@ export class BienvenidaComponent implements OnInit {
         if (pedidos) {
           this.totalPedidosHoy = pedidos.length;
 
-          const pedidosCobrados = pedidos.filter((p: any) => 
-            p.estado === 'pagado' || p.estado === 'completado' || p.estado_pago === 'COMPLETADO'
-          );
+          const pedidosCobrados = pedidos.filter(p => p.estado_pago === 'COMPLETADO');
 
           this.cajaDiariaTotal = pedidosCobrados.reduce((sum: number, p: Pedido) => {
             if (p.total !== undefined && p.total !== null) {

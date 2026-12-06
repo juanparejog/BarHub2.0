@@ -142,7 +142,22 @@
           <p class="qr-instructions">
             Escanea este código desde el teléfono para acceder directamente a la Carta Digital asignada a esta mesa.
           </p>
-          <p class="small text-muted text-break mb-0" data-testid="url-qr">{{ urlCarta(mesaSeleccionadaQr) }}</p>
+          <p class="small text-muted text-break mb-0" data-testid="url-qr">{{ urlQr }}</p>
+          @if (esAdmin && qrImagen) {
+            @if (confirmarRenovar) {
+              <div class="alert alert-warning small mt-3 mb-0" role="alert">
+                <p class="mb-2">El QR que tengas impreso en esta mesa dejará de valer. ¿Generar uno nuevo?</p>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-sm btn-warning" [disabled]="renovando" (click)="renovarQr()">Sí, generar QR nuevo</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirmarRenovar = false">Cancelar</button>
+                </div>
+              </div>
+            } @else {
+              <button type="button" class="btn btn-link btn-sm px-0 mt-2" (click)="confirmarRenovar = true">
+                <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Generar un QR nuevo (si se ha copiado o fotografiado)
+              </button>
+            }
+          }
         </div>
         <div class="qr-modal-footer d-flex gap-2 justify-content-end">
           @if (qrImagen) {

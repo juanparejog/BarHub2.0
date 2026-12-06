@@ -3,7 +3,8 @@ import { Observable } from "rxjs";
 import { map } from 'rxjs/operators';
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { environment } from "src/environments/environment";
-import { Pedido, EstadoPago } from "../interface/pedido";
+import { Pedido } from "../interface/pedido";
+import { EstadoPago } from "../../shared/estados";
 import { DetallesPedido } from '../../admin/pages/detalles_pedidos/interface/detalle';
 
 interface PedidoDto {

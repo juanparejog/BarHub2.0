@@ -24,9 +24,9 @@ describe('CartaComponent: ajustes del local', () => {
     };
   }
 
-  function crear(valor: AjustesLocal | null, parametros: Record<string, string> = {}): CartaComponent {
+  function crear(valor: AjustesLocal | null, parametros: Record<string, string> = {}, personal = false): CartaComponent {
     const carta = new CartaComponent(
-      { isLoggedIn: () => false } as any,
+      { isLoggedIn: () => false, hasRole: () => personal } as any,
       { get: () => of([]) } as any,
       { get: () => of([]) } as any,
       {} as any,
@@ -68,5 +68,37 @@ describe('CartaComponent: ajustes del local', () => {
     expect(carta.direccionRecogida).toBe('Calle Mayor 1, 06001 Badajoz');
     expect(carta.direccionCompleta).toBe('Calle Mayor 1, 06001 Badajoz');
     expect(carta.googleMapsUrl).toContain(encodeURIComponent('Calle Mayor 1, 06001 Badajoz'));
+  });
+
+  it('con el QR de la mesa (id y token) el cliente pide en esa mesa', () => {
+    const carta = crear(ajustes(), { mesa: '4', t: 'token-de-la-mesa-4ab' });
+    expect(carta.tipoPedido).toBe('MESA');
+    expect(carta.idMesa).toBe(4);
+    expect(carta.tokenMesa).toBe('token-de-la-mesa-4ab');
+    expect(carta.mesaBloqueadaPorQr).toBe(true);
+    expect(carta.datosServicioCompletos).toBe(true);
+  });
+
+  it('un cliente sin el token del QR no puede pedir en mesa, aunque elija una', () => {
+    const carta = crear(ajustes(), { mesa: '4' });
+    expect(carta.mesaBloqueadaPorQr).toBe(false);
+    expect(carta.showToastMessage).toHaveBeenCalled();
+
+    carta.seleccionarTipoPedido('MESA');
+    carta.idMesa = 4;
+    expect(carta.datosServicioCompletos).toBe(false);
+    expect(carta.getMensajeAdvertencia()).toBe(traducir('es', 'carta.falta.qr'));
+
+    const conTokenRaro = crear(ajustes(), { mesa: '4', t: '<script>' });
+    expect(conTokenRaro.tokenMesa).toBeNull();
+    expect(conTokenRaro.mesaBloqueadaPorQr).toBe(false);
+  });
+
+  it('el personal elige cualquier mesa sin QR', () => {
+    const carta = crear(ajustes(), {}, true);
+    carta.seleccionarTipoPedido('MESA');
+    carta.idMesa = 2;
+    expect(carta.datosServicioCompletos).toBe(true);
+    expect(carta.tokenMesa).toBeNull();
   });
 });

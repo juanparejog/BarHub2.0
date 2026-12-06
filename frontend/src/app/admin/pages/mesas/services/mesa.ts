@@ -2,7 +2,7 @@ import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { HttpClient } from "@angular/common/http";
 import { environment } from "src/environments/environment";
-import { Mesa } from "../interface/mesa";
+import { Mesa, QrMesa } from "../interface/mesa";
 
 @Injectable({
   providedIn: 'root'
@@ -64,6 +64,19 @@ export class MesaService {
    */
   cambiarEstado(id: number, estado: string): Observable<Mesa> {
     return this.httpClient.patch<Mesa>(`${this.URL_MESAS}${id}/estado`, { estado: estado.toUpperCase() });
+  }
+
+  /**
+   * Enlace del QR de una mesa: su token, que va en la URL de la carta (?mesa=ID&t=TOKEN). Solo el
+   * personal lo puede pedir.
+   */
+  qr(id: number): Observable<QrMesa> {
+    return this.httpClient.get<QrMesa>(`${this.URL_MESAS}${id}/qr`);
+  }
+
+  /** Token nuevo para el QR de una mesa: el impreso deja de valer. Solo el administrador. */
+  renovarQr(id: number): Observable<QrMesa> {
+    return this.httpClient.post<QrMesa>(`${this.URL_MESAS}${id}/qr`, {});
   }
 
   /**

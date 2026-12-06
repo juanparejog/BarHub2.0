@@ -18,7 +18,7 @@ describe('CartaComponent: búsqueda y páginas', () => {
 
   function crear(): CartaComponent {
     return new CartaComponent(
-      { isLoggedIn: () => false } as any,
+      { isLoggedIn: () => false, hasRole: () => false } as any,
       { get: () => of([]) } as any,
       { get: () => of([]) } as any,
       {} as any,

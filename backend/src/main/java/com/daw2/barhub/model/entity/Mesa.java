@@ -1,5 +1,7 @@
 package com.daw2.barhub.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import lombok.ToString;
 import com.daw2.barhub.model.enums.EstadoMesa;
 import com.daw2.barhub.tiemporeal.AvisoDeCambios;
 import jakarta.persistence.*;
@@ -25,7 +27,10 @@ public class Mesa {
     @Column(unique=true, nullable=false)
     private String codigoqr;
 
-    @Column(name = "token_qr", unique = true)
+    /** Token del enlace del QR (ver TokenMesa). Nunca sale en el JSON de la mesa ni en el de sus pedidos. */
+    @JsonIgnore
+    @ToString.Exclude
+    @Column(name = "token_qr", unique = true, length = 32)
     private String tokenQr;
 
     @Enumerated(EnumType.STRING)

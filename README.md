@@ -55,7 +55,7 @@ Es la segunda versión de mi TFC. Esta vez me he centrado en tres cosas: redise�
 
 #### Cliente
 
-- Carta digital por QR: el QR de la mesa abre la carta con la mesa ya elegida
+- Carta digital por QR: el QR de la mesa abre la carta con la mesa ya elegida, y lleva un token que el servidor comprueba al pedir
 - Buscador, categorías y los 14 alérgenos del reglamento europeo, con filtro para ocultar lo que lleve cada uno
 - Pedido en mesa, a recoger o a domicilio
 - Seguimiento del pedido en tiempo real
@@ -163,7 +163,7 @@ He intentado tratar la seguridad como parte del desarrollo y no como algo que se
 
 ### Pruebas de seguridad dinámicas
 
-Además de las auditorías estáticas, he probado el backend en ejecución (instancia local con Docker Compose, a través de Caddy) con un script propio: en la última ejecución, ya con los ajustes y las imágenes del local de la 2.2, **149 comprobaciones y 0 fallos** ([informe](docs/evidencias/seguridad-2026-12-02.md)); en el cierre de la 2.1 fueron 138 ([informe](docs/evidencias/seguridad-2026-11-28.md)). La pasada final de todas las pruebas automáticas está en [`docs/evidencias/cierre-2.1-2026-11-28.md`](docs/evidencias/cierre-2.1-2026-11-28.md).
+Además de las auditorías estáticas, he probado el backend en ejecución (instancia local con Docker Compose, a través de Caddy) con un script propio: en la última ejecución, ya con los ajustes del local y el token del QR de las mesas de la 2.2, **154 comprobaciones y 0 fallos** ([informe](docs/evidencias/seguridad-2026-12-06.md)); en el cierre de la 2.1 fueron 138 ([informe](docs/evidencias/seguridad-2026-11-28.md)). La pasada final de todas las pruebas automáticas está en [`docs/evidencias/cierre-2.1-2026-11-28.md`](docs/evidencias/cierre-2.1-2026-11-28.md).
 
 | Área | Qué se comprueba | Resultado |
 | :--- | :--- | :---: |
@@ -298,13 +298,17 @@ Versión publicada: **2.1.0** (29 de noviembre de 2026). Las tareas están orden
 
 ### Hoja de ruta
 
-**v2.2: sin servidor**
+**v2.2: sin servidor** (detalle en el [CHANGELOG](CHANGELOG.md), en «Sin publicar»)
 
-| Prioridad | Tarea | Objetivo |
+| Prioridad | Tarea | Estado |
 | :-: | :--- | :--- |
-| 16 | Revisión de los `!important` que quedan en el CSS | Estilos más fáciles de mantener, sobre el tema de Bootstrap |
-| 17 | Facturación conforme a VeriFactu | Cumplir la normativa de facturación |
-| 18 | QR de mesa con un token que se compruebe al crear el pedido | Que no se pueda pedir a nombre de otra mesa cambiando el número de la URL |
+| 16 | Ajustes del local: datos, textos en tres idiomas, redes, funciones, colores, logo y fotos de cada bar, desde el panel y sin tocar código | Hecho |
+| 17 | Modo complemento del TPV (sin caja ni ticket de venta) y reglas del local comprobadas en el servidor | Hecho |
+| 18 | QR de mesa con un token que se comprueba al crear el pedido, para que no se pueda pedir a nombre de otra mesa | Hecho |
+| — | Estados de pedidos y mesas iguales en la web y en el servidor, y edición de pedidos del panel corregida | Hecho |
+| — | Comanda con un diseño parecido al ticket de cada bar | Pendiente |
+| — | Revisión de los `!important` y de los colores con transparencia que quedan en el CSS | Pendiente |
+| — | Facturación conforme a VeriFactu | Antes de vender la caja y los tickets |
 
 **Cuando haya servidor**
 

@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { switchMap } from "rxjs";
 import { MesaService } from "../services/mesa";
 import { Mesa } from "../interface/mesa";
+import { ESTADOS_MESA, nombreEstado } from 'src/app/shared/estados';
 
 @Component({
     selector: 'app-editar-mesa',
@@ -13,10 +14,13 @@ import { Mesa } from "../interface/mesa";
 })
 export class EditarMesaComponent implements OnInit {
 
+  readonly estados = ESTADOS_MESA;
+  readonly nombreEstado = nombreEstado;
+
   formulario: FormGroup = this.fb.group({
     id: [-1],
     codigoqr: [],
-    estado: []
+    estado: ['DISPONIBLE']
   });
   editar: boolean = false;
 
@@ -58,8 +62,6 @@ export class EditarMesaComponent implements OnInit {
   }
 
   crearMesa() {
-    console.log("Datos enviados:", this.formulario.getRawValue());
-    console.log("Datos enviados:", this.formulario.value);
   
     const nuevaMesa: Mesa = {
       codigoqr: this.formulario.value.codigoqr,
@@ -67,8 +69,7 @@ export class EditarMesaComponent implements OnInit {
     };
 
     this.mesaService.post(nuevaMesa).subscribe({
-      next: response => {
-        console.log('Mesa creada:', response);
+      next: () => {
         void this.router.navigate(['/admin/gestionar-mesas']);
       },
       error: error => {
@@ -79,11 +80,9 @@ export class EditarMesaComponent implements OnInit {
 
   editarMesa() {
     const datosMesa = this.formulario.getRawValue();
-    console.log('Datos enviados al servicio:', datosMesa);
   
     this.mesaService.put(datosMesa).subscribe({
-      next: (response) => {
-        console.log('Respuesta del servidor:', response);
+      next: () => {
         void this.router.navigate(['/admin/gestionar-mesas']);
       },
       error: (err) => {

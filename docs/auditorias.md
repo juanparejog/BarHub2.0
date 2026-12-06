@@ -13,7 +13,7 @@ Estado al cerrar la versión 2.1 (28 de noviembre de 2026):
 | **SonarQube** (análisis local de la 2.0) | Calidad, fiabilidad y mantenibilidad | Backend y frontend: PASSED |
 | **SonarCloud** (en el CI) | Calidad y seguridad de todo el repositorio | Quality Gate superado. Código nuevo: 0 incidencias abiertas (131 al empezar la revisión), fiabilidad, seguridad y mantenibilidad A, cobertura 81,6 %, duplicación 0 % |
 | **Trivy** | Dependencias del repositorio y configuración de los Dockerfile | 0 vulnerabilidades altas o críticas; 0 errores de configuración |
-| **Pruebas dinámicas** | Control de acceso, IDOR, precios, tokens, fuerza bruta, CSP, correo, dos pasos, perfil, tiempo real, pagos y ajustes del local | 149 OK, 0 fallos |
+| **Pruebas dinámicas** | Control de acceso, IDOR, precios, tokens, fuerza bruta, CSP, correo, dos pasos, perfil, tiempo real, pagos, ajustes del local y QR de las mesas | 154 OK, 0 fallos |
 | **Pasada final** | Todas las pruebas automáticas | Backend 373, Vitest 208, E2E 53 y SOC 29, sin fallos ([evidencia](evidencias/cierre-2.1-2026-11-28.md)) |
 
 ## Índice
@@ -376,8 +376,10 @@ Además de las herramientas estáticas, se probó la API en ejecución con un sc
 | Privacidad | Descarga de datos sin secretos y eliminación de la cuenta (el token y la contraseña dejan de valer) |
 | Tiempo real | Canales cerrados sin sesión, el del personal cerrado a clientes y cada cliente solo con sus pedidos |
 | Pago con tarjeta | Pedidos con tarjeta sin un pago real cobrado en Stripe rechazados, y precio recalculado en el servidor |
+| Ajustes del local | Lectura pública solo con los datos públicos, cambios e imágenes cerrados a clientes y reglas del local aplicadas en el servidor |
+| QR de las mesas | El token no sale en el JSON público, el enlace del QR solo para el personal y pedidos en mesa sin token válido rechazados |
 
-Resultado de la última ejecución (2 de diciembre de 2026, con los ajustes y las imágenes del local): **149 OK, 0 fallos**, en 14 secciones; en el cierre de la 2.1, 138 OK en 13. Informes: [seguridad-2026-12-02](evidencias/seguridad-2026-12-02.md), [seguridad-2026-11-28](evidencias/seguridad-2026-11-28.md), [seguridad-2026-11-22](evidencias/seguridad-2026-11-22.md), [seguridad-2026-11-15](evidencias/seguridad-2026-11-15.md), [seguridad-2026-11-14](evidencias/seguridad-2026-11-14.md) y [subidas-y-errores](evidencias/subidas-y-errores.md).
+Resultado de la última ejecución (6 de diciembre de 2026, con el token del QR de las mesas): **154 OK, 0 fallos**, en 15 secciones; en el cierre de la 2.1, 138 OK en 13. Informes: [seguridad-2026-12-06](evidencias/seguridad-2026-12-06.md), [seguridad-2026-12-02](evidencias/seguridad-2026-12-02.md), [seguridad-2026-11-28](evidencias/seguridad-2026-11-28.md), [seguridad-2026-11-22](evidencias/seguridad-2026-11-22.md), [seguridad-2026-11-15](evidencias/seguridad-2026-11-15.md), [seguridad-2026-11-14](evidencias/seguridad-2026-11-14.md) y [subidas-y-errores](evidencias/subidas-y-errores.md).
 
 La pasada final del cierre de la 2.1, con todas las pruebas automáticas (backend, Vitest, build, E2E, script y SOC), está en [cierre-2.1-2026-11-28](evidencias/cierre-2.1-2026-11-28.md).
 
