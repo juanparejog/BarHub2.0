@@ -128,7 +128,11 @@ export class CartaComponent implements OnInit {
     if (!a) {
       return true;
     }
-    return tipo === 'MESA' ? a.pedidoEnMesa : tipo === 'RECOGER' ? a.pedidoRecoger : a.pedidoDomicilio;
+    switch (tipo) {
+      case 'MESA': return a.pedidoEnMesa;
+      case 'RECOGER': return a.pedidoRecoger;
+      default: return a.pedidoDomicilio;
+    }
   }
 
   /** La direccion del local, donde se recogen los pedidos. */

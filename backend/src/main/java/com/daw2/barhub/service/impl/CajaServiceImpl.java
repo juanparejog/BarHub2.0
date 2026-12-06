@@ -24,6 +24,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class CajaServiceImpl implements CajaService {
 
+    /** Las horas de la caja son las del local. */
+    private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
+
     private final CajaRepository cajaRepository;
     private final UserRepository usuarioRepository;
     private final PedidoRepository pedidoRepository;
@@ -40,7 +43,7 @@ public class CajaServiceImpl implements CajaService {
      * cerrarla, asi que mientras esta abierta se calculan en cada consulta (sin guardarlas).
      */
     private CajaDto conVentasHastaAhora(Caja caja) {
-        LocalDateTime ahora = LocalDateTime.now(ZoneId.of("Europe/Madrid"));
+        LocalDateTime ahora = LocalDateTime.now(MADRID);
         BigDecimal efectivo = cero(pedidoRepository.sumVentasEfectivoEntreFechas(caja.getFechaApertura(), ahora));
         BigDecimal tarjeta = cero(pedidoRepository.sumVentasTarjetaEntreFechas(caja.getFechaApertura(), ahora));
         CajaDto dto = mapToDTO(caja);
@@ -65,7 +68,7 @@ public class CajaServiceImpl implements CajaService {
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
 
         Caja caja = Caja.builder()
-                .fechaApertura(LocalDateTime.now(ZoneId.of("Europe/Madrid")))
+                .fechaApertura(LocalDateTime.now(MADRID))
                 .montoInicial(dto.getMontoInicial())
                 .ventasEfectivo(BigDecimal.ZERO)
                 .ventasTarjeta(BigDecimal.ZERO)
@@ -87,7 +90,7 @@ public class CajaServiceImpl implements CajaService {
         User usuario = usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
 
-        LocalDateTime ahora = LocalDateTime.now(ZoneId.of("Europe/Madrid"));
+        LocalDateTime ahora = LocalDateTime.now(MADRID);
 
         // 1. Calcular total acumulado de ventas desde fechaApertura hasta ahora
         BigDecimal ventasEfectivo = pedidoRepository.sumVentasEfectivoEntreFechas(caja.getFechaApertura(), ahora);

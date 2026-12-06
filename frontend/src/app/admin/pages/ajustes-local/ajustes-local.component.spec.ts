@@ -85,7 +85,7 @@ describe('AjustesLocalComponent', () => {
 
     expect(guardar).not.toHaveBeenCalled();
     expect(componente.sinFormaDePedir).toBe(true);
-    expect(componente.errores.length).toBe(1);
+    expect(componente.errores).toHaveLength(1);
   });
 
   it('enseña los motivos que da el servidor', () => {
@@ -117,7 +117,7 @@ describe('AjustesLocalComponent', () => {
     expect(componente.avisosColor).toEqual([]);
 
     componente.formulario.patchValue({ colorPrincipal: '#ffe066', colorAcento: '#ffd700' });
-    expect(componente.avisosColor.length).toBe(2);
+    expect(componente.avisosColor).toHaveLength(2);
     expect(componente.avisosColor[0]).toContain('4,5:1');
 
     componente.formulario.patchValue({ colorPrincipal: 'rojo', colorAcento: '' });

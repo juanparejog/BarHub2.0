@@ -18,7 +18,7 @@ public class AjustesLocalService {
     /** Los guardados o, si el administrador aun no ha guardado ninguno, los del bar de demostracion. */
     @Transactional(readOnly = true)
     public AjustesLocalDto obtener() {
-        return AjustesLocalDto.from(repository.findById(AjustesLocal.ID).orElseGet(AjustesLocal::porDefecto));
+        return AjustesLocalDto.from(repository.findById(AjustesLocal.FILA_UNICA).orElseGet(AjustesLocal::porDefecto));
     }
 
     /**
@@ -33,7 +33,7 @@ public class AjustesLocalService {
         if (!errores.isEmpty()) {
             throw new AjustesNoValidosException(errores);
         }
-        AjustesLocal ajustes = repository.findById(AjustesLocal.ID).orElseGet(AjustesLocal::porDefecto);
+        AjustesLocal ajustes = repository.findById(AjustesLocal.FILA_UNICA).orElseGet(AjustesLocal::porDefecto);
         AjustesLocalDto actuales = AjustesLocalDto.from(ajustes);
         limpios = limpios.conImagenesDe(actuales);
         List<String> cambiados = AjustesLocalDto.cambios(actuales, limpios);
@@ -48,7 +48,7 @@ public class AjustesLocalService {
      */
     @Transactional
     public String cambiarImagen(HuecoImagen hueco, String nombre) {
-        AjustesLocal ajustes = repository.findById(AjustesLocal.ID).orElseGet(AjustesLocal::porDefecto);
+        AjustesLocal ajustes = repository.findById(AjustesLocal.FILA_UNICA).orElseGet(AjustesLocal::porDefecto);
         String anterior = hueco.leer(ajustes);
         hueco.poner(ajustes, nombre);
         repository.save(ajustes);

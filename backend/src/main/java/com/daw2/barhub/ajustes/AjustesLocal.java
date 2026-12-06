@@ -24,10 +24,10 @@ import java.time.Instant;
 public class AjustesLocal {
 
     /** Siempre la misma fila. */
-    public static final long ID = 1L;
+    public static final long FILA_UNICA = 1L;
 
     @Id
-    private Long id = ID;
+    private Long id = FILA_UNICA;
 
     @Column(nullable = false, length = AjustesLocalDto.MAX_NOMBRE)
     private String nombre;

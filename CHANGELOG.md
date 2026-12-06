@@ -18,6 +18,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - El servidor respeta los ajustes del local, no solo la web: rechaza los pedidos de una forma de pedir que el local no acepta y en efectivo si solo acepta tarjeta (`400`), y el registro de clientes si no usa cuentas de cliente (`403`).
 
 ### Cambiado
+- Incidencias de SonarCloud del código nuevo de la 2.2 resueltas (29, una de fiabilidad): la expresión que limpia los nombres de las imágenes agrupa sus alternativas, la del correo de los ajustes no puede tardar de más con textos largos (y ya no acepta dominios con puntos seguidos o sin punto), las casillas de los ajustes se leen sin desempaquetar un `Boolean` que podría ser nulo, la validación de los ajustes se reparte en métodos más cortos, los interruptores de los ajustes son casillas nativas, los avisos de contraste van en `<output>` y los filtros de pedidos tienen su etiqueta.
 - La comanda impresa sigue el formato del ticket del cliente: lleva el nombre del local (en lugar de «BarHub»), el mismo número que el ticket (`BH-000123`), la dirección y el teléfono del cliente en los pedidos a domicilio y para recoger, y al final si está cobrado y cómo o el total a cobrar. Las tarjetas de la pantalla de comandas dicen «Cobrado» o «Sin cobrar», para no entregar un pedido sin cobrarlo.
 - `GET /mesas/{id}` devuelve la mesa sin campos internos (antes devolvía la entidad entera).
 - En la carta, un cliente solo pide en mesa entrando por el QR de su mesa; el personal puede elegirla de la lista.

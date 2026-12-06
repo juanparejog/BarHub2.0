@@ -11,8 +11,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Ajustes del local tal como los ve y los envia el frontend. Todo es publico (sale en la web del
- * bar), asi que el mismo objeto sirve para leerlos y para guardarlos. Al guardar se envian todos.
+ * Ajustes del local tal como los ve y los envia el frontend. Son datos publicos (salen en la web del
+ * bar), asi que el mismo objeto sirve para leerlos y para guardarlos. Al guardar se envian completos.
  */
 public record AjustesLocalDto(
         String nombre,
@@ -57,10 +57,11 @@ public record AjustesLocalDto(
     static final int MAX_TITULAR = 120;
     static final int MAX_IMAGEN = 120;
 
-    private static final Pattern TELEFONO = Pattern.compile("^\\+?[0-9 ]{9,19}$");
-    private static final Pattern CORREO = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
-    private static final Pattern COLOR = Pattern.compile("^#[0-9a-f]{6}$");
-    private static final Pattern NIF = Pattern.compile("^[A-Z0-9]{9}$");
+    private static final Pattern PATRON_TELEFONO = Pattern.compile("^\\+?[0-9 ]{9,19}$");
+    // Cuantificadores posesivos: sin vuelta atras, el tiempo no crece de mas con textos largos
+    private static final Pattern PATRON_CORREO = Pattern.compile("^[^@\\s]++@[^@\\s.]++(?:\\.[^@\\s.]++)++$");
+    private static final Pattern PATRON_COLOR = Pattern.compile("^#[0-9a-f]{6}$");
+    private static final Pattern PATRON_NIF = Pattern.compile("^[A-Z0-9]{9}$");
 
     private static final Set<String> HOSTS_MAPS = Set.of(
             "maps.app.goo.gl", "goo.gl", "maps.google.com", "maps.google.es",
@@ -104,7 +105,7 @@ public record AjustesLocalDto(
                 logo, fotoCarrusel1, fotoCarrusel2, fotoCarrusel3, fotoInterior);
     }
 
-    /** Lo que no se puede guardar, en frases para el administrador. Vacia si todo es valido. Sobre el normalizado. */
+    /** Lo que no se puede guardar, en frases para el administrador. Vacia si se puede guardar. Sobre el normalizado. */
     public List<String> errores() {
         List<String> errores = new ArrayList<>();
         obligatorio(errores, nombre, "El nombre del local", MAX_NOMBRE);
@@ -118,10 +119,10 @@ public record AjustesLocalDto(
         if (opcional(errores, enlaceMaps, "El enlace de Google Maps", MAX_ENLACE) && !esDeMaps(enlaceMaps)) {
             errores.add("El enlace de Google Maps tiene que ser un enlace https de Google Maps.");
         }
-        if (telefono != null && !TELEFONO.matcher(telefono).matches()) {
+        if (telefono != null && !PATRON_TELEFONO.matcher(telefono).matches()) {
             errores.add("El teléfono solo puede tener números, espacios y un + delante (de 9 a 15 cifras).");
         }
-        if (opcional(errores, correo, "El correo", MAX_CORREO) && !CORREO.matcher(correo).matches()) {
+        if (opcional(errores, correo, "El correo", MAX_CORREO) && !PATRON_CORREO.matcher(correo).matches()) {
             errores.add("El correo no es válido.");
         }
         red(errores, instagram, "Instagram", "instagram.com");
@@ -129,38 +130,47 @@ public record AjustesLocalDto(
         red(errores, tiktok, "TikTok", "tiktok.com");
         red(errores, x, "X", "x.com", "twitter.com");
 
+        casillas(errores);
+        colores(errores);
+        opcional(errores, titular, "El titular", MAX_TITULAR);
+        if (nif != null && !PATRON_NIF.matcher(nif).matches()) {
+            errores.add("El NIF o CIF tiene que tener 9 letras o números.");
+        }
+        return errores;
+    }
+
+    /** Las casillas de funciones tienen que venir todas y con al menos una forma de pedir. */
+    private void casillas(List<String> errores) {
         List<String> faltan = new ArrayList<>();
-        Map<String, Boolean> casillas = new LinkedHashMap<>();
-        casillas.put("carrusel", carrusel);
-        casillas.put("pedido en mesa", pedidoEnMesa);
-        casillas.put("pedido para recoger", pedidoRecoger);
-        casillas.put("pedido a domicilio", pedidoDomicilio);
-        casillas.put("pago en efectivo", pagoEfectivo);
-        casillas.put("caja", cajaActiva);
-        casillas.put("pantalla de cocina", pantallaCocina);
-        casillas.put("cuentas de cliente", cuentasCliente);
-        casillas.forEach((nombreCasilla, valor) -> {
+        Map<String, Boolean> valores = new LinkedHashMap<>();
+        valores.put("carrusel", carrusel);
+        valores.put("pedido en mesa", pedidoEnMesa);
+        valores.put("pedido para recoger", pedidoRecoger);
+        valores.put("pedido a domicilio", pedidoDomicilio);
+        valores.put("pago en efectivo", pagoEfectivo);
+        valores.put("caja", cajaActiva);
+        valores.put("pantalla de cocina", pantallaCocina);
+        valores.put("cuentas de cliente", cuentasCliente);
+        valores.forEach((nombreCasilla, valor) -> {
             if (valor == null) {
                 faltan.add(nombreCasilla);
             }
         });
         if (!faltan.isEmpty()) {
             errores.add("Faltan opciones por indicar: " + String.join(", ", faltan) + ".");
-        } else if (!pedidoEnMesa && !pedidoRecoger && !pedidoDomicilio) {
+        } else if (!Boolean.TRUE.equals(pedidoEnMesa) && !Boolean.TRUE.equals(pedidoRecoger)
+                && !Boolean.TRUE.equals(pedidoDomicilio)) {
             errores.add("Tiene que haber al menos una forma de pedir: en mesa, para recoger o a domicilio.");
         }
+    }
 
-        if (colorPrincipal != null && !COLOR.matcher(colorPrincipal).matches()) {
+    private void colores(List<String> errores) {
+        if (colorPrincipal != null && !PATRON_COLOR.matcher(colorPrincipal).matches()) {
             errores.add("El color principal tiene que ser un código #RRGGBB.");
         }
-        if (colorAcento != null && !COLOR.matcher(colorAcento).matches()) {
+        if (colorAcento != null && !PATRON_COLOR.matcher(colorAcento).matches()) {
             errores.add("El color de acento tiene que ser un código #RRGGBB.");
         }
-        opcional(errores, titular, "El titular", MAX_TITULAR);
-        if (nif != null && !NIF.matcher(nif).matches()) {
-            errores.add("El NIF o CIF tiene que tener 9 letras o números.");
-        }
-        return errores;
     }
 
     /** Copia los valores (ya validados) en la entidad, salvo las imagenes (ver AjustesLocalService). */

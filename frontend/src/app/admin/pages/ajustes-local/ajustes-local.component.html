@@ -117,56 +117,56 @@
       <div class="row">
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
-            <input id="aj-carrusel" formControlName="carrusel" class="form-check-input" type="checkbox" role="switch">
+            <input id="aj-carrusel" formControlName="carrusel" class="form-check-input" type="checkbox">
             <label for="aj-carrusel" class="form-check-label">Carrusel de fotos en la portada</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">Las fotos grandes de arriba de la portada.</div>
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
-            <input id="aj-cuentasCliente" formControlName="cuentasCliente" class="form-check-input" type="checkbox" role="switch">
+            <input id="aj-cuentasCliente" formControlName="cuentasCliente" class="form-check-input" type="checkbox">
             <label for="aj-cuentasCliente" class="form-check-label">Cuentas de cliente</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">Sin ellas, la portada no ofrece registrarse y los clientes piden sin cuenta.</div>
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
-            <input id="aj-pedidoEnMesa" formControlName="pedidoEnMesa" class="form-check-input" type="checkbox" role="switch">
+            <input id="aj-pedidoEnMesa" formControlName="pedidoEnMesa" class="form-check-input" type="checkbox">
             <label for="aj-pedidoEnMesa" class="form-check-label">Pedido en mesa con QR</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">El cliente pide desde su mesa escaneando el QR.</div>
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
-            <input id="aj-pedidoRecoger" formControlName="pedidoRecoger" class="form-check-input" type="checkbox" role="switch">
+            <input id="aj-pedidoRecoger" formControlName="pedidoRecoger" class="form-check-input" type="checkbox">
             <label for="aj-pedidoRecoger" class="form-check-label">Pedido para recoger</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">El cliente pide y pasa a recogerlo.</div>
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
-            <input id="aj-pedidoDomicilio" formControlName="pedidoDomicilio" class="form-check-input" type="checkbox" role="switch">
+            <input id="aj-pedidoDomicilio" formControlName="pedidoDomicilio" class="form-check-input" type="checkbox">
             <label for="aj-pedidoDomicilio" class="form-check-label">Pedido a domicilio</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">El cliente pide y se lo lleváis.</div>
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
-            <input id="aj-pagoEfectivo" formControlName="pagoEfectivo" class="form-check-input" type="checkbox" role="switch">
+            <input id="aj-pagoEfectivo" formControlName="pagoEfectivo" class="form-check-input" type="checkbox">
             <label for="aj-pagoEfectivo" class="form-check-label">Pago en efectivo</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">Sin él, en la app solo se paga con tarjeta.</div>
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
-            <input id="aj-cajaActiva" formControlName="cajaActiva" class="form-check-input" type="checkbox" role="switch">
+            <input id="aj-cajaActiva" formControlName="cajaActiva" class="form-check-input" type="checkbox">
             <label for="aj-cajaActiva" class="form-check-label">Caja de BarHub</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">Desactívala si cobras con tu TPV: BarHub se queda con los pedidos y las comandas.</div>
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
-            <input id="aj-pantallaCocina" formControlName="pantallaCocina" class="form-check-input" type="checkbox" role="switch">
+            <input id="aj-pantallaCocina" formControlName="pantallaCocina" class="form-check-input" type="checkbox">
             <label for="aj-pantallaCocina" class="form-check-label">Pantalla de comandas en cocina o barra</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">Los pedidos aparecen solos, sin recargar.</div>
@@ -232,7 +232,7 @@
           [style.color]="colorValido('colorAcento') ?? '#7da7d9'">Acento</span>
       </div>
       @for (aviso of avisosColor; track aviso) {
-        <p class="text-warning-emphasis small mt-2 mb-0" role="status">{{ aviso }}</p>
+        <output class="d-block text-warning-emphasis small mt-2 mb-0">{{ aviso }}</output>
       }
     </fieldset>
 

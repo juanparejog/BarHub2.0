@@ -40,7 +40,7 @@ public final class ImagenesSubidas {
                 .replaceAll("\\p{InCombiningDiacriticalMarks}", "")
                 .replaceAll("[^a-z0-9]", "-")
                 .replaceAll("-+", "-")
-                .replaceAll("^-|-$", "");
+                .replaceAll("(^-)|(-$)", "");
         if (limpio.length() > 60) {
             limpio = limpio.substring(0, 60).replaceAll("-$", "");
         }

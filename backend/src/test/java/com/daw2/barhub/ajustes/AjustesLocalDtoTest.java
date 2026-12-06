@@ -116,6 +116,10 @@ class AjustesLocalDtoTest {
         assertThat(errores(con("telefono", "+351 912 345 678"))).isEmpty();
         assertThat(errores(con("telefono", "llama al 924"))).anyMatch(e -> e.contains("teléfono"));
         assertThat(errores(con("correo", "no-es-correo"))).anyMatch(e -> e.contains("correo"));
+        assertThat(errores(con("correo", "hola@bar-pepe.com.es"))).isEmpty();
+        for (String malo : new String[] {"hola@barpepe", "hola@barpepe.", "hola@.es", "hola@bar..es", "a@b@c.es"}) {
+            assertThat(errores(con("correo", malo))).as(malo).anyMatch(e -> e.contains("correo"));
+        }
         assertThat(errores(con("colorPrincipal", "red"))).anyMatch(e -> e.contains("color principal"));
         assertThat(errores(con("colorAcento", "#12345"))).anyMatch(e -> e.contains("color de acento"));
         assertThat(errores(con("nif", "123"))).anyMatch(e -> e.contains("NIF"));

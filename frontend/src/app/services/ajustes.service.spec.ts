@@ -122,7 +122,7 @@ describe('AjustesService', () => {
   it('sube y quita imágenes del local, y la copia compartida queda al día', () => {
     servicio.subirImagen('logo', new File([new Uint8Array([1])], 'logo.png', { type: 'image/png' })).subscribe();
     const subida = backend.expectOne(r => r.method === 'POST' && r.url.endsWith('/ajustes/imagenes/logo'));
-    expect(subida.request.body instanceof FormData).toBe(true);
+    expect(subida.request.body).toBeInstanceOf(FormData);
     expect((subida.request.body as FormData).get('file')).toBeTruthy();
     subida.flush(ajustesDePrueba({ logo: 'logo-1234abcd.png' }));
     expect(servicio.ajustes()?.logo).toBe('logo-1234abcd.png');
