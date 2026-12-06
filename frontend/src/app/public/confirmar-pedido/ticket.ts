@@ -32,6 +32,11 @@ export function tituloTicket(ajustes: AjustesLocal | null): string[] {
   return ['TICKET SIMPLIFICADO'];
 }
 
+/** Número del pedido en el ticket y en la comanda (BH-000123), para que el personal los case. */
+export function numeroTicket(id: number | string): string {
+  return `BH-${String(id).padStart(6, '0')}`;
+}
+
 /** Teléfono del local al pie, si lo tiene. */
 export function pieTicket(ajustes: AjustesLocal | null): string[] {
   return ajustes?.telefono ? [`Tel. ${ajustes.telefono}`] : [];

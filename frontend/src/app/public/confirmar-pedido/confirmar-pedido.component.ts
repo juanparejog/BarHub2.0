@@ -9,7 +9,7 @@ import { AuthService } from '../../auth/auth.service';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
 import { type AjustesLocal, AjustesService } from '../../services/ajustes.service';
-import { cabeceraTicket, pieTicket, tituloTicket } from './ticket';
+import { cabeceraTicket, numeroTicket, pieTicket, tituloTicket } from './ticket';
 
 export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
 
@@ -363,7 +363,7 @@ export class ConfirmarPedidoComponent implements OnInit {
       titulo: this.idiomas.t('confirmar.toast.exito'),
       mensaje: this.idiomas.t(conTarjeta ? 'confirmar.exito.tarjeta' : 'confirmar.exito.efectivo'),
       detalles: [
-        { etiqueta: this.idiomas.t('confirmar.exito.numero'), valor: `BH-${String(id).padStart(6, '0')}` },
+        { etiqueta: this.idiomas.t('confirmar.exito.numero'), valor: numeroTicket(id) },
         { etiqueta: this.idiomas.t('confirmar.exito.total'), valor: this.idiomas.precio(total) }
       ],
       acciones,
@@ -422,7 +422,7 @@ export class ConfirmarPedidoComponent implements OnInit {
         { text: '---------------------------------------------------', style: 'divider' },
 
         ...tituloTicket(this.ajustes).map((linea, i) => ({ text: linea, style: i === 0 ? 'ticketTitle' : 'subtext' })),
-        { text: `Nº: BH-${pedidoId.toString().padStart(6, '0')}`, style: 'ticketNum' },
+        { text: `Nº: ${numeroTicket(pedidoId)}`, style: 'ticketNum' },
         { text: `Fecha: ${fechaStr}`, style: 'subtext' },
 
         { text: '---------------------------------------------------', style: 'divider' },

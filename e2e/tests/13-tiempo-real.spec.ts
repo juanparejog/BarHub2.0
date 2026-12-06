@@ -75,6 +75,9 @@ test('la comanda nueva aparece en la pantalla del personal sin recargar y se imp
   await expect(comanda).toBeHidden();
   await expect(ticket).toContainText(`COMANDA #${idPedido}`);
   await expect(ticket).toContainText('Recoger en Tienda');
+  await expect(ticket).toContainText('Tel. 600000000');
+  await expect(ticket).toContainText(`Nº: BH-${String(idPedido).padStart(6, '0')}`);
+  await expect(ticket).toContainText('SIN COBRAR');
   await expect(ticket).toContainText(`2 x ${producto.nombre}`);
   if (producto.alergenos === null) {
     await expect(ticket).toContainText('Alérgenos: sin indicar, consultar');

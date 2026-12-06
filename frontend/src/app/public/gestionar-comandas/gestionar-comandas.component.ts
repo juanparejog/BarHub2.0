@@ -9,6 +9,11 @@ import { TiempoRealService } from '../../services/tiempo-real.service';
 import { AvisoSonoroService } from '../../services/aviso-sonoro.service';
 import { AvisoService } from '../../shared/avisos/aviso.service';
 import { nombreAlergeno } from '../../shared/alergenos/alergenos';
+import { AjustesService } from '../../services/ajustes.service';
+import { numeroTicket } from '../confirmar-pedido/ticket';
+import {
+  cobroComanda, etiquetaComanda, telefonoComanda, tipoComanda, totalComanda, ubicacionComanda
+} from './comanda';
 
 export interface EstadoOpcion {
   value: string;
@@ -42,10 +47,22 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
     private readonly tiempoReal: TiempoRealService,
     readonly avisoSonoro: AvisoSonoroService,
     private readonly cdr: ChangeDetectorRef,
-    private readonly avisos: AvisoService
+    private readonly avisos: AvisoService,
+    private readonly ajustesService: AjustesService
   ) {}
 
+  /** Ajustes del local, para su nombre en la cabecera de la comanda impresa (null mientras llegan). */
+  get ajustes() {
+    return this.ajustesService.ajustes();
+  }
+
+  readonly cobro = cobroComanda;
+  readonly telefono = telefonoComanda;
+  readonly total = totalComanda;
+  readonly numero = (pedido: any): string => numeroTicket(pedido?.id ?? 0);
+
   ngOnInit(): void {
+    this.ajustesService.cargar();
     this.productoService.get().subscribe({
       next: productos => {
         this.alergenosPorProducto = new Map((productos || [])
@@ -67,10 +84,7 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (pedidos: any[]) => {
-        const sinServir = pedidos.filter(p => {
-          const estadoLower = String(p.estado || '').toLowerCase();
-          return estadoLower !== 'servido' && estadoLower !== 'entregado';
-        });
+        const sinServir = pedidos.filter(p => !this.servido(p));
 
         sinServir.forEach(pedido => {
           const necesitaDetalles = !pedido.detalles || 
@@ -133,68 +147,23 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
      LÓGICA DE CLASIFICACIÓN Y ESTADOS
      ========================================== */
   getTipoPedidoClass(pedido: any): string {
-    const tipo = String(pedido.tipoPedido || pedido.tipo_pedido || '').toUpperCase();
-    
-    if (tipo === 'DOMICILIO' || tipo === 'DELIVERY') {
-      return 'is-domicilio';
-    }
-    if (tipo === 'RECOGER' || tipo === 'TAKEAWAY' || tipo === 'PARA_LLEVAR' || tipo === 'LLEVAR') {
-      return 'is-recoger';
-    }
-    
-    const mesa = pedido.mesaId ?? pedido.id_mesa ?? pedido.idMesa ?? pedido.mesa?.numero;
-    if (!mesa || mesa === 0) {
-      return 'is-recoger';
-    }
-
-    return 'is-mesa';
+    return `is-${tipoComanda(pedido).toLowerCase()}`;
   }
 
   getTipoPedidoIcon(pedido: any): string {
-    const tipoClass = this.getTipoPedidoClass(pedido);
-    switch (tipoClass) {
-      case 'is-domicilio': return 'delivery_dining';
-      case 'is-recoger': return 'shopping_bag';
+    switch (tipoComanda(pedido)) {
+      case 'DOMICILIO': return 'delivery_dining';
+      case 'RECOGER': return 'shopping_bag';
       default: return 'table_restaurant';
     }
   }
 
   getTipoPedidoLabel(pedido: any): string {
-    const tipoClass = this.getTipoPedidoClass(pedido);
-    switch (tipoClass) {
-      case 'is-domicilio': return 'A Domicilio';
-      case 'is-recoger': return 'Recoger en Tienda';
-      default: {
-        const mesa = pedido.mesaId ?? pedido.id_mesa ?? pedido.idMesa ?? pedido.mesa?.numero;
-        return `Mesa ${mesa || ''}`;
-      }
-    }
+    return etiquetaComanda(pedido);
   }
 
   obtenerUbicacionPedido(pedido: any): string {
-    const tipoClass = this.getTipoPedidoClass(pedido);
-    if (tipoClass === 'is-domicilio') {
-      const u = pedido.user || pedido.usuario || {};
-      const calle = pedido.calle || u.calle;
-      const portal = pedido.portalNum || u.portalNum;
-      const piso = pedido.pisoNum || u.pisoNum;
-      const puerta = pedido.puerta || u.puerta;
-
-      if (calle) {
-        let dir = calle;
-        if (portal) dir += `, Nº ${portal}`;
-        if (piso) dir += `, ${piso}º${puerta ? ' ' + puerta : ''}`;
-        return dir;
-      }
-      return 'Entrega a domicilio';
-    }
-
-    if (tipoClass === 'is-recoger') {
-      return 'Para recoger en tienda';
-    }
-
-    const mesa = pedido.mesaId ?? pedido.id_mesa ?? pedido.idMesa ?? pedido.mesa?.numero;
-    return `Consumo en Mesa ${mesa || '-'}`;
+    return ubicacionComanda(pedido);
   }
 
   /**
@@ -241,7 +210,7 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
     this.pedidoService.put(payloadActualizacion).subscribe({
       next: () => {
         pedido.estado = estadoEnviar;
-        if (estadoEnviar === 'servido' || estadoEnviar === 'entregado') {
+        if (estadoEnviar === 'servido') {
           this.pedidos = this.pedidos.filter(p => p.id !== pedido.id);
         }
         this.avisos.flotante(`Pedido #${pedido.id}: ${this.getLabelEstado(estadoEnviar)}`);
@@ -259,48 +228,33 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
     if (est === 'pendiente') return 'En Cocina';
     if (est === 'preparado') return 'Listo';
     if (est === 'listo_para_recoger') return 'Listo p/ Recoger';
-    if (est === 'de_camino' || est === 'en_camino') return 'De Camino';
-    if (est === 'servido' || est === 'entregado') return 'Servido';
+    if (est === 'de_camino') return 'De Camino';
+    if (est === 'servido') return 'Servido';
     return estado;
   }
 
   /* ==========================================
      FILTROS DE PESTAÑAS
      ========================================== */
+  private servido(pedido: any): boolean {
+    return String(pedido?.estado || '').toLowerCase() === 'servido';
+  }
+
   get pedidosNoServidos(): any[] {
-    return this.pedidos.filter(pedido => {
-      const estadoLower = String(pedido.estado || '').toLowerCase();
-      return estadoLower !== 'servido' && estadoLower !== 'entregado';
-    });
+    return this.pedidos.filter(pedido => !this.servido(pedido));
   }
 
   getPedidosFiltrados(): any[] {
-    if (!this.pedidosNoServidos) return [];
     if (this.filtroEstado === 'TODOS') {
       return this.pedidosNoServidos;
     }
-    return this.pedidosNoServidos.filter(p => {
-      const est = (p.estado || '').toLowerCase();
-      const filtroLower = this.filtroEstado.toLowerCase();
-      
-      if (filtroLower === 'de_camino') {
-        return est === 'de_camino' || est === 'en_camino';
-      }
-      return est === filtroLower;
-    });
+    const filtro = this.filtroEstado.toLowerCase();
+    return this.pedidosNoServidos.filter(p => String(p.estado || '').toLowerCase() === filtro);
   }
 
   getCountPorEstado(estado: string): number {
-    if (!this.pedidosNoServidos) return 0;
-    const estadoFiltro = estado.toLowerCase();
-    
-    return this.pedidosNoServidos.filter(p => {
-      const est = (p.estado || '').toLowerCase();
-      if (estadoFiltro === 'de_camino') {
-        return est === 'de_camino' || est === 'en_camino';
-      }
-      return est === estadoFiltro;
-    }).length;
+    const filtro = estado.toLowerCase();
+    return this.pedidosNoServidos.filter(p => String(p.estado || '').toLowerCase() === filtro).length;
   }
 
   /* ==========================================

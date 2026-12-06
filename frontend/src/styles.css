@@ -620,7 +620,15 @@ body.dark-theme .home-bar-carousel {
     text-transform: uppercase;
   }
 
-  .ticket-comanda .ticket-pie {
+  .ticket-comanda .ticket-pie,
+  .ticket-comanda .ticket-centro {
     text-align: center;
+  }
+
+  /* Cobrado o sin cobrar, bien visible: quien entrega sabe si tiene que cobrar */
+  .ticket-comanda .ticket-cobro {
+    text-align: center;
+    font-size: 13pt;
+    font-weight: 700;
   }
 }

@@ -120,8 +120,13 @@
                   {{ obtenerUbicacionPedido(pedido) }}
                 </small>
               </div>
-              <div class="total-monto fw-bold text-body flex-shrink-0">
-                {{ (pedido.precioTotal ?? pedido.precio_total ?? pedido.total ?? 0) | currency:'EUR':'symbol':'1.2-2' }}
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                @let cobroPedido = cobro(pedido);
+                <span class="badge rounded-pill" [title]="cobroPedido.texto"
+                      [ngClass]="cobroPedido.cobrado ? 'bg-success-subtle text-success-emphasis' : 'bg-warning-subtle text-warning-emphasis'">
+                  {{ cobroPedido.cobrado ? 'Cobrado' : 'Sin cobrar' }}
+                </span>
+                <span class="total-monto fw-bold text-body">{{ total(pedido) }}</span>
               </div>
             </div>
             <!-- CUERPO CON DETALLES DE PRODUCTOS -->
@@ -185,15 +190,25 @@
 
 </div>
 
-<!-- COMANDA IMPRESA (ticket de 80 mm). Solo se ve al imprimir: ver «imprimiendo-comanda» en styles.css -->
+<!-- COMANDA IMPRESA (ticket de 80 mm, como el del cliente). Solo se ve al imprimir: ver «imprimiendo-comanda» en styles.css -->
 @if (comandaImpresa; as c) {
+  @let cobroImpreso = cobro(c);
+  @let telefonoImpreso = telefono(c);
   <section class="ticket-comanda" aria-hidden="true">
-    <p class="ticket-cabecera">BarHub</p>
+    @if (ajustes; as local) {
+      <p class="ticket-cabecera">{{ local.nombre | uppercase }}</p>
+      <hr>
+    }
     <p class="ticket-titulo">COMANDA #{{ c.id }}</p>
+    <p class="ticket-centro">Nº: {{ numero(c) }}</p>
+    <p class="ticket-centro">Pedido: {{ c.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
+    <p class="ticket-centro">Impresa: {{ comandaImpresaEn | date:'HH:mm' }}</p>
+    <hr>
     <p class="ticket-modalidad">{{ getTipoPedidoLabel(c) }}</p>
     <p>{{ obtenerUbicacionPedido(c) }}</p>
-    <p>Pedido: {{ c.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
-    <p>Impresa: {{ comandaImpresaEn | date:'HH:mm' }}</p>
+    @if (telefonoImpreso) {
+      <p>Tel. {{ telefonoImpreso }}</p>
+    }
     <hr>
     @for (det of c.detalles || []; track det) {
       <div class="ticket-linea">
@@ -212,6 +227,10 @@
       <p>(sin productos)</p>
     }
     <hr>
+    <p class="ticket-cobro">{{ cobroImpreso.texto | uppercase }}</p>
+    @if (!cobroImpreso.cobrado) {
+      <p class="ticket-centro">Total a cobrar: {{ total(c) }}</p>
+    }
     <p class="ticket-pie">Estado: {{ getLabelEstado(c.estado) }}</p>
   </section>
 }

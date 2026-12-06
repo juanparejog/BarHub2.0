@@ -18,6 +18,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - El servidor respeta los ajustes del local, no solo la web: rechaza los pedidos de una forma de pedir que el local no acepta y en efectivo si solo acepta tarjeta (`400`), y el registro de clientes si no usa cuentas de cliente (`403`).
 
 ### Cambiado
+- La comanda impresa sigue el formato del ticket del cliente: lleva el nombre del local (en lugar de «BarHub»), el mismo número que el ticket (`BH-000123`), la dirección y el teléfono del cliente en los pedidos a domicilio y para recoger, y al final si está cobrado y cómo o el total a cobrar. Las tarjetas de la pantalla de comandas dicen «Cobrado» o «Sin cobrar», para no entregar un pedido sin cobrarlo.
 - `GET /mesas/{id}` devuelve la mesa sin campos internos (antes devolvía la entidad entera).
 - En la carta, un cliente solo pide en mesa entrando por el QR de su mesa; el personal puede elegirla de la lista.
 - La portada sale de los ajustes del local: nombre, presentación y horario en el idioma elegido (en español si el bar no los ha traducido), dirección, teléfono (que se puede pulsar para llamar), carrusel solo si el bar lo quiere y botón de registro solo si usa cuentas de cliente. Mientras llegan los ajustes no se enseñan datos de ningún bar.
@@ -30,6 +31,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - El mapa de la portada pasa a ser un enlace «Abrir en Google Maps» en lugar de un mapa incrustado: la portada ya no carga nada de Google hasta que el visitante lo pulsa, y el enlace sirve para cualquier bar. Se quitan el lema y los textos fijos del bar de demostración de los ficheros de traducción.
 
 ### Corregido
+- Las comandas a domicilio no enseñaban la dirección del cliente: la buscaban en campos que el servidor no envía y salía «Entrega a domicilio».
 - Estados de pedidos y mesas: la web usaba valores que el servidor ya no tiene (`EN_PROCESO`, `CANCELADO`, `PAGADO`, `completado`, estados y tipos en minúsculas). Ahora salen de un solo sitio, `shared/estados.ts`, con los mismos valores que los enums del servidor, y el panel los enseña con su nombre y su color.
 - Editar un pedido desde el panel fallaba al guardar (el servidor rechazaba `completado` y `cancelado`) y ofrecía cambiar el cliente, el tipo, la mesa, la fecha y el total, que el servidor no cambia. Ahora solo deja cambiar el estado, el cobro y, si se lleva o se recoge, la dirección y el teléfono; lo demás se muestra sin editar. Se quita la ruta `crear-pedido`, que no podía funcionar (un pedido necesita productos y se hace desde la carta).
 - Cambiar el estado de un pedido sin enviar su cobro lo dejaba «sin cobrar»: `PedidoDto` tenía `PENDIENTE` como valor por defecto. Con la pantalla de comandas abierta, servir un pedido que se había cobrado después de cargarla deshacía el cobro y lo sacaba de la caja. Ahora el cobro solo cambia si se envía, y las comandas y el cobro en efectivo envían solo lo que cambian.

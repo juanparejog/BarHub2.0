@@ -24,7 +24,8 @@ describe('GestionarComandasComponent', () => {
       { recargas: () => avisos } as any,
       { sonar, activado: true } as any,
       { detectChanges, markForCheck: vi.fn() } as any,
-      { flotante: vi.fn() } as any
+      { flotante: vi.fn() } as any,
+      { cargar: vi.fn(), ajustes: () => null } as any
     );
   }
 

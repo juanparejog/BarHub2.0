@@ -306,7 +306,7 @@ Versión publicada: **2.1.0** (29 de noviembre de 2026). Las tareas están orden
 | 17 | Modo complemento del TPV (sin caja ni ticket de venta) y reglas del local comprobadas en el servidor | Hecho |
 | 18 | QR de mesa con un token que se comprueba al crear el pedido, para que no se pueda pedir a nombre de otra mesa | Hecho |
 | — | Estados de pedidos y mesas iguales en la web y en el servidor, y edición de pedidos del panel corregida | Hecho |
-| — | Comanda con un diseño parecido al ticket de cada bar | Pendiente |
+| — | Comanda con el formato del ticket de cada bar (nombre del local, mismo número, dirección y teléfono del cliente) y con si está cobrada | Hecho |
 | — | Revisión de los `!important` y de los colores con transparencia que quedan en el CSS | Pendiente |
 | — | Facturación conforme a VeriFactu | Antes de vender la caja y los tickets |
 

@@ -1,5 +1,5 @@
 import type { AjustesLocal } from '../../services/ajustes.service';
-import { cabeceraTicket, pieTicket, tituloTicket } from './ticket';
+import { cabeceraTicket, numeroTicket, pieTicket, tituloTicket } from './ticket';
 
 describe('ticket con los datos del local', () => {
   const ajustes = (cambios: Partial<AjustesLocal> = {}) => ({
@@ -25,5 +25,10 @@ describe('ticket con los datos del local', () => {
   it('al pie, el teléfono del local si lo tiene', () => {
     expect(pieTicket(ajustes())).toEqual(['Tel. 924 000 000']);
     expect(pieTicket(ajustes({ telefono: null }))).toEqual([]);
+  });
+
+  it('el número del pedido es el mismo en el ticket y en la comanda', () => {
+    expect(numeroTicket(123)).toBe('BH-000123');
+    expect(numeroTicket('7')).toBe('BH-000007');
   });
 });
