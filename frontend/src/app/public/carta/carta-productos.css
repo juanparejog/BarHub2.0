@@ -56,7 +56,7 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    background: rgba(10, 35, 66, 0.88);
+    background: color-mix(in srgb, var(--brand-blue) 88%, transparent);
     backdrop-filter: blur(8px);
     color: #ffffff;
     font-weight: 800;
@@ -188,7 +188,7 @@
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 20px;
     padding: 12px 18px;
-    box-shadow: 0 12px 35px rgba(10, 35, 66, 0.45);
+    box-shadow: 0 12px 35px color-mix(in srgb, var(--brand-blue) 45%, transparent);
     display: flex;
     align-items: center;
     justify-content: space-between;

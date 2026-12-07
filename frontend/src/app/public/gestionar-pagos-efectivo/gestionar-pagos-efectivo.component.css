@@ -626,7 +626,7 @@
     border: none;
     cursor: default;
     z-index: 1044;
-    background: rgba(10, 35, 66, 0.45);
+    background: color-mix(in srgb, var(--brand-blue) 45%, transparent);
     backdrop-filter: blur(2px);
     animation: fondoAparece 0.2s ease both;
   }

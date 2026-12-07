@@ -58,7 +58,7 @@
   background: var(--brand-blue);
   border-color: var(--brand-blue);
   color: #ffffff;
-  box-shadow: 0 6px 14px -6px rgba(10, 35, 66, 0.7);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--brand-blue) 70%, transparent);
   cursor: default;
 }
 

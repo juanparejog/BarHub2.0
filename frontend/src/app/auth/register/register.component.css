@@ -104,7 +104,7 @@ button[type="submit"] {
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: 0 10px 20px -12px rgba(10, 35, 66, 0.8);
+  box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--brand-blue) 80%, transparent);
   transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 

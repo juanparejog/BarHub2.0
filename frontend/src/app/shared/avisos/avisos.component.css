@@ -15,7 +15,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgba(10, 35, 66, 0.55);
+  background: color-mix(in srgb, var(--brand-blue) 55%, transparent);
   backdrop-filter: blur(4px);
   animation: aviso-fundido 0.2s ease-out both;
 }
@@ -27,7 +27,7 @@
   background: var(--bs-body-bg);
   color: var(--bs-body-color);
   border: 1px solid var(--bs-border-color-translucent);
-  box-shadow: 0 24px 60px -12px rgba(10, 35, 66, 0.45);
+  box-shadow: 0 24px 60px -12px color-mix(in srgb, var(--brand-blue) 45%, transparent);
   text-align: center;
   animation: aviso-entrada 0.45s var(--aviso-curva) both;
 }
@@ -143,7 +143,7 @@
   border-color: transparent;
   background: var(--aviso-marca);
   color: #ffffff;
-  box-shadow: 0 6px 16px -6px rgba(10, 35, 66, 0.6);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--brand-blue) 60%, transparent);
 }
 
 .aviso-boton.primaria:hover {
@@ -181,7 +181,7 @@
   border-left: 4px solid var(--aviso-color);
   background: var(--bs-body-bg);
   color: var(--bs-body-color);
-  box-shadow: 0 12px 28px -10px rgba(10, 35, 66, 0.35);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--brand-blue) 35%, transparent);
   pointer-events: auto;
   animation: aviso-deslizar 0.4s var(--aviso-curva) both;
 }

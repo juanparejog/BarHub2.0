@@ -10,7 +10,7 @@
     padding: 22px 0 18px 0;
     font-size: 0.95rem;
     font-weight: 400;
-    box-shadow: 0 -4px 20px rgba(10, 35, 66, 0.25);
+    box-shadow: 0 -4px 20px color-mix(in srgb, var(--brand-blue) 25%, transparent);
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     position: relative;
   
@@ -77,7 +77,7 @@
   .footer-links a:hover {
     color: #ffffff;
     transform: translateY(-1px);
-    text-shadow: 0 0 12px rgba(125, 167, 217, 0.4);
+    text-shadow: 0 0 12px color-mix(in srgb, var(--brand-accent) 40%, transparent);
   }
   
   .footer-links a:hover::after {

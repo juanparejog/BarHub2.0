@@ -4,11 +4,11 @@
 
 /* Contenedor principal de la Navbar */
 .custom-navbar {
-  background: rgba(10, 35, 66, 0.94); /* Oxford Blue transparente */
+  background: color-mix(in srgb, var(--brand-blue) 94%, transparent); /* Color principal del local, casi opaco */
   backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 20px rgba(10, 35, 66, 0.3);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--brand-blue) 30%, transparent);
   padding: 8px 0;
   transition: background 0.3s ease, box-shadow 0.3s ease, padding 0.3s ease;
   z-index: 1000;
@@ -17,8 +17,8 @@
 /* Al desplazar la pagina: barra mas compacta, mas opaca y con mas sombra */
 .custom-navbar.desplazada {
   padding: 3px 0;
-  background: rgba(10, 35, 66, 0.98);
-  box-shadow: 0 10px 30px -8px rgba(10, 35, 66, 0.55);
+  background: color-mix(in srgb, var(--brand-blue) 98%, transparent);
+  box-shadow: 0 10px 30px -8px color-mix(in srgb, var(--brand-blue) 55%, transparent);
 }
 
 .custom-navbar.desplazada .brand-logo {
@@ -237,7 +237,7 @@
     /* La barra se queda arriba: el menu abierto no puede pasar del alto de la pantalla */
     max-height: calc(100vh - 90px);
     overflow-y: auto;
-    background: rgba(10, 35, 66, 0.98);
+    background: color-mix(in srgb, var(--brand-blue) 98%, transparent);
     border-radius: 12px;
     padding: 16px;
     margin-top: 12px;

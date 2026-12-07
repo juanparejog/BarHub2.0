@@ -6,7 +6,9 @@
     "test": "playwright test",
     "informe": "playwright show-report",
     "navegador": "playwright install chromium",
-    "navegador:ci": "playwright install --with-deps chromium"
+    "navegador:ci": "playwright install --with-deps chromium",
+    "capturas:base": "playwright test -c playwright.visual.config.ts --update-snapshots",
+    "capturas": "playwright test -c playwright.visual.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

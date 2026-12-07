@@ -114,13 +114,11 @@
     border-left: 6px solid #15803d !important;
   }
   
-  .comanda-kds-card.estado-border-de_camino,
-  .comanda-kds-card.estado-border-en_camino {
+  .comanda-kds-card.estado-border-de_camino {
     border-left: 6px solid #6b21a8 !important;
   }
   
-  .comanda-kds-card.estado-border-servido,
-  .comanda-kds-card.estado-border-entregado {
+  .comanda-kds-card.estado-border-servido {
     border-left: 6px solid #15803d !important;
   }
   
@@ -174,23 +172,19 @@
   }
   .badge-status.listo_para_recoger .status-dot { background: #15803d; }
   
-  .badge-status.de_camino,
-  .badge-status.en_camino {
+  .badge-status.de_camino {
     background: #f3e8ff;
     color: #6b21a8;
     border: 1px solid #e9d5ff;
   }
-  .badge-status.de_camino .status-dot,
-  .badge-status.en_camino .status-dot { background: #6b21a8; }
+  .badge-status.de_camino .status-dot { background: #6b21a8; }
   
-  .badge-status.servido,
-  .badge-status.entregado {
+  .badge-status.servido {
     background: #f0fdf4;
     color: #15803d;
     border: 1px solid #dcfce7;
   }
-  .badge-status.servido .status-dot,
-  .badge-status.entregado .status-dot { background: #15803d; }
+  .badge-status.servido .status-dot { background: #15803d; }
   
   /* Sub-header */
   .comanda-card-sub-header {
@@ -265,15 +259,13 @@
     background: #f0fdf4;
   }
   
-  .btn-status-action.de_camino:hover:not(:disabled),
-  .btn-status-action.en_camino:hover:not(:disabled) {
+  .btn-status-action.de_camino:hover:not(:disabled) {
     border-color: #6b21a8;
     color: #6b21a8;
     background: #f3e8ff;
   }
   
-  .btn-status-action.servido:hover:not(:disabled),
-  .btn-status-action.entregado:hover:not(:disabled) {
+  .btn-status-action.servido:hover:not(:disabled) {
     border-color: #15803d;
     color: #15803d;
     background: #f0fdf4;
@@ -311,18 +303,14 @@
   }
   
   .btn-status-action.active-current.de_camino,
-  .btn-status-action.active-current.en_camino,
-  :host-context(.dark-theme) .btn-status-action.active-current.de_camino,
-  :host-context(.dark-theme) .btn-status-action.active-current.en_camino {
+  :host-context(.dark-theme) .btn-status-action.active-current.de_camino {
     background-color: #6b21a8 !important;
     color: #ffffff !important;
     border-color: #6b21a8 !important;
   }
   
   .btn-status-action.active-current.servido,
-  .btn-status-action.active-current.entregado,
-  :host-context(.dark-theme) .btn-status-action.active-current.servido,
-  :host-context(.dark-theme) .btn-status-action.active-current.entregado {
+  :host-context(.dark-theme) .btn-status-action.active-current.servido {
     background-color: #15803d !important;
     color: #ffffff !important;
     border-color: #15803d !important;
@@ -471,20 +459,12 @@
   color: #c699eb;
 }
 
-:host-context(.dark-theme) .badge-status.en_camino {
-  background: #2a1641;
-  color: #c699eb;
-}
 
 :host-context(.dark-theme) .badge-status.servido {
   background: #164123;
   color: #58e48d;
 }
 
-:host-context(.dark-theme) .badge-status.entregado {
-  background: #164123;
-  color: #58e48d;
-}
 
 :host-context(.dark-theme) .btn-status-action.pendiente:hover:not(:disabled) {
   background: #4d3619;
@@ -506,20 +486,12 @@
   color: #cba1ed;
 }
 
-:host-context(.dark-theme) .btn-status-action.en_camino:hover:not(:disabled) {
-  background: #32194d;
-  color: #cba1ed;
-}
 
 :host-context(.dark-theme) .btn-status-action.servido:hover:not(:disabled) {
   background: #194d29;
   color: #96eeb7;
 }
 
-:host-context(.dark-theme) .btn-status-action.entregado:hover:not(:disabled) {
-  background: #194d29;
-  color: #96eeb7;
-}
 
 :host-context(.dark-theme) .tipo-pedido-badge.is-domicilio {
   background: #2a1641;

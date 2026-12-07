@@ -160,7 +160,7 @@ h1 {
     padding: 12px 16px 20px 16px;
     border-radius: 12px;
     margin-top: 10px;
-    box-shadow: 0 10px 25px rgba(10, 35, 66, 0.3);
+    box-shadow: 0 10px 25px color-mix(in srgb, var(--brand-blue) 30%, transparent);
   }
 
   .navbar-nav {

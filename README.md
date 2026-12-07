@@ -307,7 +307,8 @@ Versión publicada: **2.1.0** (29 de noviembre de 2026). Las tareas están orden
 | 18 | QR de mesa con un token que se comprueba al crear el pedido, para que no se pueda pedir a nombre de otra mesa | Hecho |
 | — | Estados de pedidos y mesas iguales en la web y en el servidor, y edición de pedidos del panel corregida | Hecho |
 | — | Comanda con el formato del ticket de cada bar (nombre del local, mismo número, dirección y teléfono del cliente) y con si está cobrada | Hecho |
-| — | Revisión de los `!important` y de los colores con transparencia que quedan en el CSS | Pendiente |
+| — | Colores con transparencia sacados de los colores del local (`color-mix` sobre `--brand-blue` y `--brand-accent`) | Hecho |
+| — | Revisión de los `!important` que quedan en el CSS, comprobada con la comparación visual de `e2e/visual` | Pendiente |
 | — | Facturación conforme a VeriFactu | Antes de vender la caja y los tickets |
 
 **Cuando haya servidor**

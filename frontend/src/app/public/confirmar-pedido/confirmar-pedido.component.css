@@ -7,7 +7,7 @@
   --text-title: var(--brand-blue);
   --text-muted: #4A6782;
   --border-line: rgba(74, 103, 130, 0.25);
-  --bg-badge: rgba(10, 35, 66, 0.12);
+  --bg-badge: color-mix(in srgb, var(--brand-blue) 12%, transparent);
   --bg-box: #f8fafc;
   display: block;
   width: 100%;

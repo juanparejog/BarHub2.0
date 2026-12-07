@@ -48,7 +48,7 @@
   font-size: 1.6rem;
   color: #ffffff;
   background: linear-gradient(135deg, var(--brand-blue) 0%, #1d4ed8 100%);
-  box-shadow: 0 10px 24px -10px rgba(10, 35, 66, 0.7);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--brand-blue) 70%, transparent);
 }
 
 .pedidos-subtitle {
@@ -233,7 +233,7 @@
 .btn-ver-carta:hover {
   color: #ffffff;
   transform: translateY(-2px);
-  box-shadow: 0 10px 20px -10px rgba(10, 35, 66, 0.8);
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--brand-blue) 80%, transparent);
 }
 
 :host-context(.dark-theme) .btn-ver-carta {

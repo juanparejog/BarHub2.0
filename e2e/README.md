@@ -53,3 +53,15 @@ npm run informe                       # informe HTML del último resultado
 Variables opcionales: `E2E_URL` (por defecto `http://localhost`), `E2E_ADMIN_USER` (por defecto `admin`), `E2E_MAILPIT_URL` (por defecto `http://localhost:8025`) y `E2E_ADMIN_TOTP_SECRET`. Esta última es la clave que mostró la pantalla al configurar la verificación del administrador (la de *«¿No puedes escanearlo? Escribe esta clave»*): hace falta si la configuraste tú desde el navegador. Antes de empezar se comprueba que lo sea: un código de 6 dígitos o un código de recuperación se rechazan con un aviso. Si la configuran los propios tests, la guardan en `e2e/.auth/totp.json`, y puedes añadir esa misma clave a tu app para entrar con ese administrador. Los tests de registro y recuperación leen los correos de Mailpit, así que tiene que estar levantado.
 
 En local los tests escriben en tu base de datos: crean clientes `e2e_*`, `e2es_*`, `e2ep_*`, `e2ec_*` y `aud_*` (uno con un pedido de prueba; uno de los `e2ec_*` se elimina a sí mismo y queda anonimizado como `eliminado-<id>`) y empleados `emp_*` y `dosf_*`, y dejan una caja abierta y cerrada en el historial. Si al empezar hay una caja abierta, el test de caja la cierra primero.
+
+### Comparación visual (solo en local)
+
+Para cambios de CSS que no deberían notarse, `visual/pantallas.spec.ts` saca capturas de 22 pantallas (7 públicas y 15 del personal, el administrador y el perfil) en tema claro y oscuro, en escritorio y en móvil. No va en el CI ni en `npm test`: tiene su propia configuración, `playwright.visual.config.ts`.
+
+```bash
+npm run capturas:base   # con el código de antes: guarda las capturas de referencia en e2e/.capturas/
+# cambiar el CSS, reconstruir el frontend (docker compose up -d --build frontend)
+npm run capturas        # compara; cada diferencia queda en test-results como -expected, -actual y -diff.png
+```
+
+Se ocultan las partes que cambian solas en cada ejecución: las filas de la auditoría y del registro de jornada y las sesiones del perfil, porque cada inicio de sesión de los tests añade una. Conviene no usar la aplicación entre las dos ejecuciones, para que los datos sean los mismos.

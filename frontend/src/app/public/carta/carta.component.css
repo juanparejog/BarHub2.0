@@ -5,7 +5,7 @@
    :host {
     --primary: var(--brand-blue);
     --primary-hover: #12345e;
-    --primary-glow: rgba(10, 35, 66, 0.18);
+    --primary-glow: color-mix(in srgb, var(--brand-blue) 18%, transparent);
     --accent: #10b981;
     --accent-hover: #059669;
     --accent-glow: rgba(16, 185, 129, 0.28);
@@ -17,8 +17,8 @@
     --text-muted: #4a6782;
     --border-color: rgba(74, 103, 130, 0.15);
     --shadow-sm: 0 2px 4px -1px rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
-    --shadow-md: 0 10px 25px -5px rgba(10, 35, 66, 0.08);
-    --shadow-lg: 0 20px 30px -10px rgba(10, 35, 66, 0.15);
+    --shadow-md: 0 10px 25px -5px color-mix(in srgb, var(--brand-blue) 8%, transparent);
+    --shadow-lg: 0 20px 30px -10px color-mix(in srgb, var(--brand-blue) 15%, transparent);
     --radius-lg: 20px;
     --radius-md: 14px;
     --radius-pill: 50px;
@@ -117,7 +117,7 @@
   
   .btn-switch:hover:not(.active) {
     color: var(--primary);
-    background: rgba(10, 35, 66, 0.05);
+    background: color-mix(in srgb, var(--brand-blue) 5%, transparent);
   }
   
   .btn-switch.active {
