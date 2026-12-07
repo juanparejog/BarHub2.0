@@ -25,3 +25,8 @@ spring:
 jwt:
   jwtSecret: clave-de-pruebas-solo-para-tests-0123456789-abcdefghij
   jwtExpirationMs: 900000
+
+# Las tareas programadas no se lanzan solas en los tests (ver TareasProgramadasConfig): los tests que
+# las prueban las llaman directamente.
+app:
+  tareas-programadas: false

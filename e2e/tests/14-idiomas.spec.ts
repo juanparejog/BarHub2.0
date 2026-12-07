@@ -44,8 +44,8 @@ test('el visitante cambia la carta a inglés y a portugués, y la elección se r
   await page.getByText('Alergias e intolerâncias').click();
   await expect(page.getByRole('checkbox', { name: 'Frutos de casca rija', exact: true })).toBeVisible();
 
-  // Lo que falta por indicar, en portugués
-  await expect(page.locator('.lock-warning-banner')).toContainText('escolha a sua mesa');
+  // Lo que falta por indicar, en portugués: un visitante sin el QR de su mesa tiene que escanearlo
+  await expect(page.locator('.lock-warning-banner')).toContainText('digitalize o código QR da sua mesa');
 
   // Se deja en español para los demás tests de este navegador
   await elegirIdioma(page, 'es');
