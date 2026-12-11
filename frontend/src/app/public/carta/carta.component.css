@@ -218,8 +218,8 @@
   }
   
   .tienda-fixed-info {
-    background: #f8fafc;
-    border: 1px solid var(--border-color) !important;
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     transition: border-color 0.2s ease;
   }

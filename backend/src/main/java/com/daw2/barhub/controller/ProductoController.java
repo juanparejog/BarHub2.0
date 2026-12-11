@@ -50,6 +50,7 @@ public class ProductoController {
             productoService.save(producto);
             return ResponseEntity.status(HttpStatus.OK).body(ProductoDto.from(producto));
         } catch (IllegalArgumentException e) {
+            ImagenesSubidas.borrarFichero(subido);
             return ResponseEntity.badRequest().body(ErrorDto.from(e.getMessage()));
         } catch (Exception e) {
             log.error("Error al crear producto: ", e);
@@ -100,6 +101,7 @@ public class ProductoController {
             }
             return ResponseEntity.status(HttpStatus.OK).body(ProductoDto.from(actualizado));
         } catch (IllegalArgumentException e) {
+            ImagenesSubidas.borrarFichero(subido);
             return ResponseEntity.badRequest().body(ErrorDto.from(e.getMessage()));
         } catch (Exception e) {
             log.error("Error al actualizar producto: ", e);

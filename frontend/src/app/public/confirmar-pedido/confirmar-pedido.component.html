@@ -88,6 +88,12 @@
                     <tr>
                       <td>
                         <span class="product-name">{{ nombreProducto(item.producto) }}</span>
+                        @if (sinTexto(item); as sin) {
+                          <small class="d-block text-body-secondary">{{ sin }}</small>
+                        }
+                        @if (item.nota) {
+                          <small class="d-block text-body-secondary">{{ 'linea.nota' | t: { nota: item.nota } }}</small>
+                        }
                       </td>
                       <td class="text-center">
                         <span class="qty-pill">{{ item.cantidad }}</span>

@@ -1,0 +1,30 @@
+-- Ingredientes de los productos de demostracion. DemoDataSeeder lo ejecuta solo si la carta aun no
+-- tiene ningun ingrediente. quitable TRUE: el cliente puede pedirlo sin ese ingrediente.
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 0, 'Patata', FALSE FROM productos WHERE nombre = 'Tortilla';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 1, 'Huevo', FALSE FROM productos WHERE nombre = 'Tortilla';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 2, 'Cebolla', TRUE FROM productos WHERE nombre = 'Tortilla';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 0, 'Patata', FALSE FROM productos WHERE nombre = 'Ensaladilla Rusa';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 1, 'Mayonesa', FALSE FROM productos WHERE nombre = 'Ensaladilla Rusa';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 2, 'Zanahoria', TRUE FROM productos WHERE nombre = 'Ensaladilla Rusa';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 3, 'Atún', TRUE FROM productos WHERE nombre = 'Ensaladilla Rusa';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 4, 'Aceitunas', TRUE FROM productos WHERE nombre = 'Ensaladilla Rusa';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 0, 'Patatas', FALSE FROM productos WHERE nombre = 'Patatas Bravas';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 1, 'Salsa brava', TRUE FROM productos WHERE nombre = 'Patatas Bravas';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 2, 'Alioli', TRUE FROM productos WHERE nombre = 'Patatas Bravas';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 0, 'Tomate', FALSE FROM productos WHERE nombre = 'Gazpacho';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 1, 'Pimiento', TRUE FROM productos WHERE nombre = 'Gazpacho';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 2, 'Pepino', TRUE FROM productos WHERE nombre = 'Gazpacho';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 3, 'Ajo', TRUE FROM productos WHERE nombre = 'Gazpacho';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 4, 'Cebolla', TRUE FROM productos WHERE nombre = 'Gazpacho';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 0, 'Calamar', FALSE FROM productos WHERE nombre = 'Calamares a la Romana';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 1, 'Rebozado', FALSE FROM productos WHERE nombre = 'Calamares a la Romana';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 2, 'Limón', TRUE FROM productos WHERE nombre = 'Calamares a la Romana';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 0, 'Jamón', FALSE FROM productos WHERE nombre = 'Croquetas';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 1, 'Bechamel', FALSE FROM productos WHERE nombre = 'Croquetas';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 0, 'Ron', FALSE FROM productos WHERE nombre = 'Mojito';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 1, 'Hierbabuena', FALSE FROM productos WHERE nombre = 'Mojito';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 2, 'Lima', FALSE FROM productos WHERE nombre = 'Mojito';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 3, 'Azúcar', TRUE FROM productos WHERE nombre = 'Mojito';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 4, 'Soda', FALSE FROM productos WHERE nombre = 'Mojito';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 0, 'Pimientos de Padrón', FALSE FROM productos WHERE nombre = 'Pimientos de Padrón';
+INSERT INTO producto_ingredientes (producto_id, orden, nombre, quitable) SELECT id, 1, 'Sal gorda', TRUE FROM productos WHERE nombre = 'Pimientos de Padrón';

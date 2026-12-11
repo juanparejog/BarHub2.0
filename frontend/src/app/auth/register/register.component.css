@@ -125,10 +125,6 @@ button:disabled {
   text-align: left;
 }
 
-.is-invalid {
-  border-color: #ef4444 !important;
-}
-
 .input-eye-row {
   display: flex;
   align-items: center;
@@ -235,4 +231,13 @@ button:disabled {
 
 :host-context(.dark-theme) h2 {
   color: #f8fafc;
+}
+
+/* Campo con error: borde rojo siempre, también con el foco y en modo oscuro (al final para ganar a
+   las reglas de input y input:focus de arriba) */
+input.is-invalid,
+input.is-invalid:focus,
+:host-context(.dark-theme) input.is-invalid,
+:host-context(.dark-theme) input.is-invalid:focus {
+  border-color: #ef4444;
 }

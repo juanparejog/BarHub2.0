@@ -112,6 +112,8 @@ Cada producto puede llevar `nombrePt`, `nombreEn`, `descripcionPt` y `descripcio
 
 Cada producto lleva `alergenos`: la lista de los 14 de declaración obligatoria (`GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS`) que contiene, en ese orden, o `null` si el bar aún no los ha indicado. `[]` significa indicados y ninguno: no es lo mismo que `null`. Se guardan en `producto_alergenos` y en la columna `productos.alergenos_declarados`.
 
+Cada producto lleva también `ingredientes`: una lista de `{ "nombre", "quitable" }` en el orden de la carta (hasta 20, de hasta 40 caracteres, sin comas ni repetidos), escritos por el bar en español. Al pedir, cada línea puede llevar `sin` (los ingredientes que el cliente quita) y `nota` (hasta 100 caracteres). El servidor solo acepta quitar ingredientes quitables de ese producto (si no, `400`), los guarda con el nombre que les dio el bar y en su orden, y deja la nota en una sola línea; el precio no cambia.
+
 ### 3.4. Pedidos y comandas · `/pedidos`
 
 | Método | Endpoint | Descripción |

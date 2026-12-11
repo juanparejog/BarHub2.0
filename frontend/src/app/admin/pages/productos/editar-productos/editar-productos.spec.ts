@@ -6,7 +6,7 @@ import { EditarProductoComponent } from './editar-productos.component';
 import { Producto } from '../interface/producto';
 
 /** Alérgenos en el formulario de productos, probados sobre la clase (sin pintar la plantilla). */
-describe('EditarProductoComponent: alérgenos', () => {
+describe('EditarProductoComponent: alérgenos e ingredientes', () => {
   const productoService = { getId: vi.fn(), post: vi.fn(), put: vi.fn() };
   const navigate = vi.fn().mockResolvedValue(true);
 
@@ -82,5 +82,35 @@ describe('EditarProductoComponent: alérgenos', () => {
     const enviado = productoService.put.mock.calls[0][0] as Producto;
     expect(enviado.nombrePt).toBe('Tortilha');
     expect(enviado.nombreEn).toBe('Spanish omelette');
+  });
+
+  it('carga los ingredientes y envía los que tienen nombre, limpios y en su orden', () => {
+    productoService.getId.mockReturnValue(of({
+      id: 9, nombre: 'Tortilla', descripcion: '', precio: 3, imagen: '', tipoProducto: 'TAPA', alergenos: null,
+      ingredientes: [{ nombre: 'Patata', quitable: false }, { nombre: 'Cebolla', quitable: true }]
+    }));
+    const formulario = crear('/admin/editar-productos/9');
+    formulario.ngOnInit();
+    expect(formulario.ingredientes.length).toBe(2);
+    expect(formulario.ingredientes.at(1).value).toEqual({ nombre: 'Cebolla', quitable: true });
+
+    formulario.anadirIngrediente();
+    formulario.ingredientes.at(2).setValue({ nombre: '  Pimiento   verde ', quitable: true });
+    formulario.anadirIngrediente(); // se deja en blanco
+    formulario.quitarIngrediente(0);
+    formulario.guardar();
+
+    expect((productoService.put.mock.calls[0][0] as Producto).ingredientes).toEqual([
+      { nombre: 'Cebolla', quitable: true },
+      { nombre: 'Pimiento verde', quitable: true }
+    ]);
+  });
+
+  it('no deja añadir más de 20 ingredientes, lo mismo que acepta el servidor', () => {
+    const formulario = crear('/admin/crear-producto');
+    for (let i = 0; i < 25; i++) {
+      formulario.anadirIngrediente({ nombre: `Ingrediente ${i}`, quitable: false });
+    }
+    expect(formulario.ingredientes.length).toBe(20);
   });
 });

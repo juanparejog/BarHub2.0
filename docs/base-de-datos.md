@@ -30,6 +30,7 @@ erDiagram
     pedidos ||--|{ detalles_pedidos : contiene
     productos ||--o{ detalles_pedidos : "aparece en"
     productos ||--o{ producto_alergenos : lleva
+    productos ||--o{ producto_ingredientes : tiene
     users ||--o{ caja : "abre / cierra"
     users ||--o{ turnos : trabaja
     users ||--o{ sesiones : abre
@@ -104,6 +105,8 @@ Clientes, empleados y administradores.
 
 `producto_alergenos` (`producto_id`, `alergeno` `varchar(30)`) guarda los alérgenos de cada producto, de los 14 de declaración obligatoria del Reglamento (UE) 1169/2011. Una lista vacía con `alergenos_declarados = 1` significa que no lleva ninguno.
 
+`producto_ingredientes` (`producto_id`, `orden`, `nombre` `varchar(40)`, `quitable` `bit`) guarda los ingredientes de cada producto en el orden en que salen en la carta, escritos por el bar en español. Si `quitable = 1`, el cliente puede pedir el producto sin ese ingrediente; los demás solo se muestran como información.
+
 ### `pedidos` · Pedidos y comandas
 
 | Campo | Tipo | Descripción |
@@ -132,6 +135,8 @@ Clientes, empleados y administradores.
 | `id_producto` | `bigint` FK → `productos.id` | Producto |
 | `cantidad` | `int` | Unidades |
 | `precio_unitario` | `decimal(10,2)` | Precio en el momento del pedido |
+| `sin_ingredientes` | `varchar(900)`, *nullable* | Ingredientes que el cliente pidió quitar, con el nombre que les dio el bar y separados por comas («Cebolla, Pimiento»). Solo los quitables del producto; el precio no cambia |
+| `nota` | `varchar(100)`, *nullable* | Nota del cliente para la cocina («poco hecho»), en una sola línea |
 
 ### `caja` · Turnos de caja
 
@@ -247,6 +252,7 @@ Ninguna guarda un secreto en claro: de los tokens y los códigos solo se guarda 
 | `mesas` → `pedidos` | 1:N | Una mesa acumula pedidos a lo largo del tiempo |
 | `pedidos` ↔ `productos` | N:M | Resuelta con `detalles_pedidos` |
 | `productos` → `producto_alergenos` | 1:N | Alérgenos de cada producto |
+| `productos` → `producto_ingredientes` | 1:N | Ingredientes de cada producto, en orden |
 | `users` → `caja` | 1:N | Quién abre y quién cierra cada caja |
 | `users` → `turnos`, `sesiones`, `tokens_correo`, `codigos_recuperacion` | 1:N | Por `id_user`, sin clave foránea |
 | `users` → `segundo_factor` | 1:1 | Por `id_user`, sin clave foránea |

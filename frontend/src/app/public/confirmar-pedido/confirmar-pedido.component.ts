@@ -8,6 +8,7 @@ import { AvisoService } from '../../shared/avisos/aviso.service';
 import { AuthService } from '../../auth/auth.service';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
+import { traducirIngrediente } from '../../shared/i18n/ingredientes';
 import { type AjustesLocal, AjustesService } from '../../services/ajustes.service';
 import { cabeceraTicket, numeroTicket, pieTicket, tituloTicket } from './ticket';
 
@@ -25,6 +26,9 @@ interface ProductoSeleccionado {
     precio: number;
   };
   cantidad: number;
+  /** Ingredientes quitados en la carta, en español (como los guarda el servidor). */
+  sin?: string[];
+  nota?: string;
 }
 
 interface PedidoTemporal {
@@ -37,6 +41,18 @@ interface PedidoTemporal {
   telefonoContacto?: string | null;
   productos: ProductoSeleccionado[];
   precioTotal: number;
+}
+
+/** «Sin cebolla, pimiento» y «Nota: poco hecha», para el ticket y la tabla del pedido. */
+function detallesDeLinea(item: { sin?: string[]; nota?: string }, traducir: (nombre: string) => string = n => n.toLowerCase()): string[] {
+  const textos: string[] = [];
+  if (item.sin?.length) {
+    textos.push(`Sin ${item.sin.map(traducir).join(', ')}`);
+  }
+  if (item.nota) {
+    textos.push(`Nota: ${item.nota}`);
+  }
+  return textos;
 }
 
 @Component({
@@ -313,7 +329,9 @@ export class ConfirmarPedidoComponent implements OnInit {
         id_producto: item.producto.id,
         cantidad: item.cantidad,
         precioUnitario: item.producto.precio,
-        precio_unitario: item.producto.precio
+        precio_unitario: item.producto.precio,
+        sin: item.sin ?? [],
+        nota: item.nota || null
       }))
     };
   
@@ -391,13 +409,26 @@ export class ConfirmarPedidoComponent implements OnInit {
     return nombreDe(producto, this.idiomas.idioma());
   }
 
+  /** «Sin cebolla, pimiento» en el idioma del cliente; vacío si no se quita nada. */
+  sinTexto(item: ProductoSeleccionado): string {
+    if (!item.sin?.length) {
+      return '';
+    }
+    const idioma = this.idiomas.idioma();
+    return this.idiomas.t('linea.sin', { ingredientes: item.sin.map(n => traducirIngrediente(n, idioma).toLowerCase()).join(', ') });
+  }
+
   /** El ticket sale siempre en español: es la factura simplificada del bar, un documento fiscal. */
   generarTicketPDF(pedidoId: number) {
     if (!this.pedidoTemporal) return;
 
-    const productosFormatted = this.pedidoTemporal.productos.map(item => [
-      { text: `${item.cantidad}x ${item.producto.nombre}`, fontSize: 8, bold: true },
-      { text: (item.producto.precio * item.cantidad).toFixed(2) + ' €', alignment: 'right', fontSize: 8 }
+    const productosFormatted = this.pedidoTemporal.productos.flatMap(item => [
+      [
+        { text: `${item.cantidad}x ${item.producto.nombre}`, fontSize: 8, bold: true },
+        { text: (item.producto.precio * item.cantidad).toFixed(2) + ' €', alignment: 'right', fontSize: 8 }
+      ],
+      // Lo que se ha quitado y la nota, debajo del producto (en español, como el resto del ticket)
+      ...detallesDeLinea(item).map(texto => [{ text: texto, fontSize: 7, margin: [6, 0, 0, 0] }, { text: '' }])
     ]);
 
     let infoPedidoTexto = `MESA: #${this.pedidoTemporal.idMesa}`;

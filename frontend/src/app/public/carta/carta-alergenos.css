@@ -236,3 +236,52 @@
   .carta-paginador:empty {
     display: none;
   }
+
+/* ==========================================================================
+   FICHA DEL PRODUCTO: el nombre abre la ficha con los ingredientes y la nota
+   ========================================================================== */
+.product-title-btn {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.product-title-btn:hover {
+  text-decoration: underline;
+}
+
+.product-ficha-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bs-link-color);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.product-ficha-link:hover {
+  text-decoration: underline;
+}
+
+.ficha-ingredientes li + li {
+  margin-top: 2px;
+}
+
+.ingrediente-fijo {
+  display: inline-flex;
+  align-items: center;
+  color: var(--bs-secondary-color);
+}

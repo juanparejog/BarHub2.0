@@ -13,6 +13,7 @@ import com.daw2.barhub.model.enums.EstadoPedido;
 import com.daw2.barhub.model.enums.TipoPedido;
 import com.daw2.barhub.model.dto.PedidoDto;
 import com.daw2.barhub.model.entity.DetallePedido;
+import com.daw2.barhub.model.entity.IngredienteProducto;
 import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.entity.Pedido;
 import com.daw2.barhub.model.entity.Producto;
@@ -29,13 +30,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class PedidoServiceImpl implements PedidoService {
 
     private static final ZoneId ZONA_LOCAL = ZoneId.of("Europe/Madrid");
     private static final int CANTIDAD_MAXIMA_POR_LINEA = 50;
+    private static final int NOTA_MAXIMA = 100;
 
     @Autowired
     private PedidoRepository pedidoRepository;
@@ -241,7 +248,57 @@ public class PedidoServiceImpl implements PedidoService {
         detalle.setCantidad(cantidad);
         detalle.setPrecioUnitario(new BigDecimal(String.valueOf(producto.getPrecio()))
                 .setScale(2, RoundingMode.HALF_UP));
+        detalle.setSinIngredientes(ingredientesQuitados(producto, detalleDto.getSin()));
+        detalle.setNota(notaLimpia(detalleDto.getNota()));
         return detalle;
+    }
+
+    /**
+     * Los ingredientes que el cliente quita, con el nombre que les dio el bar y en su orden. Solo se
+     * puede quitar lo que el bar ha marcado como quitable; el precio no cambia.
+     */
+    private static String ingredientesQuitados(Producto producto, List<String> pedidos) {
+        if (pedidos == null || pedidos.isEmpty()) {
+            return null;
+        }
+        if (pedidos.size() > 20) {
+            throw new IllegalArgumentException("Linea de pedido no valida.");
+        }
+        Map<String, String> quitables = (producto.getIngredientes() == null ? List.<IngredienteProducto>of()
+                : producto.getIngredientes()).stream()
+                .filter(IngredienteProducto::isQuitable)
+                .map(IngredienteProducto::getNombre)
+                .collect(Collectors.toMap(n -> n.toLowerCase(Locale.ROOT), Function.identity(), (a, b) -> a));
+        List<String> quitados = new ArrayList<>();
+        for (String pedido : pedidos) {
+            String nombre = pedido == null ? null : quitables.get(pedido.strip().toLowerCase(Locale.ROOT));
+            if (nombre == null) {
+                throw new IllegalArgumentException("No se puede quitar ese ingrediente de «" + producto.getNombre() + "».");
+            }
+            if (!quitados.contains(nombre)) {
+                quitados.add(nombre);
+            }
+        }
+        // En el orden de la carta, no en el que llegan
+        List<String> orden = producto.getIngredientes().stream()
+                .map(IngredienteProducto::getNombre).toList();
+        quitados.sort((a, b) -> Integer.compare(orden.indexOf(a), orden.indexOf(b)));
+        return String.join(", ", quitados);
+    }
+
+    /** La nota en una sola linea, sin caracteres de control y con espacios simples; null si queda vacia. */
+    private static String notaLimpia(String nota) {
+        if (nota == null) {
+            return null;
+        }
+        String limpia = nota.replaceAll("\\p{Cntrl}", " ").replaceAll("\\s+", " ").strip();
+        if (limpia.isEmpty()) {
+            return null;
+        }
+        if (limpia.codePointCount(0, limpia.length()) > NOTA_MAXIMA) {
+            throw new IllegalArgumentException("La nota de un producto no puede pasar de " + NOTA_MAXIMA + " caracteres.");
+        }
+        return limpia;
     }
 
     @Override

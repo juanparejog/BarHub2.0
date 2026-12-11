@@ -81,7 +81,7 @@
   }
   
   .bg-purple {
-    background-color: #6b21a8 !important;
+    background-color: #6b21a8;
   }
   
   /* ==========================================================================
@@ -89,6 +89,7 @@
      ========================================================================== */
   .comanda-kds-card {
     background: #ffffff;
+    border: 0;
     border-radius: 20px;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -103,23 +104,23 @@
   
   /* Bordes laterales por estado */
   .comanda-kds-card.estado-border-pendiente {
-    border-left: 6px solid #c2410c !important;
+    border-left: 6px solid #c2410c;
   }
   
   .comanda-kds-card.estado-border-preparado {
-    border-left: 6px solid #0369a1 !important;
+    border-left: 6px solid #0369a1;
   }
   
   .comanda-kds-card.estado-border-listo_para_recoger {
-    border-left: 6px solid #15803d !important;
+    border-left: 6px solid #15803d;
   }
   
   .comanda-kds-card.estado-border-de_camino {
-    border-left: 6px solid #6b21a8 !important;
+    border-left: 6px solid #6b21a8;
   }
   
   .comanda-kds-card.estado-border-servido {
-    border-left: 6px solid #15803d !important;
+    border-left: 6px solid #15803d;
   }
   
   /* Header de la Tarjeta */
@@ -191,6 +192,15 @@
     background: #f8fafc;
     font-size: 0.85rem;
   }
+
+  .comanda-card-footer {
+    background-color: var(--bs-tertiary-bg);
+  }
+
+  .kds-filter-tabs {
+    background-color: var(--bs-body-bg);
+    border: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color);
+  }
   
   /* Lista de Productos */
   .products-list {
@@ -198,8 +208,12 @@
     overflow-y: auto;
   }
   
+  .product-item {
+    border-bottom: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color);
+  }
+
   .product-item:last-child {
-    border-bottom: none !important;
+    border-bottom: none;
   }
   
   .product-qty-badge {
@@ -216,6 +230,12 @@
   .product-name {
     font-size: 0.95rem;
     line-height: 1.3;
+  }
+
+  .product-name,
+  .total-monto,
+  .ubicacion-pedido {
+    color: var(--bs-body-color);
   }
   
   /* ==========================================================================
@@ -277,43 +297,43 @@
   .btn-status-action.active-current,
   :host-context(.dark-theme) .btn-status-action.active-current {
     opacity: 1;
-    cursor: default !important;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2) !important;
+    cursor: default;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
   }
   
   .btn-status-action.active-current.pendiente,
   :host-context(.dark-theme) .btn-status-action.active-current.pendiente {
-    background-color: #c2410c !important;
-    color: #ffffff !important;
-    border-color: #c2410c !important;
+    background-color: #c2410c;
+    color: #ffffff;
+    border-color: #c2410c;
   }
   
   .btn-status-action.active-current.preparado,
   :host-context(.dark-theme) .btn-status-action.active-current.preparado {
-    background-color: #0369a1 !important;
-    color: #ffffff !important;
-    border-color: #0369a1 !important;
+    background-color: #0369a1;
+    color: #ffffff;
+    border-color: #0369a1;
   }
   
   .btn-status-action.active-current.listo_para_recoger,
   :host-context(.dark-theme) .btn-status-action.active-current.listo_para_recoger {
-    background-color: #15803d !important;
-    color: #ffffff !important;
-    border-color: #15803d !important;
+    background-color: #15803d;
+    color: #ffffff;
+    border-color: #15803d;
   }
   
   .btn-status-action.active-current.de_camino,
   :host-context(.dark-theme) .btn-status-action.active-current.de_camino {
-    background-color: #6b21a8 !important;
-    color: #ffffff !important;
-    border-color: #6b21a8 !important;
+    background-color: #6b21a8;
+    color: #ffffff;
+    border-color: #6b21a8;
   }
   
   .btn-status-action.active-current.servido,
   :host-context(.dark-theme) .btn-status-action.active-current.servido {
-    background-color: #15803d !important;
-    color: #ffffff !important;
-    border-color: #15803d !important;
+    background-color: #15803d;
+    color: #ffffff;
+    border-color: #15803d;
   }
   
   /* Badges de tipo de pedido */
@@ -373,7 +393,10 @@
     color: #f8fafc;
   }
   
-  :host-context(.dark-theme) .comanda-kds-card,
+  :host-context(.dark-theme) .comanda-kds-card {
+    background: #1e293b;
+  }
+
   :host-context(.dark-theme) .empty-kds-card {
     background: #1e293b;
     border-color: rgba(255, 255, 255, 0.15);
@@ -382,21 +405,21 @@
   :host-context(.dark-theme) .comanda-card-header,
   :host-context(.dark-theme) .comanda-card-sub-header,
   :host-context(.dark-theme) .comanda-card-footer {
-    background: rgba(15, 23, 42, 0.7) !important;
+    background: rgba(15, 23, 42, 0.7);
   }
   
-  :host-context(.dark-theme) .comanda-card-sub-header small.text-body {
-    color: #f1f5f9 !important;
+  :host-context(.dark-theme) .comanda-card-sub-header .ubicacion-pedido {
+    color: #f1f5f9;
   }
   
   :host-context(.dark-theme) .product-name,
   :host-context(.dark-theme) .total-monto {
-    color: #f8fafc !important;
+    color: #f8fafc;
   }
   
   :host-context(.dark-theme) .kds-filter-tabs {
-    background-color: #1e293b !important;
-    border-color: rgba(255, 255, 255, 0.2) !important;
+    background-color: #1e293b;
+    border-color: rgba(255, 255, 255, 0.2);
   }
   
   :host-context(.dark-theme) .kds-filter-tabs .tab-btn {
@@ -410,14 +433,14 @@
   
   /* Botones NO ACTIVOS en Modo Oscuro */
   :host-context(.dark-theme) .btn-status-action:not(.active-current) {
-    background-color: #0f172a !important;
-    border-color: rgba(255, 255, 255, 0.3) !important;
-    color: #e2e8f0 !important;
+    background-color: #0f172a;
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #e2e8f0;
   }
   
   :host-context(.dark-theme) .btn-status-action:not(.active-current):hover {
-    background-color: #334155 !important;
-    color: #ffffff !important;
+    background-color: #334155;
+    color: #ffffff;
   }
   
   :host-context(.dark-theme) .tipo-pedido-badge.is-mesa {

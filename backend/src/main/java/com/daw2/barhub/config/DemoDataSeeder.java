@@ -61,6 +61,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         cargarCatalogo();
         traducirCatalogo();
         declararAlergenos();
+        ponerIngredientes();
         crearAdministrador();
     }
 
@@ -96,6 +97,22 @@ public class DemoDataSeeder implements CommandLineRunner {
         try (Connection conexion = dataSource.getConnection()) {
             ScriptUtils.executeSqlScript(conexion, new ClassPathResource("demo/demo-alergenos.sql"));
         }
+    }
+
+    /**
+     * Ingredientes de algunos productos de demostracion (la tortilla con cebolla quitable, por
+     * ejemplo). Solo si aun no hay ningun ingrediente en la carta: si el bar ya ha puesto o quitado
+     * los suyos, no se tocan.
+     */
+    private void ponerIngredientes() throws Exception {
+        Integer ingredientes = jdbc.queryForObject("SELECT COUNT(*) FROM producto_ingredientes", Integer.class);
+        if (ingredientes != null && ingredientes > 0) {
+            return;
+        }
+        try (Connection conexion = dataSource.getConnection()) {
+            ScriptUtils.executeSqlScript(conexion, new ClassPathResource("demo/demo-ingredientes.sql"));
+        }
+        log.info("Datos de demostracion: ingredientes de la carta cargados.");
     }
 
     private void crearAdministrador() {

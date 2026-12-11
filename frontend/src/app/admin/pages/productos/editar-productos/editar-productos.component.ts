@@ -1,9 +1,9 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { FormBuilder, FormGroup } from "@angular/forms";
+import { FormArray, FormBuilder, FormGroup } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { switchMap } from "rxjs";
 import { ProductoService } from "../services/producto";
-import { Producto } from "../interface/producto";
+import { Ingrediente, Producto } from "../interface/producto";
 import { ALERGENOS } from "../../../../shared/alergenos/alergenos";
 
 @Component({
@@ -28,8 +28,14 @@ export class EditarProductoComponent implements OnInit {
     imagen: [''],
     // Si el bar ya ha indicado los alérgenos. Sin marcar, la carta dice que se pregunte al personal
     alergenosDeclarados: [false],
-    alergenos: this.fb.group(Object.fromEntries(ALERGENOS.map(a => [a.codigo, false])))
+    alergenos: this.fb.group(Object.fromEntries(ALERGENOS.map(a => [a.codigo, false]))),
+    // Ingredientes en español; los quitables se pueden pedir "sin" desde la carta
+    ingredientes: this.fb.array<FormGroup>([])
   });
+
+  /** Lo mismo que acepta el servidor. */
+  readonly maxIngredientes = 20;
+  readonly maxNombreIngrediente = 40;
 
   readonly listaAlergenos = ALERGENOS;
 
@@ -45,6 +51,20 @@ export class EditarProductoComponent implements OnInit {
     private readonly router: Router,
     private readonly productoService: ProductoService,
   ) { }
+
+  get ingredientes(): FormArray<FormGroup> {
+    return this.formulario.get('ingredientes') as FormArray<FormGroup>;
+  }
+
+  anadirIngrediente(ingrediente: Ingrediente = { nombre: '', quitable: true }): void {
+    if (this.ingredientes.length < this.maxIngredientes) {
+      this.ingredientes.push(this.fb.group({ nombre: [ingrediente.nombre], quitable: [ingrediente.quitable] }));
+    }
+  }
+
+  quitarIngrediente(indice: number): void {
+    this.ingredientes.removeAt(indice);
+  }
 
   ngOnInit(): void {
     if (this.router.url.includes('editar')) {
@@ -143,6 +163,8 @@ export class EditarProductoComponent implements OnInit {
       .subscribe({
         next: (producto: Producto) => {
           const marcados = new Set(producto.alergenos ?? []);
+          this.ingredientes.clear();
+          (producto.ingredientes ?? []).forEach(ingrediente => this.anadirIngrediente(ingrediente));
           this.formulario.reset({
             ...producto,
             alergenosDeclarados: producto.alergenos != null,
@@ -195,10 +217,16 @@ export class EditarProductoComponent implements OnInit {
     });
   }
 
-  /** El producto tal como lo espera la API: los alérgenos como lista, o null si no se han indicado. */
+  /**
+   * El producto tal como lo espera la API: los alérgenos como lista, o null si no se han indicado,
+   * y los ingredientes sin las filas que se han dejado en blanco.
+   */
   private datosDelFormulario(): Producto {
-    const { alergenosDeclarados, alergenos, ...resto } = this.formulario.getRawValue();
+    const { alergenosDeclarados, alergenos, ingredientes, ...resto } = this.formulario.getRawValue();
     const marcados = ALERGENOS.map(a => a.codigo).filter(codigo => alergenos[codigo]);
-    return { ...resto, alergenos: alergenosDeclarados ? marcados : null };
+    const conNombre = (ingredientes as Ingrediente[])
+      .map(i => ({ nombre: (i.nombre ?? '').replace(/\s+/g, ' ').trim(), quitable: !!i.quitable }))
+      .filter(i => i.nombre !== '');
+    return { ...resto, alergenos: alergenosDeclarados ? marcados : null, ingredientes: conNombre };
   }
 }

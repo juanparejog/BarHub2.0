@@ -1,3 +1,9 @@
+/** Ingrediente de un producto, en español. Si es quitable, el cliente puede pedirlo sin él. */
+export interface Ingrediente {
+    nombre:   string,
+    quitable: boolean,
+}
+
 export interface Producto {
     id?:                    number,
     nombre:                 string,
@@ -12,6 +18,8 @@ export interface Producto {
     tipoProducto:          string,
     /** Alérgenos que contiene; null si el bar aún no los ha indicado. */
     alergenos?:             string[] | null,
+    /** Ingredientes en el orden de la carta; vacía si el bar no los ha indicado. */
+    ingredientes?:          Ingrediente[],
     created_at?:            string,
     updated_at?:            string,
 }

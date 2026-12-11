@@ -80,6 +80,28 @@ describe('ConfirmarPedidoComponent', () => {
     expect(componente.procesando).toBe(false);
   });
 
+  it('cada línea lleva lo que se le quita y la nota; en la tabla salen en el idioma del cliente', async () => {
+    localStorage.setItem('pedidoTemporal', JSON.stringify({
+      ...pedidoTemporal,
+      productos: [
+        { producto: { id: 1, nombre: 'Croquetas', precio: 2.5 }, cantidad: 2 },
+        { producto: { id: 9, nombre: 'Tortilla', precio: 3.5 }, cantidad: 1, sin: ['Cebolla', 'Pimiento'], nota: 'poco hecha' }
+      ],
+      precioTotal: 8.5
+    }));
+    const componente = crear({ tarjeta: false, clavePublica: null, pruebas: true });
+    const lineas = componente.pedidoTemporal!.productos;
+    expect(componente.sinTexto(lineas[0])).toBe('');
+    expect(componente.sinTexto(lineas[1])).toBe('linea.sin');
+
+    await componente.finalizarPedido();
+
+    expect(enviado().detalles.map((d: any) => ({ id: d.id_producto, sin: d.sin, nota: d.nota }))).toEqual([
+      { id: 1, sin: [], nota: null },
+      { id: 9, sin: ['Cebolla', 'Pimiento'], nota: 'poco hecha' }
+    ]);
+  });
+
   it('con tarjeta, el servidor crea el intento, Stripe lo cobra y el pedido lleva el id del pago', async () => {
     const componente = crear(conTarjeta);
     expect(componente.tarjetaDisponible).toBe(true);

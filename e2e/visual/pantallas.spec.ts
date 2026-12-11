@@ -14,7 +14,7 @@ const PERSONAL = [
   '/empleado/gestionar-comandas', '/empleado/gestionar-mesas', '/empleado/gestionar-pagos', '/empleado/gestionar-caja',
   '/admin', '/admin/gestionar-pedidos', '/admin/gestionar-productos', '/admin/gestionar-usuarios',
   '/admin/gestionar-mesas', '/admin/metricas', '/admin/registro-jornada', '/admin/auditoria', '/admin/ajustes',
-  '/perfil/datos', '/perfil/seguridad',
+  '/perfil/datos', '/perfil/direccion', '/perfil/cuenta', '/perfil/seguridad', '/perfil/privacidad',
 ];
 
 /**
@@ -40,9 +40,13 @@ async function capturar(page: Page, ruta: string, prefijo: string): Promise<void
   // Los datos llegan después de cargar la página; el tiempo real deja una conexión abierta, así que
   // no se puede esperar a que la red esté en reposo
   await page.waitForTimeout(1500);
+  // Se ocultan con una hoja de estilos en la página, antes de medirla: así el alto de la captura
+  // tampoco depende de cuántas filas haya
+  if (CAMBIANTE[ruta]) {
+    await page.addStyleTag({ content: `${CAMBIANTE[ruta].join(', ')} { display: none !important; }` });
+  }
   await expect.soft(page, ruta).toHaveScreenshot(`${prefijo}-${nombre(ruta)}.png`, {
     fullPage: true,
-    style: CAMBIANTE[ruta] ? `${CAMBIANTE[ruta].join(', ')} { display: none !important; }` : undefined,
     // Playwright espera a que dos capturas seguidas salgan iguales; las pantallas largas o con
     // avisos en tiempo real pueden tardar más de los 10 s de serie
     timeout: 30_000,

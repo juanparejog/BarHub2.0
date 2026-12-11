@@ -12,6 +12,7 @@ import { Usuario } from '../../admin/pages/usuarios/interface/usuario';
 import { ALERGENOS, aptoSin, nombreAlergeno, textoAlergenos } from '../../shared/alergenos/alergenos';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { descripcionDe, nombreDe } from '../../shared/i18n/producto-idioma';
+import { traducirIngrediente } from '../../shared/i18n/ingredientes';
 import { paginar } from '../../shared/paginador/paginar';
 import { AjustesLocal, AjustesService } from '../../services/ajustes.service';
 
@@ -24,9 +25,25 @@ export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
 const MODALIDADES: readonly TipoPedido[] = ['MESA', 'RECOGER', 'DOMICILIO'];
 export type TipoVivienda = 'piso' | 'casa' | 'urbanizacion';
 
-interface ProductoSeleccionado {
+/** Hasta cuántos caracteres puede tener la nota de un producto (lo mismo que acepta el servidor). */
+export const NOTA_MAXIMA = 100;
+
+/**
+ * Una línea del pedido. El mismo producto puede ir en varias líneas si cambia lo que se le quita o
+ * la nota (una tortilla normal y otra sin cebolla).
+ */
+export interface ProductoSeleccionado {
   producto: Producto;
   cantidad: number;
+  /** Ingredientes quitados, con el nombre que les dio el bar (en español). */
+  sin: string[];
+  nota: string;
+}
+
+/** Misma línea: mismo producto, mismos ingredientes quitados y misma nota. */
+function mismaLinea(linea: ProductoSeleccionado, producto: Producto, sin: readonly string[], nota: string): boolean {
+  return linea.producto.id === producto.id && linea.nota === nota
+    && linea.sin.length === sin.length && linea.sin.every(nombre => sin.includes(nombre));
 }
 
 @Component({
@@ -92,6 +109,88 @@ export class CartaComponent implements OnInit {
 
   nombreAlergeno(codigo: string): string {
     return nombreAlergeno(codigo, this.idiomas.idioma());
+  }
+
+  /** Ingrediente en el idioma de la carta (el bar lo escribe en español). */
+  nombreIngrediente(nombre: string): string {
+    return traducirIngrediente(nombre, this.idiomas.idioma());
+  }
+
+  // ---------- Ficha del producto: ingredientes que se pueden quitar y nota ----------
+
+  readonly notaMaxima = NOTA_MAXIMA;
+  /** Producto con la ficha abierta (null: cerrada). */
+  productoAbierto: Producto | null = null;
+  /** Ingredientes quitados en la ficha abierta. */
+  quitados = new Set<string>();
+  notaProducto = '';
+
+  /** Lo que tenía el foco al abrir la ficha, para devolvérselo al cerrarla. */
+  private focoAntesDeLaFicha: HTMLElement | null = null;
+
+  abrirProducto(producto: Producto): void {
+    this.focoAntesDeLaFicha = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.productoAbierto = producto;
+    this.quitados = new Set<string>();
+    this.notaProducto = '';
+    // El foco pasa a la ficha, para que el teclado y el lector de pantalla empiecen en ella
+    setTimeout(() => document.querySelector<HTMLElement>('.ficha-producto')?.focus());
+  }
+
+  cerrarProducto(): void {
+    this.productoAbierto = null;
+    this.focoAntesDeLaFicha?.focus();
+    this.focoAntesDeLaFicha = null;
+  }
+
+  /**
+   * Un clic fuera de la ficha (en el fondo) la cierra. Es un método y no una expresión en la
+   * plantilla porque, si el manejador de un evento devuelve false, Angular cancela la acción del
+   * navegador: un clic en una casilla de la ficha no la marcaría.
+   */
+  cerrarSiEsFuera(evento: MouseEvent): void {
+    if (evento.target === evento.currentTarget) {
+      this.cerrarProducto();
+    }
+  }
+
+  tieneQuitables(producto: Producto): boolean {
+    return (producto.ingredientes ?? []).some(i => i.quitable);
+  }
+
+  alternarIngrediente(nombre: string): void {
+    if (this.quitados.has(nombre)) {
+      this.quitados.delete(nombre);
+    } else {
+      this.quitados.add(nombre);
+    }
+  }
+
+  /** Añade desde la ficha: con lo que se ha quitado y la nota, en su propia línea si hace falta. */
+  anadirDesdeFicha(): void {
+    const producto = this.productoAbierto;
+    if (!producto) {
+      return;
+    }
+    if (!this.datosServicioCompletos) {
+      this.showToastMessage(this.idiomas.t('carta.toast.antesDeAnadir', { falta: this.getMensajeAdvertencia() }), 'error');
+      return;
+    }
+    // En el orden de la carta, para que dos líneas iguales se junten
+    const sin = (producto.ingredientes ?? []).map(i => i.nombre).filter(nombre => this.quitados.has(nombre));
+    const nota = this.notaProducto.replace(/\s+/g, ' ').trim().slice(0, NOTA_MAXIMA);
+    this.sumarLinea(producto, sin, nota);
+    this.cerrarProducto();
+    this.showToastMessage(this.idiomas.t('carta.toast.anadido', { producto: this.nombreProducto(producto) }), 'success');
+  }
+
+  private sumarLinea(producto: Producto, sin: string[], nota: string): void {
+    const linea = this.productosSeleccionados.find(l => mismaLinea(l, producto, sin, nota));
+    if (linea) {
+      linea.cantidad++;
+    } else {
+      this.productosSeleccionados.push({ producto, cantidad: 1, sin, nota });
+    }
   }
 
   /** Estado de la mesa (llega de la API como DISPONIBLE, OCUPADA...) en el idioma elegido. */
@@ -394,28 +493,29 @@ export class CartaComponent implements OnInit {
       return;
     }
 
-    const item = this.productosSeleccionados.find(i => i.producto.id === producto.id);
-    if (item) {
-      item.cantidad++;
-    } else {
-      this.productosSeleccionados.push({ producto, cantidad: 1 });
-    }
+    // El + de la tarjeta añade el producto tal cual, sin quitar nada
+    this.sumarLinea(producto, [], '');
   }
 
+  /** El - de la tarjeta quita primero de la línea sin cambios y, si no hay, de la última añadida. */
   onRemove(producto: Producto) {
-    const index = this.productosSeleccionados.findIndex(i => i.producto.id === producto.id);
-    if (index !== -1) {
-      if (this.productosSeleccionados[index].cantidad > 1) {
-        this.productosSeleccionados[index].cantidad--;
-      } else {
-        this.productosSeleccionados.splice(index, 1);
-      }
+    const lineas = this.productosSeleccionados.filter(i => i.producto.id === producto.id);
+    const linea = lineas.find(l => l.sin.length === 0 && !l.nota) ?? lineas.at(-1);
+    if (!linea) {
+      return;
+    }
+    if (linea.cantidad > 1) {
+      linea.cantidad--;
+    } else {
+      this.productosSeleccionados.splice(this.productosSeleccionados.indexOf(linea), 1);
     }
   }
 
+  /** Unidades de un producto en el pedido, sumando todas sus líneas. */
   getCantidad(producto: Producto): number {
-    const item = this.productosSeleccionados.find(i => i.producto.id === producto.id);
-    return item ? item.cantidad : 0;
+    return this.productosSeleccionados
+      .filter(i => i.producto.id === producto.id)
+      .reduce((total, i) => total + i.cantidad, 0);
   }
 
   getTotalItems(): number {

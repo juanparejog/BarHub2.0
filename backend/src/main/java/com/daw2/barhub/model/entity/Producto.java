@@ -12,8 +12,10 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @NoArgsConstructor
@@ -94,6 +96,27 @@ public class Producto {
         alergenos.clear();
         if (indicados != null) {
             alergenos.addAll(indicados);
+        }
+    }
+
+    /**
+     * Ingredientes, en el orden en que los escribe el bar. Los que son quitables se pueden pedir
+     * "sin" desde la carta; los demas solo se muestran como informacion.
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @CollectionTable(name = "producto_ingredientes", joinColumns = @JoinColumn(name = "producto_id"))
+    @OrderColumn(name = "orden")
+    private List<IngredienteProducto> ingredientes = new ArrayList<>();
+
+    /** Sustituye los ingredientes (null o vacia: ninguno). */
+    public void indicarIngredientes(List<IngredienteProducto> nuevos) {
+        if (ingredientes == null) {
+            ingredientes = new ArrayList<>();
+        }
+        ingredientes.clear();
+        if (nuevos != null) {
+            ingredientes.addAll(nuevos);
         }
     }
 

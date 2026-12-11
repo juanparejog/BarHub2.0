@@ -34,10 +34,15 @@ interface PedidoDto {
 }
 
 interface DetallePedidoDto {
+  id_producto?: number;
+  productoId?: number;
+  producto_nombre?: string;
   productoNombre?: string;
   cantidad: number;
   precioUnitario?: number;
   precio_unitario?: number;
+  sin?: string[];
+  nota?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -134,13 +139,16 @@ export class PedidoService {
   }
 
   private mapDetalleDtoToDetalle(dto: DetallePedidoDto): DetallesPedido {
+    // El servidor envía id_producto y producto_nombre (con guion bajo); se aceptan las dos formas
     return {
       id_pedido: 0,
-      id_producto: 0,
+      id_producto: dto.id_producto ?? dto.productoId ?? 0,
       cantidad: dto.cantidad,
       precio_unitario: dto.precioUnitario ?? dto.precio_unitario ?? 0,
+      sin: dto.sin ?? [],
+      nota: dto.nota ?? null,
       producto: {
-        nombre: dto.productoNombre ?? ''
+        nombre: dto.producto_nombre ?? dto.productoNombre ?? ''
       } as any
     } as DetallesPedido;
   }

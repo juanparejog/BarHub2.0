@@ -153,6 +153,12 @@
                   <tr>
                     <td class="product-name-cell">
                       <span class="product-title">{{ nombreLinea(det) }}</span>
+                      @if (sinLinea(det); as sin) {
+                        <small class="d-block text-body-secondary">{{ sin }}</small>
+                      }
+                      @if (det.nota) {
+                        <small class="d-block text-body-secondary">{{ 'linea.nota' | t: { nota: det.nota } }}</small>
+                      }
                     </td>
                     <td class="text-center">
                       <span class="qty-badge">{{ det.cantidad }}</span>

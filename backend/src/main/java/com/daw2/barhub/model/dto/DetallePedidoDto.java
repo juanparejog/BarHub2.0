@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @NoArgsConstructor
@@ -32,6 +33,12 @@ public class DetallePedidoDto {
     @JsonProperty("precio_unitario")
     private BigDecimal precioUnitario;
 
+    /** Ingredientes quitados (en espanol). Al pedir, solo valen los quitables del producto. */
+    private List<String> sin = new ArrayList<>();
+
+    /** Nota del cliente para esta linea, hasta 100 caracteres. */
+    private String nota;
+
     public static DetallePedidoDto from(DetallePedido detallePedido) {
         if (detallePedido == null) {
             return null;
@@ -51,6 +58,8 @@ public class DetallePedidoDto {
 
         dto.setCantidad(detallePedido.getCantidad());
         dto.setPrecioUnitario(detallePedido.getPrecioUnitario());
+        dto.setSin(separar(detallePedido.getSinIngredientes()));
+        dto.setNota(detallePedido.getNota());
 
         return dto;
     }
@@ -85,6 +94,13 @@ public class DetallePedidoDto {
         detallePedido.setPrecioUnitario(getPrecioUnitario());
 
         return detallePedido;
+    }
+
+    private static List<String> separar(String sinIngredientes) {
+        if (sinIngredientes == null || sinIngredientes.isBlank()) {
+            return new ArrayList<>();
+        }
+        return new ArrayList<>(Arrays.stream(sinIngredientes.split(",")).map(String::strip).toList());
     }
 
     public Long getProductoId() {

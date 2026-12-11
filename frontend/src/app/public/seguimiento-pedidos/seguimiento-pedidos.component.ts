@@ -7,6 +7,7 @@ import { Pedido } from '../interface/pedido';
 import { EstadoPedido } from '../../shared/estados';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
+import { traducirIngrediente } from '../../shared/i18n/ingredientes';
 import { ProductoService } from '../../admin/pages/productos/services/producto';
 
 /** Paso del seguimiento de cada estado del servidor: 2 en cocina, 3 listo o de camino, 4 entregado. */
@@ -301,6 +302,16 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
   }
 
   /** Nombre de una línea del pedido: traducido si el producto sigue en la carta; si no, el guardado. */
+  /** «Sin cebolla» en el idioma del cliente; vacío si no se quitó nada. */
+  sinLinea(det: any): string {
+    const sin: string[] = Array.isArray(det?.sin) ? det.sin : [];
+    if (sin.length === 0) {
+      return '';
+    }
+    const idioma = this.idiomas.idioma();
+    return this.idiomas.t('linea.sin', { ingredientes: sin.map(n => traducirIngrediente(n, idioma).toLowerCase()).join(', ') });
+  }
+
   nombreLinea(det: any): string {
     const producto = this.productosPorId.get(Number(det?.id_producto ?? det?.producto?.id));
     if (producto) {

@@ -94,7 +94,7 @@
             <!-- Info de Tienda de Recogida -->
             <div class="form-field col-full">
               <span class="form-label mb-2">{{ 'carta.recoger.ubicacion' | t }}:</span>
-              <div class="tienda-fixed-info border rounded p-3 bg-body-tertiary d-flex align-items-center gap-3">
+              <div class="tienda-fixed-info rounded p-3 d-flex align-items-center gap-3">
                 <div class="tienda-icon text-success fs-3">
                   <i class="bi bi-geo-alt-fill"></i>
                 </div>
@@ -344,7 +344,9 @@
               </div>
               <div class="product-card-body">
                 <div class="product-info">
-                  <h3 class="product-title" [title]="nombreProducto(producto)">{{ nombreProducto(producto) }}</h3>
+                  <h3 class="product-title" [title]="nombreProducto(producto)">
+                    <button type="button" class="product-title-btn" (click)="abrirProducto(producto)">{{ nombreProducto(producto) }}</button>
+                  </h3>
                   <p class="product-description">
                     {{ descripcionProducto(producto) || ('carta.producto.descripcion' | t) }}
                   </p>
@@ -361,6 +363,10 @@
                       }
                     </ul>
                   }
+                  <button type="button" class="product-ficha-link" (click)="abrirProducto(producto)">
+                    <i class="bi bi-sliders" aria-hidden="true"></i>
+                    {{ (producto.ingredientes?.length ? 'carta.ficha.verIngredientes' : 'carta.ficha.anadirNota') | t }}
+                  </button>
                 </div>
                 <div class="product-card-footer">
                   <span class="product-price">{{ producto.precio | precio }}</span>
@@ -419,4 +425,62 @@
       </div>
     </div>
   </div>
+}
+
+<!-- FICHA DEL PRODUCTO: ingredientes (los quitables con casilla) y nota -->
+@if (productoAbierto; as p) {
+  <!-- Pulsar fuera de la ficha la cierra, igual que Escape o la X -->
+  <div class="modal d-block ficha-producto" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo" tabindex="-1"
+       (keydown.escape)="cerrarProducto()" (click)="cerrarSiEsFuera($event)">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="ficha-titulo">{{ nombreProducto(p) }}</h2>
+          <button type="button" class="btn-close" (click)="cerrarProducto()" [attr.aria-label]="'carta.ficha.cerrar' | t"></button>
+        </div>
+        <div class="modal-body">
+          @if (descripcionProducto(p); as descripcion) {
+            <p class="text-body-secondary">{{ descripcion }}</p>
+          }
+          @if (p.ingredientes?.length) {
+            <fieldset class="mb-3">
+              <legend class="h6 fw-bold">{{ 'carta.ficha.ingredientes' | t }}</legend>
+              <ul class="list-unstyled mb-1 ficha-ingredientes">
+                @for (ingrediente of p.ingredientes; track ingrediente.nombre; let i = $index) {
+                  <li>
+                    @if (ingrediente.quitable) {
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" [id]="'ingrediente-' + i"
+                               [checked]="!quitados.has(ingrediente.nombre)" (change)="alternarIngrediente(ingrediente.nombre)">
+                        <label class="form-check-label" [for]="'ingrediente-' + i">{{ nombreIngrediente(ingrediente.nombre) }}</label>
+                      </div>
+                    } @else {
+                      <span class="ingrediente-fijo"><i class="bi bi-dot" aria-hidden="true"></i>{{ nombreIngrediente(ingrediente.nombre) }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+              @if (tieneQuitables(p)) {
+                <p class="form-text mb-0">{{ 'carta.ficha.quitarAyuda' | t }}</p>
+              }
+            </fieldset>
+          }
+          <label for="ficha-nota" class="form-label fw-bold">{{ 'carta.ficha.nota' | t }}</label>
+          <textarea id="ficha-nota" class="form-control" rows="2" [maxlength]="notaMaxima" [(ngModel)]="notaProducto"
+                    [placeholder]="'carta.ficha.notaEjemplo' | t" aria-describedby="ficha-nota-ayuda"></textarea>
+          <div id="ficha-nota-ayuda" class="form-text">{{ notaProducto.length }}/{{ notaMaxima }}</div>
+          <p class="small text-body-secondary mt-3 mb-0">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ 'carta.ficha.trazas' | t }}
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" (click)="cerrarProducto()">{{ 'carta.ficha.cancelar' | t }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="!datosServicioCompletos" (click)="anadirDesdeFicha()">
+            {{ 'carta.ficha.anadir' | t }} · {{ p.precio | precio }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop show" aria-hidden="true"></div>
 }

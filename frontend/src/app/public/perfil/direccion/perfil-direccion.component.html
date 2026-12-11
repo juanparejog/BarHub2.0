@@ -6,7 +6,7 @@
     <div class="col-md-6">
       <label for="telefono" class="form-label font-size-14 fw-semibold">{{ 'perfil.dir.telefono' | t }} <span class="text-rose" aria-hidden="true">*</span></label>
       <div class="input-group has-validation">
-        <span class="input-group-text bg-body-tertiary border-end-0"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+        <span class="input-group-text border-end-0"><i class="bi bi-telephone" aria-hidden="true"></i></span>
         <input type="tel" id="telefono" class="form-control search-input border-start-0 ps-0" formControlName="telefono"
           autocomplete="tel-national" inputmode="numeric" maxlength="9" placeholder="600123456"
           [class.is-invalid]="invalido('telefono')" [attr.aria-invalid]="invalido('telefono')" aria-describedby="telefono-error">
@@ -17,7 +17,7 @@
     <div class="col-md-6">
       <label for="codigoPostal" class="form-label font-size-14 fw-semibold">{{ 'perfil.dir.cp' | t }} <span class="text-rose" aria-hidden="true">*</span></label>
       <div class="input-group has-validation">
-        <span class="input-group-text bg-body-tertiary border-end-0"><i class="bi bi-mailbox" aria-hidden="true"></i></span>
+        <span class="input-group-text border-end-0"><i class="bi bi-mailbox" aria-hidden="true"></i></span>
         <input type="text" id="codigoPostal" class="form-control search-input border-start-0 ps-0" formControlName="codigoPostal"
           autocomplete="postal-code" inputmode="numeric" maxlength="5"
           [class.is-invalid]="invalido('codigoPostal')" [attr.aria-invalid]="invalido('codigoPostal')" aria-describedby="codigoPostal-error">
@@ -28,7 +28,7 @@
     <div class="col-12">
       <label for="calle" class="form-label font-size-14 fw-semibold">{{ 'perfil.dir.calle' | t }} <span class="text-rose" aria-hidden="true">*</span></label>
       <div class="input-group has-validation">
-        <span class="input-group-text bg-body-tertiary border-end-0"><i class="bi bi-signpost" aria-hidden="true"></i></span>
+        <span class="input-group-text border-end-0"><i class="bi bi-signpost" aria-hidden="true"></i></span>
         <input type="text" id="calle" class="form-control search-input border-start-0 ps-0" formControlName="calle"
           autocomplete="address-line1" maxlength="150"
           [class.is-invalid]="invalido('calle')" [attr.aria-invalid]="invalido('calle')" aria-describedby="calle-error">
@@ -45,7 +45,7 @@
             <span class="card-content">
               <span class="icon-box"><i class="bi bi-building" aria-hidden="true"></i></span>
               <span class="fw-semibold font-size-14">{{ 'perfil.dir.piso' | t }}</span>
-              <small class="text-muted">{{ 'perfil.dir.piso.ayuda' | t }}</small>
+              <small>{{ 'perfil.dir.piso.ayuda' | t }}</small>
             </span>
           </label>
         </div>
@@ -55,7 +55,7 @@
             <span class="card-content">
               <span class="icon-box"><i class="bi bi-houses" aria-hidden="true"></i></span>
               <span class="fw-semibold font-size-14">{{ 'perfil.dir.urb' | t }}</span>
-              <small class="text-muted">{{ 'perfil.dir.urb.ayuda' | t }}</small>
+              <small>{{ 'perfil.dir.urb.ayuda' | t }}</small>
             </span>
           </label>
         </div>
@@ -65,7 +65,7 @@
             <span class="card-content">
               <span class="icon-box"><i class="bi bi-house-door" aria-hidden="true"></i></span>
               <span class="fw-semibold font-size-14">{{ 'perfil.dir.casa' | t }}</span>
-              <small class="text-muted">{{ 'perfil.dir.casa.ayuda' | t }}</small>
+              <small>{{ 'perfil.dir.casa.ayuda' | t }}</small>
             </span>
           </label>
         </div>

@@ -38,4 +38,15 @@ public class DetallePedido {
     @Digits(integer = 10, fraction = 2)
     @JsonProperty("precio_unitario")
     private BigDecimal precioUnitario;
+
+    /**
+     * Ingredientes que el cliente ha pedido quitar, en espanol y separados por comas (la cocina los
+     * ve asi). Solo pueden ser ingredientes quitables del producto; null si no quita ninguno.
+     */
+    @Column(name = "sin_ingredientes", length = 900)
+    private String sinIngredientes;
+
+    /** Nota del cliente para esta linea ("poco hecho"). Null si no hay. */
+    @Column(name = "nota", length = 100)
+    private String nota;
 }

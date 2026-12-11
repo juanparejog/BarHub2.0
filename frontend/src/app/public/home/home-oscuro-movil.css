@@ -15,7 +15,7 @@
 
 :host-context(.dark-theme) .home-bar-titles h1,
 :host-context([data-theme="dark"]) .home-bar-titles h1 {
-  color: #ffffff !important;
+  color: #ffffff;
 }
 
 :host-context(.dark-theme) .lead,
@@ -53,7 +53,7 @@
 
 :host-context(.dark-theme) .btn-bar-outline,
 :host-context([data-theme="dark"]) .btn-bar-outline {
-  color: #ffffff !important;
+  color: #ffffff;
   border-color: #ffffff;
 }
 
@@ -67,7 +67,7 @@
 :host-context(.dark-theme) .btn-bar-subtle,
 :host-context([data-theme="dark"]) .btn-bar-subtle {
   background-color: #334155;
-  color: #f8fafc !important;
+  color: #f8fafc;
 }
 
 :host-context(.dark-theme) .btn-bar-subtle:hover,

@@ -53,6 +53,7 @@ public class ProductoServiceImpl implements ProductoService {
             productoExistente.setImagen(entity.getImagen());
             productoExistente.setTipoProducto(entity.getTipoProducto());
             productoExistente.indicarAlergenos(entity.alergenosIndicados());
+            productoExistente.indicarIngredientes(entity.getIngredientes());
             return productoRepository.save(productoExistente);
         } else {
             return null;

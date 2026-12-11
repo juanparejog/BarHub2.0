@@ -47,7 +47,7 @@
 .input-group:focus-within .input-group-text {
   border-color: var(--bs-primary);
   color: var(--bs-primary);
-  background-color: rgba(var(--bs-primary-rgb), 0.05) !important;
+  background-color: rgba(var(--bs-primary-rgb), 0.05);
 }
 
 /* --- ESTILOS PROFESIONALES PARA TARJETAS DE TIPO DE VIVIENDA --- */
@@ -139,6 +139,7 @@ ng-container {
 }
 
 .tipo-vivienda-card small {
+  color: var(--bs-secondary-color);
   font-size: 0.75rem;
   margin-top: 0.2rem;
   transition: color 0.3s ease;
@@ -174,7 +175,7 @@ ng-container {
 }
 
 .tipo-vivienda-card.active small {
-  color: rgba(var(--bs-primary-rgb), 0.75) !important;
+  color: rgba(var(--bs-primary-rgb), 0.75);
 }
 
 /* --- ESTILOS DE AVATAR INTERACTIVO Y MODAL DRAG & DROP --- */

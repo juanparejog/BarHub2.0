@@ -2,7 +2,9 @@ package com.daw2.barhub.model.dto;
 
 import com.daw2.barhub.model.enums.Alergeno;
 import com.daw2.barhub.model.enums.TipoProducto;
+import com.daw2.barhub.model.entity.IngredienteProducto;
 import com.daw2.barhub.model.entity.Producto;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -12,7 +14,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @NoArgsConstructor
@@ -58,6 +62,10 @@ public class ProductoDto {
     @Size(max = 14)
     private List<@NotNull Alergeno> alergenos;
 
+    /** Ingredientes en espanol, en el orden en que se muestran. Null o vacia: no se indican. */
+    @Size(max = 20)
+    private List<@NotNull @Valid IngredienteDto> ingredientes;
+
     public static ProductoDto from(Producto producto) {
         ProductoDto dto = null;
 
@@ -75,6 +83,8 @@ public class ProductoDto {
             dto.setTipoProducto(producto.getTipoProducto());
             Set<Alergeno> indicados = producto.alergenosIndicados();
             dto.setAlergenos(indicados == null ? null : new ArrayList<>(indicados));
+            dto.setIngredientes(producto.getIngredientes() == null ? new ArrayList<>()
+                    : producto.getIngredientes().stream().map(IngredienteDto::from).toList());
         }
 
         return dto;
@@ -106,8 +116,26 @@ public class ProductoDto {
         producto.setImagen(this.getImagen());
         producto.setTipoProducto(this.getTipoProducto());
         producto.indicarAlergenos(this.getAlergenos());
+        producto.indicarIngredientes(ingredientesSinRepetir());
 
         return producto;
+    }
+
+    /** Los ingredientes limpios; uno repetido (sin distinguir mayusculas) no se puede guardar. */
+    private List<IngredienteProducto> ingredientesSinRepetir() {
+        if (ingredientes == null) {
+            return List.of();
+        }
+        Set<String> vistos = new HashSet<>();
+        List<IngredienteProducto> limpios = new ArrayList<>();
+        for (IngredienteDto ingrediente : ingredientes) {
+            var limpio = ingrediente.to();
+            if (!vistos.add(limpio.getNombre().toLowerCase(Locale.ROOT))) {
+                throw new IllegalArgumentException("El ingrediente «" + limpio.getNombre() + "» está repetido.");
+            }
+            limpios.add(limpio);
+        }
+        return limpios;
     }
 
     /** Una traduccion en blanco cuenta como sin traducir. */

@@ -184,17 +184,6 @@ button:disabled {
 }   
 
 /* Respeta la preferencia del sistema de reducir el movimiento */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 /* ==========================================================================
    COLORES DE LA MARCA: título en Merriweather y azul marino, botón principal
    azul marino (azul de la marca en modo oscuro), foco azul
