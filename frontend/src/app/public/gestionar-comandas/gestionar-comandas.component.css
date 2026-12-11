@@ -60,28 +60,17 @@
     color: #ffffff;
   }
   
-  .kds-filter-tabs .tab-btn.tab-pendiente.active {
-    background: #c2410c;
-    color: #ffffff;
+  /* Pestañas de estado: su color (estado-pedido-* en styles.css), invertido al estar activas */
+  .kds-filter-tabs .tab-btn.tab-estado.active,
+  :host-context(.dark-theme) .kds-filter-tabs .tab-btn.tab-estado.active {
+    background: var(--estado-texto);
+    color: var(--estado-fondo);
   }
-  
-  .kds-filter-tabs .tab-btn.tab-preparado.active {
-    background: #0369a1;
-    color: #ffffff;
-  }
-  
-  .kds-filter-tabs .tab-btn.tab-recoger.active {
-    background: #15803d;
-    color: #ffffff;
-  }
-  
-  .kds-filter-tabs .tab-btn.tab-camino.active {
-    background: #6b21a8;
-    color: #ffffff;
-  }
-  
-  .bg-purple {
-    background-color: #6b21a8;
+
+  .contador-estado {
+    background-color: var(--estado-fondo);
+    color: var(--estado-texto);
+    border: 1px solid color-mix(in srgb, var(--estado-color) 45%, transparent);
   }
   
   /* ==========================================================================
@@ -102,25 +91,9 @@
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
   }
   
-  /* Bordes laterales por estado */
-  .comanda-kds-card.estado-border-pendiente {
-    border-left: 6px solid #c2410c;
-  }
-  
-  .comanda-kds-card.estado-border-preparado {
-    border-left: 6px solid #0369a1;
-  }
-  
-  .comanda-kds-card.estado-border-listo_para_recoger {
-    border-left: 6px solid #15803d;
-  }
-  
-  .comanda-kds-card.estado-border-de_camino {
-    border-left: 6px solid #6b21a8;
-  }
-  
-  .comanda-kds-card.estado-border-servido {
-    border-left: 6px solid #15803d;
+  /* Franja lateral con el color del tipo de pedido (tipo-* en styles.css); el estado va en su distintivo */
+  .comanda-kds-card {
+    border-left: 6px solid var(--tipo-color);
   }
   
   /* Header de la Tarjeta */
@@ -152,40 +125,15 @@
     border-radius: 50%;
   }
   
-  .badge-status.pendiente {
-    background: #fff7ed;
-    color: #c2410c;
-    border: 1px solid #ffedd5;
+  .badge-status {
+    background: var(--estado-fondo);
+    color: var(--estado-texto);
+    border: 1px solid color-mix(in srgb, var(--estado-color) 35%, transparent);
   }
-  .badge-status.pendiente .status-dot { background: #c2410c; }
-  
-  .badge-status.preparado {
-    background: #f0f9ff;
-    color: #0369a1;
-    border: 1px solid #e0f2fe;
+
+  .badge-status .status-dot {
+    background: var(--estado-color);
   }
-  .badge-status.preparado .status-dot { background: #0369a1; }
-  
-  .badge-status.listo_para_recoger {
-    background: #f0fdf4;
-    color: #15803d;
-    border: 1px solid #dcfce7;
-  }
-  .badge-status.listo_para_recoger .status-dot { background: #15803d; }
-  
-  .badge-status.de_camino {
-    background: #f3e8ff;
-    color: #6b21a8;
-    border: 1px solid #e9d5ff;
-  }
-  .badge-status.de_camino .status-dot { background: #6b21a8; }
-  
-  .badge-status.servido {
-    background: #f0fdf4;
-    color: #15803d;
-    border: 1px solid #dcfce7;
-  }
-  .badge-status.servido .status-dot { background: #15803d; }
   
   /* Sub-header */
   .comanda-card-sub-header {
@@ -256,39 +204,14 @@
     transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
   }
   
-  .btn-status-action:hover:not(:disabled) {
+  /* Cada botón lleva la clase de su estado (estado-pedido-*): al pasar por encima toma sus colores */
+  .btn-status-action:hover:not(:disabled),
+  :host-context(.dark-theme) .btn-status-action:hover:not(:disabled) {
     transform: translateY(-1px);
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
-  }
-  
-  .btn-status-action.pendiente:hover:not(:disabled) {
-    border-color: #c2410c;
-    color: #c2410c;
-    background: #fff7ed;
-  }
-  
-  .btn-status-action.preparado:hover:not(:disabled) {
-    border-color: #0369a1;
-    color: #0369a1;
-    background: #f0f9ff;
-  }
-  
-  .btn-status-action.listo_para_recoger:hover:not(:disabled) {
-    border-color: #15803d;
-    color: #15803d;
-    background: #f0fdf4;
-  }
-  
-  .btn-status-action.de_camino:hover:not(:disabled) {
-    border-color: #6b21a8;
-    color: #6b21a8;
-    background: #f3e8ff;
-  }
-  
-  .btn-status-action.servido:hover:not(:disabled) {
-    border-color: #15803d;
-    color: #15803d;
-    background: #f0fdf4;
+    border-color: var(--estado-color);
+    color: var(--estado-texto);
+    background: var(--estado-fondo);
   }
   
   /* ==========================================================================
@@ -299,41 +222,9 @@
     opacity: 1;
     cursor: default;
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
-  }
-  
-  .btn-status-action.active-current.pendiente,
-  :host-context(.dark-theme) .btn-status-action.active-current.pendiente {
-    background-color: #c2410c;
-    color: #ffffff;
-    border-color: #c2410c;
-  }
-  
-  .btn-status-action.active-current.preparado,
-  :host-context(.dark-theme) .btn-status-action.active-current.preparado {
-    background-color: #0369a1;
-    color: #ffffff;
-    border-color: #0369a1;
-  }
-  
-  .btn-status-action.active-current.listo_para_recoger,
-  :host-context(.dark-theme) .btn-status-action.active-current.listo_para_recoger {
-    background-color: #15803d;
-    color: #ffffff;
-    border-color: #15803d;
-  }
-  
-  .btn-status-action.active-current.de_camino,
-  :host-context(.dark-theme) .btn-status-action.active-current.de_camino {
-    background-color: #6b21a8;
-    color: #ffffff;
-    border-color: #6b21a8;
-  }
-  
-  .btn-status-action.active-current.servido,
-  :host-context(.dark-theme) .btn-status-action.active-current.servido {
-    background-color: #15803d;
-    color: #ffffff;
-    border-color: #15803d;
+    background-color: var(--estado-texto);
+    color: var(--estado-fondo);
+    border-color: var(--estado-texto);
   }
   
   /* Badges de tipo de pedido */
@@ -352,21 +243,11 @@
     font-size: 1.1rem;
   }
   
-  .tipo-pedido-badge.is-mesa {
-    background: #f1f5f9;
-    color: #0f172a;
-  }
-  
-  .tipo-pedido-badge.is-domicilio {
-    background: #f3e8ff;
-    color: #6b21a8;
-    border: 1px solid #e9d5ff;
-  }
-  
-  .tipo-pedido-badge.is-recoger {
-    background: #fef3c7;
-    color: #92400e;
-    border: 1px solid #fde68a;
+  /* Colores del tipo de la tarjeta (tipo-* en styles.css) */
+  .tipo-pedido-badge {
+    background: var(--tipo-fondo);
+    color: var(--tipo-texto);
+    border: 1px solid color-mix(in srgb, var(--tipo-color) 35%, transparent);
   }
   
   /* Estado Vacío */
@@ -438,16 +319,6 @@
     color: #e2e8f0;
   }
   
-  :host-context(.dark-theme) .btn-status-action:not(.active-current):hover {
-    background-color: #334155;
-    color: #ffffff;
-  }
-  
-  :host-context(.dark-theme) .tipo-pedido-badge.is-mesa {
-    background: #334155;
-    color: #ffffff;
-  }
-  
   :host-context(.dark-theme) .product-qty-badge {
     background: #334155;
     color: #ffffff;
@@ -460,70 +331,6 @@
 
 :host-context(.dark-theme) .pedido-num {
   color: #cbd5e1;
-}
-
-:host-context(.dark-theme) .badge-status.pendiente {
-  background: #412e16;
-  color: #f8b396;
-}
-
-:host-context(.dark-theme) .badge-status.preparado {
-  background: #163041;
-  color: #6ec7f7;
-}
-
-:host-context(.dark-theme) .badge-status.listo_para_recoger {
-  background: #164123;
-  color: #58e48d;
-}
-
-:host-context(.dark-theme) .badge-status.de_camino {
-  background: #2a1641;
-  color: #c699eb;
-}
-
-
-:host-context(.dark-theme) .badge-status.servido {
-  background: #164123;
-  color: #58e48d;
-}
-
-
-:host-context(.dark-theme) .btn-status-action.pendiente:hover:not(:disabled) {
-  background: #4d3619;
-  color: #fabfa8;
-}
-
-:host-context(.dark-theme) .btn-status-action.preparado:hover:not(:disabled) {
-  background: #19384d;
-  color: #81cef8;
-}
-
-:host-context(.dark-theme) .btn-status-action.listo_para_recoger:hover:not(:disabled) {
-  background: #194d29;
-  color: #96eeb7;
-}
-
-:host-context(.dark-theme) .btn-status-action.de_camino:hover:not(:disabled) {
-  background: #32194d;
-  color: #cba1ed;
-}
-
-
-:host-context(.dark-theme) .btn-status-action.servido:hover:not(:disabled) {
-  background: #194d29;
-  color: #96eeb7;
-}
-
-
-:host-context(.dark-theme) .tipo-pedido-badge.is-domicilio {
-  background: #2a1641;
-  color: #c699eb;
-}
-
-:host-context(.dark-theme) .tipo-pedido-badge.is-recoger {
-  background: #413816;
-  color: #f6c2a2;
 }
 
 :host-context(.dark-theme) .empty-icon-circle {

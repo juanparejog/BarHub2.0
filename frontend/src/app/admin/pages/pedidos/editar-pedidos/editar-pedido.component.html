@@ -8,7 +8,12 @@
       <!-- Lo que no se edita: viene del pedido que hizo el cliente -->
       <dl class="row small mb-4">
         <dt class="col-sm-4">Tipo</dt>
-        <dd class="col-sm-8">{{ nombreEstado(tipo) }}</dd>
+        <dd class="col-sm-8">
+          <span class="distintivo-tipo" [ngClass]="claseTipo(tipo)">
+            <i class="bi" [ngClass]="ICONO_TIPO[tipo]" aria-hidden="true"></i>
+            {{ nombreEstado(tipo) }}
+          </span>
+        </dd>
         @if (tipo === 'MESA') {
           <dt class="col-sm-4">Mesa</dt>
           <dd class="col-sm-8">#{{ pedido.id_mesa }}</dd>

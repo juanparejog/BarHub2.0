@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 
 import { DialogService } from '../../../main/services/shared/services/dialog.service';
 import { AjustesLocal, AjustesService } from '../../../services/ajustes.service';
-import { AjustesLocalComponent } from './ajustes-local.component';
+import { AjustesLocalComponent, leerImporte } from './ajustes-local.component';
 
 function ajustesDePrueba(cambios: Partial<AjustesLocal> = {}): AjustesLocal {
   return {
@@ -86,6 +86,44 @@ describe('AjustesLocalComponent', () => {
     expect(guardar).not.toHaveBeenCalled();
     expect(componente.sinFormaDePedir).toBe(true);
     expect(componente.errores).toHaveLength(1);
+  });
+
+  it('el pedido mínimo a domicilio se escribe con coma y se envía como número; vacío o 0 es sin mínimo', () => {
+    leer.mockReturnValue(of(ajustesDePrueba({ pedidoDomicilio: true, domicilioMinimo: 10, domicilioExigeComida: true })));
+    guardar.mockImplementation((a: AjustesLocal) => of(a));
+    const fixture = crear();
+    const componente = fixture.componentInstance;
+
+    expect(componente.formulario.controls.domicilioMinimo.value).toBe('10,00');
+    expect(componente.formulario.controls.domicilioExigeComida.value).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#aj-domicilioMinimo')).not.toBeNull();
+
+    componente.formulario.patchValue({ domicilioMinimo: '12,5' });
+    componente.guardar();
+    expect(guardar.mock.calls[0][0].domicilioMinimo).toBe(12.5);
+    expect(guardar.mock.calls[0][0].domicilioExigeComida).toBe(true);
+
+    componente.formulario.patchValue({ domicilioMinimo: '' });
+    componente.guardar();
+    expect(guardar.mock.calls[1][0].domicilioMinimo).toBeNull();
+
+    for (const malo of ['600', '10,555', 'diez', '-5']) {
+      componente.formulario.patchValue({ domicilioMinimo: malo });
+      componente.guardar();
+    }
+    expect(guardar).toHaveBeenCalledTimes(2);
+
+    expect(leerImporte('0')).toBeNull();
+    expect(leerImporte(' 9.90 ')).toBe(9.9);
+  });
+
+  it('sin pedidos a domicilio no enseña sus condiciones', () => {
+    leer.mockReturnValue(of(ajustesDePrueba({ pedidoDomicilio: false })));
+    const fixture = crear();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('#aj-domicilioMinimo')).toBeNull();
+    expect(fixture.componentInstance.formulario.controls.domicilioMinimo.value).toBe('');
+    expect(fixture.componentInstance.formulario.controls.domicilioExigeComida.value).toBe(false);
   });
 
   it('enseña los motivos que da el servidor', () => {

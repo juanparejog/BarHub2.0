@@ -10,7 +10,8 @@ describe('CartaComponent: ajustes del local', () => {
   const idiomas = {
     idioma: () => 'es',
     t: (clave: any, parametros?: any) => traducir('es', clave, parametros),
-    tSiExiste: (clave: string, porDefecto: string) => traducirSiExiste('es', clave, porDefecto)
+    tSiExiste: (clave: string, porDefecto: string) => traducirSiExiste('es', clave, porDefecto),
+    precio: (valor: number) => `${valor.toFixed(2).replace('.', ',')} €`
   };
 
   function ajustes(cambios: Partial<AjustesLocal> = {}): AjustesLocal {
@@ -100,5 +101,27 @@ describe('CartaComponent: ajustes del local', () => {
     carta.idMesa = 2;
     expect(carta.datosServicioCompletos).toBe(true);
     expect(carta.tokenMesa).toBeNull();
+  });
+
+  it('a domicilio enseña las condiciones del local y no deja seguir hasta cumplirlas', () => {
+    const carta = crear(ajustes({ domicilioMinimo: 10, domicilioExigeComida: true }));
+    const cerveza = { id: 2, nombre: 'Cerveza', descripcion: '', precio: 2.5, imagen: '', tipoProducto: 'BEBIDA' };
+    const tortilla = { id: 1, nombre: 'Tortilla', descripcion: '', precio: 4.5, imagen: '', tipoProducto: 'TAPA' };
+    carta.seleccionarTipoPedido('DOMICILIO');
+    expect(carta.condicionesDomicilio).toEqual(['Pedido mínimo a domicilio: 10,00 €.', 'Las bebidas, con algo de comer.']);
+
+    carta.productosSeleccionados = [{ producto: tortilla, cantidad: 2, sin: [], nota: '' }];
+    expect(carta.avisoDomicilio).toBe('Pedido mínimo a domicilio: 10,00 €. Te faltan 1,00 €.');
+
+    carta.productosSeleccionados = [{ producto: cerveza, cantidad: 6, sin: [], nota: '' }];
+    expect(carta.avisoDomicilio).toBe('A domicilio no se pueden pedir solo bebidas: añade algo de comer.');
+
+    carta.productosSeleccionados.push({ producto: tortilla, cantidad: 1, sin: [], nota: '' });
+    expect(carta.avisoDomicilio).toBeNull();
+
+    // Para recoger no hay condiciones
+    carta.productosSeleccionados = [{ producto: cerveza, cantidad: 1, sin: [], nota: '' }];
+    carta.seleccionarTipoPedido('RECOGER');
+    expect(carta.avisoDomicilio).toBeNull();
   });
 });

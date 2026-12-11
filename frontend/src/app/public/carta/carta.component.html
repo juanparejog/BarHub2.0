@@ -21,7 +21,7 @@
           <legend class="visually-hidden">{{ 'carta.modalidad' | t }}</legend>
           @if (admite('MESA')) {
             <button type="button"
-              class="btn-switch"
+              class="btn-switch tipo-mesa"
               [class.active]="tipoPedido === 'MESA'"
               (click)="seleccionarTipoPedido('MESA')">
               <i class="bi bi-shop"></i> {{ 'carta.modalidad.mesa' | t }}
@@ -30,7 +30,7 @@
 
           @if (admite('RECOGER')) {
             <button type="button"
-              class="btn-switch"
+              class="btn-switch tipo-recoger"
               [class.active]="tipoPedido === 'RECOGER'"
               (click)="seleccionarTipoPedido('RECOGER')">
               <i class="bi bi-bag-check-fill"></i> {{ 'carta.modalidad.recoger' | t }}
@@ -39,7 +39,7 @@
 
           @if (admite('DOMICILIO')) {
             <button type="button"
-              class="btn-switch"
+              class="btn-switch tipo-domicilio"
               [class.active]="tipoPedido === 'DOMICILIO'"
               (click)="seleccionarTipoPedido('DOMICILIO')">
               <i class="bi bi-truck"></i> {{ 'carta.modalidad.domicilio' | t }}
@@ -136,6 +136,12 @@
       <!-- Opción 3: DOMICILIO -->
       @if (tipoPedido === 'DOMICILIO') {
         <div class="modalidad-body">
+          @if (condicionesDomicilio.length) {
+            <p class="condiciones-domicilio tipo-domicilio mb-3">
+              <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+              {{ condicionesDomicilio.join(' ') }}
+            </p>
+          }
           <!-- Banner de sugerencia con los datos del perfil -->
           <div class="profile-suggestion-banner mb-3 p-3 rounded border d-flex justify-content-between align-items-center" style="background-color: var(--card-bg); border-color: var(--border-color) !important;">
             <div class="d-flex align-items-center gap-2">
@@ -408,6 +414,11 @@
 @if (hayProductosSeleccionados()) {
   <div class="floating-cart-bar">
     <div class="floating-cart-container">
+      @if (avisoDomicilio; as aviso) {
+        <output class="aviso-domicilio" aria-live="polite">
+          <i class="bi bi-info-circle-fill" aria-hidden="true"></i> {{ aviso }}
+        </output>
+      }
       <div class="floating-cart-content">
         <div class="cart-info">
           <output class="cart-items-count" aria-live="polite">
@@ -418,7 +429,7 @@
             <span class="cart-total-amount">{{ calcularTotal() | precio }}</span>
           </div>
         </div>
-        <button class="btn-confirm-order" [disabled]="!datosServicioCompletos" (click)="confirmarPedido()">
+        <button class="btn-confirm-order" [disabled]="!datosServicioCompletos || !!avisoDomicilio" (click)="confirmarPedido()">
           <span>{{ 'carta.carrito.confirmar' | t }}</span>
           <i class="bi bi-arrow-right"></i>
         </button>

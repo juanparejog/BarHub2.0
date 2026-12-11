@@ -87,8 +87,8 @@
                   <td>
                     <div class="d-flex flex-column align-items-start gap-1">
                       @let tipo = tipoDePedido(pedido.tipo_pedido);
-                      <span class="badge bg-secondary-subtle text-secondary-emphasis">
-                        <i class="bi me-1" [ngClass]="ICONO_TIPO[tipo]" aria-hidden="true"></i>
+                      <span class="distintivo-tipo" [ngClass]="claseTipo(tipo)">
+                        <i class="bi" [ngClass]="ICONO_TIPO[tipo]" aria-hidden="true"></i>
                         {{ nombreEstado(tipo) }}
                       </span>
                       @switch (tipo) {

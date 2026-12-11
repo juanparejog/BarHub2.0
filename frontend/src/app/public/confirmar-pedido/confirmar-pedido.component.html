@@ -26,7 +26,7 @@
           <!-- Tarjeta Modalidad / Destino -->
           <section class="info-card">
             <div class="card-header-flex">
-              <div class="modalidad-badge-icon">
+              <div class="modalidad-badge-icon" [ngClass]="claseTipo(pedidoTemporal.tipoPedido)">
                 <i class="bi" [class.bi-shop]="!tipoPedidoDomicilio && !tipoPedidoRecoger" [class.bi-bag-check-fill]="tipoPedidoRecoger" [class.bi-truck]="tipoPedidoDomicilio"></i>
               </div>
               <div>

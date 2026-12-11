@@ -31,42 +31,42 @@
 
       <button
         type="button"
-        class="tab-btn tab-pendiente"
+        class="tab-btn tab-estado estado-pedido-pendiente"
         [class.active]="filtroEstado === 'pendiente'"
         (click)="filtroEstado = 'pendiente'">
         <span class="material-icons fs-6 me-1">local_fire_department</span>
         <span>En Cocina</span>
-        <span class="badge bg-warning text-dark ms-1">{{ getCountPorEstado('pendiente') }}</span>
+        <span class="badge contador-estado ms-1">{{ getCountPorEstado('pendiente') }}</span>
       </button>
 
       <button
         type="button"
-        class="tab-btn tab-preparado"
+        class="tab-btn tab-estado estado-pedido-preparado"
         [class.active]="filtroEstado === 'preparado'"
         (click)="filtroEstado = 'preparado'">
         <span class="material-icons fs-6 me-1">done_all</span>
         <span>Listos</span>
-        <span class="badge bg-info text-dark ms-1">{{ getCountPorEstado('preparado') }}</span>
+        <span class="badge contador-estado ms-1">{{ getCountPorEstado('preparado') }}</span>
       </button>
 
       <button
         type="button"
-        class="tab-btn tab-recoger"
+        class="tab-btn tab-estado estado-pedido-listo_para_recoger"
         [class.active]="filtroEstado === 'listo_para_recoger'"
         (click)="filtroEstado = 'listo_para_recoger'">
         <span class="material-icons fs-6 me-1">shopping_bag</span>
         <span>Para Recoger</span>
-        <span class="badge bg-success text-white ms-1">{{ getCountPorEstado('listo_para_recoger') }}</span>
+        <span class="badge contador-estado ms-1">{{ getCountPorEstado('listo_para_recoger') }}</span>
       </button>
 
       <button
         type="button"
-        class="tab-btn tab-camino"
+        class="tab-btn tab-estado estado-pedido-de_camino"
         [class.active]="filtroEstado === 'de_camino'"
         (click)="filtroEstado = 'de_camino'">
         <span class="material-icons fs-6 me-1">delivery_dining</span>
         <span>De Camino</span>
-        <span class="badge bg-purple text-white ms-1">{{ getCountPorEstado('de_camino') }}</span>
+        <span class="badge contador-estado ms-1">{{ getCountPorEstado('de_camino') }}</span>
       </button>
     </div>
   </header>
@@ -94,19 +94,19 @@
           [style.animation-delay]="(i * 0.04) + 's'">
           <div
             class="card comanda-kds-card h-100 shadow-sm"
-            [ngClass]="'estado-border-' + (pedido.estado || 'pendiente').toLowerCase()">
+            [ngClass]="getTipoPedidoClass(pedido)">
             <!-- HEADER TARJETA COMANDA -->
             <div class="comanda-card-header p-3 d-flex align-items-center justify-content-between">
               <div class="d-flex align-items-center gap-2">
                 <!-- BADGES DE TIPO DE PEDIDO -->
-                <div class="tipo-pedido-badge" [ngClass]="getTipoPedidoClass(pedido)">
+                <div class="tipo-pedido-badge">
                   <span class="material-icons">{{ getTipoPedidoIcon(pedido) }}</span>
                   <span>{{ getTipoPedidoLabel(pedido) }}</span>
                 </div>
                 <span class="pedido-num">#{{ pedido.id }}</span>
               </div>
               <!-- BADGE DE ESTADO ACTUAL -->
-              <span class="badge-status" [ngClass]="(pedido.estado || 'pendiente').toLowerCase()">
+              <span class="badge-status" [ngClass]="claseColorEstado(pedido.estado || 'pendiente')">
                 <span class="status-dot"></span>
                 {{ getLabelEstado(pedido.estado) }}
               </span>
@@ -179,7 +179,7 @@
                     type="button"
                     class="btn btn-status-action flex-fill"
                     [class.active-current]="(pedido.estado || '').toLowerCase() === estOpt.value"
-                    [ngClass]="estOpt.value"
+                    [ngClass]="claseColorEstado(estOpt.value)"
                     [disabled]="(pedido.estado || '').toLowerCase() === estOpt.value"
                     (click)="cambiarEstado(pedido, estOpt.value)">
                     <span class="material-icons fs-6 me-1">{{ estOpt.icon }}</span>

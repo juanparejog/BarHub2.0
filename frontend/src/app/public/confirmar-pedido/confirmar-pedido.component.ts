@@ -11,6 +11,8 @@ import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-id
 import { traducirIngrediente } from '../../shared/i18n/ingredientes';
 import { type AjustesLocal, AjustesService } from '../../services/ajustes.service';
 import { cabeceraTicket, numeroTicket, pieTicket, tituloTicket } from './ticket';
+import { claseTipo } from '../../shared/estados';
+import { motivoDomicilio, textoMotivoDomicilio } from '../../shared/reglas-domicilio';
 
 export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
 
@@ -24,6 +26,8 @@ interface ProductoSeleccionado {
   producto: ProductoTraducible & {
     id: number;
     precio: number;
+    /** BEBIDA, TAPA...: para las condiciones de los pedidos a domicilio. */
+    tipoProducto?: string | null;
   };
   cantidad: number;
   /** Ingredientes quitados en la carta, en español (como los guarda el servidor). */
@@ -71,6 +75,8 @@ export class ConfirmarPedidoComponent implements OnInit {
   procesando = false;
 
   pedidoTemporal: PedidoTemporal | null = null;
+  /** Clase con el color del tipo de pedido (tipo-mesa, tipo-recoger o tipo-domicilio). */
+  readonly claseTipo = claseTipo;
   metodoPago: string = 'efectivo';
   /** Ajustes del local (si acepta efectivo y los datos del ticket): null mientras llegan. */
   ajustes: AjustesLocal | null = null;
@@ -202,6 +208,15 @@ export class ConfirmarPedidoComponent implements OnInit {
       return;
     }
 
+    // 2. Las condiciones del local a domicilio (mínimo, no solo bebidas), antes de cobrar nada
+    const avisoDomicilio = this.pedidoTemporal.tipoPedido === 'DOMICILIO'
+      ? textoMotivoDomicilio(motivoDomicilio(this.ajustes, this.pedidoTemporal.productos), this.idiomas)
+      : null;
+    if (avisoDomicilio) {
+      this.showToastMessage(avisoDomicilio, 'error');
+      return;
+    }
+
     this.procesando = true;
     let pagoId: string | null = null;
     if (this.metodoPago?.toLowerCase() === 'tarjeta') {
@@ -239,7 +254,7 @@ export class ConfirmarPedidoComponent implements OnInit {
       return null;
     }
     try {
-      const intento = await firstValueFrom(this.pagos.crearIntento(this.lineasDePago()));
+      const intento = await firstValueFrom(this.pagos.crearIntento(this.lineasDePago(), this.pedidoTemporal?.tipoPedido));
       const resultado = await this.stripe.confirmCardPayment(intento.clientSecret, { payment_method: { card: this.card } });
       if (resultado.error) {
         // El mensaje de Stripe ya viene en el idioma elegido (tarjeta rechazada, sin fondos...)

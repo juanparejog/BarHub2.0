@@ -3,7 +3,7 @@ import { EMPTY, Subject } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { DetallesService } from '../../admin/pages/detalles_pedidos/services/detalle';
 import { PedidoService } from '../../admin/pages/pedidos/services/pedido';
-import { EstadoPedido } from '../../shared/estados';
+import { EstadoPedido, claseColorEstado, claseTipo } from '../../shared/estados';
 import { ProductoService } from '../../admin/pages/productos/services/producto';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { AvisoSonoroService } from '../../services/aviso-sonoro.service';
@@ -33,6 +33,9 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
   filtroEstado: string = 'TODOS';
   
   private readonly destroy$ = new Subject<void>();
+
+  /** Clase con los colores de un estado (estado-pedido-*), para el distintivo y los botones. */
+  readonly claseColorEstado = claseColorEstado;
 
   /** Comanda que se está imprimiendo (se pinta solo en la impresión). */
   comandaImpresa: any = null;
@@ -146,8 +149,9 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
   /* ==========================================
      LÓGICA DE CLASIFICACIÓN Y ESTADOS
      ========================================== */
+  /** Clase con el color del tipo (tipo-mesa, tipo-recoger o tipo-domicilio): franja de la tarjeta y distintivo. */
   getTipoPedidoClass(pedido: any): string {
-    return `is-${tipoComanda(pedido).toLowerCase()}`;
+    return claseTipo(tipoComanda(pedido));
   }
 
   getTipoPedidoIcon(pedido: any): string {
@@ -170,9 +174,9 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
    * Genera las opciones de estado dinámicas según el tipo de pedido
    */
   getEstadosParaPedido(pedido: any): EstadoOpcion[] {
-    const tipoClass = this.getTipoPedidoClass(pedido);
+    const tipo = tipoComanda(pedido);
 
-    if (tipoClass === 'is-domicilio') {
+    if (tipo === 'DOMICILIO') {
       return [
         { value: 'pendiente', label: 'En Cocina', icon: 'local_fire_department' },
         { value: 'preparado', label: 'Listo', icon: 'done' },
@@ -181,7 +185,7 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
       ];
     }
 
-    if (tipoClass === 'is-recoger') {
+    if (tipo === 'RECOGER') {
       return [
         { value: 'pendiente', label: 'En Cocina', icon: 'local_fire_department' },
         { value: 'listo_para_recoger', label: 'Listo p/ Recoger', icon: 'shopping_bag' },

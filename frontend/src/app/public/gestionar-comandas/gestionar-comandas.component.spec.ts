@@ -78,6 +78,22 @@ describe('GestionarComandasComponent', () => {
     expect(pantalla.alergenosDe({ id_producto: 99 })).toBeNull();
   });
 
+  it('colorea cada tarjeta por su tipo y da a cada tipo sus propios pasos', () => {
+    const pantalla = crear();
+    const recoger = { ...pedido(5), tipoPedido: 'RECOGER' };
+    const domicilio = { ...pedido(6), tipo_pedido: 'DOMICILIO', tipoPedido: undefined };
+
+    expect(pantalla.getTipoPedidoClass(pedido(4))).toBe('tipo-mesa');
+    expect(pantalla.getTipoPedidoClass(recoger)).toBe('tipo-recoger');
+    expect(pantalla.getTipoPedidoClass(domicilio)).toBe('tipo-domicilio');
+
+    expect(pantalla.getEstadosParaPedido(pedido(4)).map(e => e.value)).toEqual(['pendiente', 'preparado', 'servido']);
+    expect(pantalla.getEstadosParaPedido(recoger).map(e => e.value)).toEqual(['pendiente', 'listo_para_recoger', 'servido']);
+    expect(pantalla.getEstadosParaPedido(domicilio).map(e => e.value))
+      .toEqual(['pendiente', 'preparado', 'de_camino', 'servido']);
+    expect(pantalla.claseColorEstado('de_camino')).toBe('estado-pedido-de_camino');
+  });
+
   it('imprime solo la comanda elegida y lo deja todo como estaba al terminar', () => {
     const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {
       expect(document.body.classList.contains('imprimiendo-comanda')).toBe(true);

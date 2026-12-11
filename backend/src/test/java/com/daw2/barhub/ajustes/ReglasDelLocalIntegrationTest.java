@@ -7,6 +7,9 @@ import com.daw2.barhub.auth.models.User;
 import com.daw2.barhub.auth.repository.RoleRepository;
 import com.daw2.barhub.auth.repository.UserRepository;
 import com.daw2.barhub.auth.correo.CorreoService;
+import com.daw2.barhub.model.entity.Producto;
+import com.daw2.barhub.model.enums.TipoProducto;
+import com.daw2.barhub.model.repository.ProductoRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +24,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import java.math.BigDecimal;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,7 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Lo que el bar desactiva en sus ajustes tambien lo rechaza el servidor: formas de pedir, pago en
- * efectivo, registro de clientes y apertura de la caja. Cada prueba se deshace al terminar.
+ * efectivo, registro de clientes, apertura de la caja y condiciones de los pedidos a domicilio. Cada
+ * prueba se deshace al terminar.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -53,8 +59,13 @@ class ReglasDelLocalIntegrationTest {
     private RoleRepository roleRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private ProductoRepository productoRepository;
     @MockitoBean
     private CorreoService correo;
+
+    private Long tortilla;
+    private Long cerveza;
 
     @BeforeEach
     void crearEmpleado() {
@@ -68,6 +79,30 @@ class ReglasDelLocalIntegrationTest {
                 .apellido1("Tests")
                 .roles(new HashSet<>(Set.of(role)))
                 .build());
+        tortilla = producto("Tortilla de reglas", 4.5, TipoProducto.TAPA);
+        cerveza = producto("Cerveza de reglas", 2.5, TipoProducto.BEBIDA);
+    }
+
+    private Long producto(String nombre, double precio, TipoProducto tipo) {
+        Producto producto = new Producto();
+        producto.setNombre(nombre);
+        producto.setPrecio(precio);
+        producto.setTipoProducto(tipo);
+        return productoRepository.saveAndFlush(producto).getId();
+    }
+
+    /** Pedido en efectivo, sin sesión, con estas líneas (id del producto y cantidad, por parejas). */
+    private String pedidoCon(String tipo, long... lineas) throws Exception {
+        List<Map<String, Object>> detalles = new java.util.ArrayList<>();
+        for (int i = 0; i < lineas.length; i += 2) {
+            detalles.add(Map.of("id_producto", lineas[i], "cantidad", lineas[i + 1]));
+        }
+        return mapper.writeValueAsString(Map.of(
+                "tipoPedido", tipo,
+                "direccionEnvio", "Calle Mayor 1, 06001 Badajoz",
+                "telefonoContacto", "600000000",
+                "metodoPago", "EFECTIVO",
+                "detalles", detalles));
     }
 
     @AfterEach
@@ -116,6 +151,41 @@ class ReglasDelLocalIntegrationTest {
         mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedido("DOMICILIO", "EFECTIVO")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Este local no hace pedidos a domicilio."));
+    }
+
+    @Test
+    void aDomicilioHayQueLlegarAlPedidoMinimoYSoloADomicilio() throws Exception {
+        ajustesCon(Map.of("domicilioMinimo", new BigDecimal("10"), "domicilioExigeComida", false));
+
+        // Dos tortillas: 9 €
+        mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedidoCon("DOMICILIO", tortilla, 2)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El pedido mínimo a domicilio es de 10,00 €."));
+        // Tres: 13,50 €
+        mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedidoCon("DOMICILIO", tortilla, 3)))
+                .andExpect(status().isCreated());
+        // Para recoger no hay mínimo
+        mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedidoCon("RECOGER", tortilla, 1)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void siElLocalLoPideUnPedidoADomicilioNoPuedeSerSoloDeBebidas() throws Exception {
+        ajustesCon(Map.of("domicilioMinimo", new BigDecimal("0"), "domicilioExigeComida", true));
+
+        mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedidoCon("DOMICILIO", cerveza, 6)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Un pedido a domicilio no puede ser solo de bebidas: añade algo de comer."));
+        mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON)
+                        .content(pedidoCon("DOMICILIO", cerveza, 6, tortilla, 1)))
+                .andExpect(status().isCreated());
+        // Para recoger, solo bebidas vale
+        mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedidoCon("RECOGER", cerveza, 2)))
+                .andExpect(status().isCreated());
+
+        ajustesCon(Map.of("domicilioExigeComida", false));
+        mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedidoCon("DOMICILIO", cerveza, 6)))
+                .andExpect(status().isCreated());
     }
 
     @Test

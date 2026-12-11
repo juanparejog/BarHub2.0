@@ -110,7 +110,7 @@ describe('ConfirmarPedidoComponent', () => {
     await componente.finalizarPedido();
 
     // Solo producto y cantidad: el precio lo calcula el servidor
-    expect(crearIntento).toHaveBeenCalledWith([{ id_producto: 1, cantidad: 2 }]);
+    expect(crearIntento).toHaveBeenCalledWith([{ id_producto: 1, cantidad: 2 }], 'RECOGER');
     expect(confirmCardPayment).toHaveBeenCalledWith('pi_123_secret', { payment_method: { card: componente.card } });
     expect(enviado().metodo_pago).toBe('TARJETA');
     expect(enviado().pago_id).toBe('pi_123');
@@ -212,5 +212,33 @@ describe('ConfirmarPedidoComponent', () => {
     expect(componente.sinFormaDePago).toBe(true);
     await componente.finalizarPedido();
     expect(postCrearSeguro).not.toHaveBeenCalled();
+  });
+
+  it('a domicilio comprueba el mínimo y las bebidas del local antes de cobrar o de crear el pedido', async () => {
+    ajustes = { pagoEfectivo: true, cajaActiva: true, domicilioMinimo: 10, domicilioExigeComida: true };
+    const aDomicilio = (productos: unknown[]) => localStorage.setItem('pedidoTemporal', JSON.stringify({
+      tipoPedido: 'DOMICILIO', direccionEnvio: 'Calle Mayor 1', telefonoContacto: '600000000', productos, precioTotal: 0
+    }));
+
+    aDomicilio([{ producto: { id: 1, nombre: 'Croquetas', precio: 2.5, tipoProducto: 'TAPA' }, cantidad: 2 }]);
+    let componente = crear(conTarjeta);
+    conTarjetaMontada(componente);
+    await componente.finalizarPedido();
+    expect(componente.showToastMessage).toHaveBeenCalledWith('domicilio.minimo', 'error');
+
+    aDomicilio([{ producto: { id: 2, nombre: 'Cerveza', precio: 2.5, tipoProducto: 'BEBIDA' }, cantidad: 5 }]);
+    componente = crear(conTarjeta);
+    await componente.finalizarPedido();
+    expect(componente.showToastMessage).toHaveBeenCalledWith('domicilio.soloBebidas', 'error');
+
+    expect(crearIntento).not.toHaveBeenCalled();
+    expect(postCrearSeguro).not.toHaveBeenCalled();
+
+    // Justo el mínimo y con algo de comer: se pide
+    aDomicilio([{ producto: { id: 1, nombre: 'Croquetas', precio: 2.5, tipoProducto: 'TAPA' }, cantidad: 4 }]);
+    componente = crear(conTarjeta);
+    componente.metodoPago = 'efectivo';
+    await componente.finalizarPedido();
+    expect(enviado().tipo_pedido).toBe('DOMICILIO');
   });
 });

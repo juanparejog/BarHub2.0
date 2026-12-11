@@ -186,6 +186,17 @@ class PagoIntegrationTest {
     }
 
     @Test
+    void conElTipoDePedidoLasReglasDelLocalSeCompruebanAntesDeCobrar() throws Exception {
+        // Dos de 2,50 €: 5 €, por debajo del mínimo a domicilio de los ajustes de demostración (10 €)
+        MockHttpServletResponse respuesta = enviar(post("/pagos/intento"),
+                "{\"tipoPedido\":\"DOMICILIO\",\"detalles\":" + lineas() + "}", true);
+
+        assertEquals(400, respuesta.getStatus());
+        assertEquals("El pedido mínimo a domicilio es de 10,00 €.", json(respuesta).get("message"));
+        verify(pasarela, never()).crear(anyLong(), anyString(), anyMap(), anyString());
+    }
+
+    @Test
     void sinProductosOConUnProductoQueNoExisteNoHayIntento() throws Exception {
         assertEquals(400, enviar(post("/pagos/intento"), "{\"detalles\":[]}", true).getStatus());
         assertEquals(400, enviar(post("/pagos/intento"), "{\"detalles\":[{\"id_producto\":999999,\"cantidad\":1}]}", true).getStatus());

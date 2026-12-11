@@ -7,7 +7,7 @@ import { Pedido } from '../interface/pedido';
 import { DialogService } from 'src/app/main/services/shared/services/dialog.service';
 import { UsuarioService } from "../../usuarios/services/usuario";
 import { MesaService } from "../../mesas/services/mesa";
-import { ESTADOS_PEDIDO, TipoPedido, claseEstado, nombreEstado, tipoDePedido } from 'src/app/shared/estados';
+import { ESTADOS_PEDIDO, ICONO_TIPO, claseEstado, claseTipo, nombreEstado, tipoDePedido } from 'src/app/shared/estados';
 
 declare var bootstrap: any;
 
@@ -39,11 +39,8 @@ export class GestionarPedidoComponent implements OnInit {
   readonly nombreEstado = nombreEstado;
   readonly claseEstado = claseEstado;
   readonly tipoDePedido = tipoDePedido;
-  readonly ICONO_TIPO: Record<TipoPedido, string> = {
-    MESA: 'bi-card-list',
-    RECOGER: 'bi-shop',
-    DOMICILIO: 'bi-house-door-fill'
-  };
+  readonly claseTipo = claseTipo;
+  readonly ICONO_TIPO = ICONO_TIPO;
   private bsModal: any;
 
   constructor(

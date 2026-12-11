@@ -255,6 +255,34 @@
     transform: scale(0.97);
   }
 
+  .btn-confirm-order:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* Condiciones del pedido a domicilio: en el morado del tipo (tipo-* en styles.css) */
+  .aviso-domicilio {
+    display: block;
+    margin-bottom: 8px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: var(--tipo-domicilio-fondo);
+    color: var(--tipo-domicilio-texto);
+    border: 1px solid color-mix(in srgb, var(--tipo-domicilio) 40%, transparent);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--brand-blue) 20%, transparent);
+  }
+
+  .condiciones-domicilio {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: var(--tipo-fondo);
+    color: var(--tipo-texto);
+  }
+
   /* ==========================================================================
      OTROS COMPONENTES
      ========================================================================== */

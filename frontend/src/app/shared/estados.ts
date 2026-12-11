@@ -37,13 +37,17 @@ const NOMBRES_PAGO: Record<EstadoPago, string> = {
   RECHAZADO: 'Rechazado'
 };
 
-/* Clases de Bootstrap del distintivo de cada estado (las variantes «emphasis» cumplen el contraste). */
+/*
+ * Clases del distintivo de cada estado. Los del pedido usan la paleta propia de styles.css («Colores de
+ * los pedidos»), que no se confunde con la del tipo; los de la mesa, las de Bootstrap (las variantes
+ * «emphasis» cumplen el contraste).
+ */
 const CLASES: Record<string, string> = {
-  PENDIENTE: 'bg-warning-subtle text-warning-emphasis',
-  PREPARADO: 'bg-info-subtle text-info-emphasis',
-  DE_CAMINO: 'bg-primary-subtle text-primary-emphasis',
-  LISTO_PARA_RECOGER: 'bg-primary-subtle text-primary-emphasis',
-  SERVIDO: 'bg-success-subtle text-success-emphasis',
+  PENDIENTE: 'distintivo-estado estado-pedido-pendiente',
+  PREPARADO: 'distintivo-estado estado-pedido-preparado',
+  DE_CAMINO: 'distintivo-estado estado-pedido-de_camino',
+  LISTO_PARA_RECOGER: 'distintivo-estado estado-pedido-listo_para_recoger',
+  SERVIDO: 'distintivo-estado estado-pedido-servido',
   DISPONIBLE: 'bg-success-subtle text-success-emphasis',
   OCUPADA: 'bg-danger-subtle text-danger-emphasis',
   RESERVADA: 'bg-warning-subtle text-warning-emphasis'
@@ -85,4 +89,41 @@ export function claseEstadoPago(valor: string | null | undefined): string {
 export function tipoDePedido(valor: string | null | undefined): TipoPedido {
   const tipo = clave(valor);
   return (TIPOS_PEDIDO as readonly string[]).includes(tipo) ? (tipo as TipoPedido) : 'MESA';
+}
+
+/** Iconos de Bootstrap de cada tipo de pedido, los mismos en toda la web. */
+export const ICONO_TIPO: Readonly<Record<TipoPedido, string>> = {
+  MESA: 'bi-shop',
+  RECOGER: 'bi-bag-check-fill',
+  DOMICILIO: 'bi-truck'
+};
+
+/**
+ * Clase que da a un elemento (y a lo que tiene dentro) el color de su tipo de pedido: tipo-mesa,
+ * tipo-recoger o tipo-domicilio. Ver «Colores de los pedidos» en styles.css.
+ */
+export function claseTipo(valor: string | null | undefined): string {
+  return `tipo-${tipoDePedido(valor).toLowerCase()}`;
+}
+
+/** Clase con las variables de color de un estado de pedido (estado-pedido-servido...); vacía si no lo conoce. */
+export function claseColorEstado(valor: string | null | undefined): string {
+  const estado = clave(valor);
+  return (ESTADOS_PEDIDO as readonly string[]).includes(estado) ? `estado-pedido-${estado.toLowerCase()}` : '';
+}
+
+/* Los mismos colores que --tipo-* en styles.css, por si la hoja aún no está (pruebas, impresión). */
+const COLOR_TIPO: Readonly<Record<TipoPedido, string>> = {
+  MESA: '#2563eb',
+  RECOGER: '#ea580c',
+  DOMICILIO: '#9333ea'
+};
+
+/** Color fuerte de un tipo de pedido en el tema actual, para lo que no se pinta con CSS (las gráficas). */
+export function colorDeTipo(tipo: TipoPedido): string {
+  const variable = `--tipo-${tipo.toLowerCase()}`;
+  const valor = typeof document === 'undefined'
+    ? ''
+    : getComputedStyle(document.body).getPropertyValue(variable).trim();
+  return valor || COLOR_TIPO[tipo];
 }

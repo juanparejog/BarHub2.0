@@ -5,7 +5,7 @@ import { PedidoService } from '../services/pedido';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { Pedido } from '../../public/interface/pedido';
 import { AvisoService } from '../../shared/avisos/aviso.service';
-import { tipoDePedido } from '../../shared/estados';
+import { TipoPedido, claseTipo, tipoDePedido } from '../../shared/estados';
 
 const EUROS = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
@@ -134,18 +134,21 @@ export class GestionarPagosEfectivoComponent implements OnInit, OnDestroy {
     });
   }
 
+  /* Sin pedido (aún no hay ninguno elegido) se trata como para recoger, que no necesita mesa. */
+  private tipo(pedido: any): TipoPedido {
+    return pedido ? tipoDePedido(pedido.tipoPedido ?? pedido.tipo_pedido) : 'RECOGER';
+  }
+
+  /** Clase con el color del tipo (tipo-mesa, tipo-recoger o tipo-domicilio). */
   getTipoPedidoClass(pedido: any): string {
-    return pedido ? `is-${tipoDePedido(pedido.tipoPedido ?? pedido.tipo_pedido).toLowerCase()}` : 'is-recoger';
+    return claseTipo(this.tipo(pedido));
   }
 
   getTipoPedidoIcon(pedido: any): string {
-    const tipoClass = this.getTipoPedidoClass(pedido);
-    switch (tipoClass) {
-      case 'is-domicilio':
+    switch (this.tipo(pedido)) {
+      case 'DOMICILIO':
         return 'delivery_dining';
-      case 'is-recoger':
-        return 'shopping_bag';
-      case 'is-mesa':
+      case 'MESA':
         return 'table_restaurant';
       default:
         return 'shopping_bag';
@@ -153,13 +156,11 @@ export class GestionarPagosEfectivoComponent implements OnInit, OnDestroy {
   }
 
   getTipoPedidoLabel(pedido: any): string {
-    const tipoClass = this.getTipoPedidoClass(pedido);
-    switch (tipoClass) {
-      case 'is-domicilio':
+    switch (this.tipo(pedido)) {
+      case 'DOMICILIO':
         return 'A Domicilio';
-      case 'is-recoger':
+      case 'RECOGER':
         return 'Recoger en Tienda';
-      case 'is-mesa':
       default: {
         const mesa = pedido.idMesa ?? pedido.mesaId ?? pedido.id_mesa;
         return (mesa && Number(mesa) > 0) ? `Mesa ${mesa}` : 'Mesa Local';
@@ -168,13 +169,11 @@ export class GestionarPagosEfectivoComponent implements OnInit, OnDestroy {
   }
 
   getTipoPedidoSubtext(pedido: any): string {
-    const tipoClass = this.getTipoPedidoClass(pedido);
-    switch (tipoClass) {
-      case 'is-domicilio':
+    switch (this.tipo(pedido)) {
+      case 'DOMICILIO':
         return 'Entrega a Domicilio';
-      case 'is-recoger':
+      case 'RECOGER':
         return 'Pedido para Recoger en Tienda';
-      case 'is-mesa':
       default: {
         const mesa = pedido.idMesa ?? pedido.mesaId ?? pedido.id_mesa;
         return (mesa && Number(mesa) > 0) ? `Mesa ${mesa}` : 'Mesa Local';

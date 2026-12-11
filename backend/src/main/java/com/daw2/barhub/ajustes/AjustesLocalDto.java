@@ -1,5 +1,6 @@
 package com.daw2.barhub.ajustes;
 
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
@@ -46,7 +47,9 @@ public record AjustesLocalDto(
         String fotoCarrusel1,
         String fotoCarrusel2,
         String fotoCarrusel3,
-        String fotoInterior) {
+        String fotoInterior,
+        BigDecimal domicilioMinimo,
+        Boolean domicilioExigeComida) {
 
     static final int MAX_NOMBRE = 80;
     static final int MAX_PRESENTACION = 400;
@@ -56,6 +59,8 @@ public record AjustesLocalDto(
     static final int MAX_CORREO = 120;
     static final int MAX_TITULAR = 120;
     static final int MAX_IMAGEN = 120;
+    /** Tope del pedido minimo a domicilio, para que un error al escribirlo no deje al local sin pedidos. */
+    static final BigDecimal MAX_MINIMO_DOMICILIO = new BigDecimal("500");
 
     private static final Pattern PATRON_TELEFONO = Pattern.compile("^\\+?[0-9 ]{9,19}$");
     // Cuantificadores posesivos: sin vuelta atras, el tiempo no crece de mas con textos largos
@@ -76,7 +81,8 @@ public record AjustesLocalDto(
                 a.isCarrusel(), a.isPedidoEnMesa(), a.isPedidoRecoger(), a.isPedidoDomicilio(),
                 a.isPagoEfectivo(), a.isCajaActiva(), a.isPantallaCocina(), a.isCuentasCliente(),
                 a.getColorPrincipal(), a.getColorAcento(), a.getTitular(), a.getNif(),
-                a.getLogo(), a.getFotoCarrusel1(), a.getFotoCarrusel2(), a.getFotoCarrusel3(), a.getFotoInterior());
+                a.getLogo(), a.getFotoCarrusel1(), a.getFotoCarrusel2(), a.getFotoCarrusel3(), a.getFotoInterior(),
+                a.getDomicilioMinimo(), a.isDomicilioExigeComida());
     }
 
     /** Copia con las imagenes de otros ajustes: las imagenes no se cambian al guardar el resto. */
@@ -85,10 +91,14 @@ public record AjustesLocalDto(
                 horarioEn, direccion, enlaceMaps, telefono, correo, instagram, facebook, tiktok, x, carrusel,
                 pedidoEnMesa, pedidoRecoger, pedidoDomicilio, pagoEfectivo, cajaActiva, pantallaCocina,
                 cuentasCliente, colorPrincipal, colorAcento, titular, nif,
-                otros.logo(), otros.fotoCarrusel1(), otros.fotoCarrusel2(), otros.fotoCarrusel3(), otros.fotoInterior());
+                otros.logo(), otros.fotoCarrusel1(), otros.fotoCarrusel2(), otros.fotoCarrusel3(), otros.fotoInterior(),
+                domicilioMinimo, domicilioExigeComida);
     }
 
-    /** Quita espacios sobrantes, deja en null los campos vacios y pone el NIF y los colores en su forma. */
+    /**
+     * Quita espacios sobrantes, deja en null los campos vacios y pone el NIF y los colores en su forma. Un
+     * pedido minimo de 0 es no tener minimo, y la casilla de la comida, si no llega, es no (como estaba antes).
+     */
     public AjustesLocalDto normalizado() {
         return new AjustesLocalDto(texto(nombre),
                 texto(presentacionEs), texto(presentacionPt), texto(presentacionEn),
@@ -102,7 +112,8 @@ public record AjustesLocalDto(
                 minusculas(colorPrincipal), minusculas(colorAcento),
                 texto(titular),
                 nif == null ? null : texto(nif.replaceAll("[\\s.-]", "").toUpperCase(Locale.ROOT)),
-                logo, fotoCarrusel1, fotoCarrusel2, fotoCarrusel3, fotoInterior);
+                logo, fotoCarrusel1, fotoCarrusel2, fotoCarrusel3, fotoInterior,
+                importe(domicilioMinimo), Boolean.TRUE.equals(domicilioExigeComida));
     }
 
     /** Lo que no se puede guardar, en frases para el administrador. Vacia si se puede guardar. Sobre el normalizado. */
@@ -131,6 +142,11 @@ public record AjustesLocalDto(
         red(errores, x, "X", "x.com", "twitter.com");
 
         casillas(errores);
+        if (domicilioMinimo != null && (domicilioMinimo.signum() < 0 || domicilioMinimo.compareTo(MAX_MINIMO_DOMICILIO) > 0
+                || domicilioMinimo.scale() > 2)) {
+            errores.add("El pedido mínimo a domicilio tiene que estar entre 0 y " + MAX_MINIMO_DOMICILIO
+                    + " €, con dos decimales como mucho.");
+        }
         colores(errores);
         opcional(errores, titular, "El titular", MAX_TITULAR);
         if (nif != null && !PATRON_NIF.matcher(nif).matches()) {
@@ -194,6 +210,8 @@ public record AjustesLocalDto(
         a.setPedidoEnMesa(pedidoEnMesa);
         a.setPedidoRecoger(pedidoRecoger);
         a.setPedidoDomicilio(pedidoDomicilio);
+        a.setDomicilioMinimo(domicilioMinimo);
+        a.setDomicilioExigeComida(Boolean.TRUE.equals(domicilioExigeComida));
         a.setPagoEfectivo(pagoEfectivo);
         a.setCajaActiva(cajaActiva);
         a.setPantallaCocina(pantallaCocina);
@@ -212,6 +230,15 @@ public record AjustesLocalDto(
         }
         String limpio = valor.strip();
         return limpio.isEmpty() ? null : limpio;
+    }
+
+    /** 0 es no tener minimo (null); el resto, con sus dos decimales (10 pasa a 10.00). */
+    private static BigDecimal importe(BigDecimal valor) {
+        if (valor == null || valor.signum() == 0) {
+            return null;
+        }
+        BigDecimal limpio = valor.stripTrailingZeros();
+        return limpio.scale() < 2 ? limpio.setScale(2) : limpio;
     }
 
     private static String minusculas(String valor) {

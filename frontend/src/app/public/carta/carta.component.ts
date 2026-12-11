@@ -15,6 +15,7 @@ import { descripcionDe, nombreDe } from '../../shared/i18n/producto-idioma';
 import { traducirIngrediente } from '../../shared/i18n/ingredientes';
 import { paginar } from '../../shared/paginador/paginar';
 import { AjustesLocal, AjustesService } from '../../services/ajustes.service';
+import { condicionesDomicilio, motivoDomicilio, textoMotivoDomicilio } from '../../shared/reglas-domicilio';
 
 /** Alérgenos que el visitante quiere evitar, recordados en su navegador. */
 const CLAVE_ALERGENOS = 'barhub.alergenosExcluidos';
@@ -538,9 +539,27 @@ export class CartaComponent implements OnInit {
     return this.productosSeleccionados.reduce((total, item) => total + (item.producto.precio * item.cantidad), 0);
   }
 
+  /** Las condiciones del local para pedir a domicilio (pedido mínimo, no solo bebidas), para enseñarlas. */
+  get condicionesDomicilio(): string[] {
+    return condicionesDomicilio(this.ajustes, this.idiomas);
+  }
+
+  /** Lo que falta para poder pedir a domicilio con este carrito; null si se puede o no es a domicilio. */
+  get avisoDomicilio(): string | null {
+    return this.tipoPedido === 'DOMICILIO'
+      ? textoMotivoDomicilio(motivoDomicilio(this.ajustes, this.productosSeleccionados), this.idiomas)
+      : null;
+  }
+
   confirmarPedido() {
     if (!this.datosServicioCompletos) {
       this.showToastMessage(this.idiomas.t('carta.toast.antesDeConfirmar', { falta: this.getMensajeAdvertencia() }), 'error');
+      return;
+    }
+
+    const aviso = this.avisoDomicilio;
+    if (aviso) {
+      this.showToastMessage(aviso, 'info');
       return;
     }
 

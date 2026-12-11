@@ -25,6 +25,10 @@ export interface AjustesLocal {
   pedidoEnMesa: boolean;
   pedidoRecoger: boolean;
   pedidoDomicilio: boolean;
+  /** Lo que tienen que sumar los productos de un pedido a domicilio (sin gastos de envío); null: sin mínimo. */
+  domicilioMinimo?: number | null;
+  /** Si un pedido a domicilio tiene que llevar algo que no sea bebida. */
+  domicilioExigeComida?: boolean;
   pagoEfectivo: boolean;
   cajaActiva: boolean;
   pantallaCocina: boolean;

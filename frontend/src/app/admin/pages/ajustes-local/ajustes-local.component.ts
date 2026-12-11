@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AjustesLocal, AjustesService, HuecoImagen, contraste, rutaImagen } from '../../../services/ajustes.service';
 import { DialogService } from '../../../main/services/shared/services/dialog.service';
 
@@ -8,6 +8,28 @@ import { DialogService } from '../../../main/services/shared/services/dialog.ser
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const TELEFONO = /^\+?[0-9 ]{9,19}$/;
 const HTTPS = /^https:\/\/\S+$/;
+/** Importe en euros con coma o punto y hasta dos decimales: 10, 10,5 o 10.50. */
+const IMPORTE = /^\d{1,3}(?:[.,]\d{1,2})?$/;
+const MINIMO_DOMICILIO_MAXIMO = 500;
+
+/** El pedido mínimo escrito en el formulario, como número; vacío o 0 es no tener mínimo (null). */
+export function leerImporte(texto: string): number | null {
+  const valor = texto.trim();
+  if (!valor) {
+    return null;
+  }
+  const numero = Number(valor.replace(',', '.'));
+  return numero > 0 ? numero : null;
+}
+
+/** Vacío, o un importe de 0 a 500 € con dos decimales como mucho (igual que el servidor). */
+function minimoValido(control: AbstractControl<string>): ValidationErrors | null {
+  const valor = control.value.trim();
+  if (!valor) {
+    return null;
+  }
+  return IMPORTE.test(valor) && Number(valor.replace(',', '.')) <= MINIMO_DOMICILIO_MAXIMO ? null : { importe: true };
+}
 
 /** Huecos de imagen del local, con su campo en los ajustes y la imagen de demostración que sustituyen. */
 const HUECOS: ReadonlyArray<{ hueco: HuecoImagen; campo: keyof AjustesLocal; titulo: string; demo: string }> = [
@@ -19,8 +41,13 @@ const HUECOS: ReadonlyArray<{ hueco: HuecoImagen; campo: keyof AjustesLocal; tit
 ];
 const TAMANO_MAXIMO = 5 * 1024 * 1024;
 
-/** Los ajustes tal como los guarda el formulario: sin null (los campos vacíos son cadenas vacías). */
-type ValoresFormulario = { [K in keyof AjustesLocal]: NonNullable<AjustesLocal[K]> };
+/**
+ * Los ajustes tal como los guarda el formulario: sin null (los campos vacíos son cadenas vacías). El
+ * pedido mínimo va como texto, para escribirlo con coma.
+ */
+type ValoresFormulario = {
+  [K in keyof AjustesLocal]-?: K extends 'domicilioMinimo' ? string : NonNullable<AjustesLocal[K]>
+};
 
 /**
  * Ajustes del local: lo que el bar contesta en el formulario de alta (datos, textos en los tres
@@ -59,6 +86,8 @@ export class AjustesLocalComponent implements OnInit {
     pedidoEnMesa: [true],
     pedidoRecoger: [true],
     pedidoDomicilio: [true],
+    domicilioMinimo: ['', minimoValido],
+    domicilioExigeComida: [false],
     pagoEfectivo: [true],
     cajaActiva: [true],
     pantallaCocina: [true],
@@ -214,15 +243,20 @@ export class AjustesLocalComponent implements OnInit {
     });
   }
 
-  /** Los null del servidor pasan a cadenas vacías en el formulario. */
+  /** Los null del servidor pasan a cadenas vacías en el formulario, y el pedido mínimo a texto con coma (10,00). */
   private aFormulario(a: AjustesLocal): ValoresFormulario {
-    return Object.fromEntries(Object.entries(a).map(([clave, valor]): [string, unknown] => [clave, valor ?? ''])) as ValoresFormulario;
+    const valores = Object.fromEntries(Object.entries(a).map(([clave, valor]): [string, unknown] => [clave, valor ?? '']));
+    valores['domicilioMinimo'] = a.domicilioMinimo == null ? '' : a.domicilioMinimo.toFixed(2).replace('.', ',');
+    valores['domicilioExigeComida'] = !!a.domicilioExigeComida;
+    return valores as ValoresFormulario;
   }
 
   /** Las cadenas vacías vuelven como null (el servidor las trata igual, pero así queda claro). */
   private deFormulario(): AjustesLocal {
     const valores = Object.entries(this.formulario.getRawValue())
       .map(([clave, valor]): [string, unknown] => [clave, typeof valor === 'string' && valor.trim() === '' ? null : valor]);
-    return Object.fromEntries(valores) as unknown as AjustesLocal;
+    const ajustes = Object.fromEntries(valores) as unknown as AjustesLocal;
+    ajustes.domicilioMinimo = leerImporte(this.formulario.controls.domicilioMinimo.value);
+    return ajustes;
   }
 }

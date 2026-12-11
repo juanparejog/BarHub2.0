@@ -108,34 +108,15 @@
     transition: background 0.2s ease, color 0.2s ease;
   }
   
-  /* 1. MESA (Azul) */
-  .channel-icon.is-mesa {
-      background: #dbeafe;
-      color: #1e40af;
+  /* Color del tipo de pedido (tipo-* en styles.css): mesa azul, recoger naranja y domicilio morado */
+  .channel-icon,
+  .badge-channel {
+    background: var(--tipo-fondo);
+    color: var(--tipo-texto);
   }
-  .badge-channel.is-mesa {
-    background: #e0f2fe;
-    color: #0369a1;
-  }
-  
-  /* 2. A DOMICILIO (Púrpura) */
-  .channel-icon.is-domicilio {
-    background: #f3e8ff;
-    color: #7e22ce;
-  }
-  .badge-channel.is-domicilio {
-    background: #f3e8ff;
-    color: #6b21a8;
-  }
-  
-  /* 3. RECOGER EN TIENDA (Ámbar / Amarillo) */
-  .channel-icon.is-recoger {
-      background: #fef3c7;
-      color: #92400e;
-  }
-  .badge-channel.is-recoger {
-    background: #fef3c7;
-    color: #b45309;
+
+  .icono-tipo {
+    color: var(--tipo-color);
   }
   
   /* BADGES DE CANAL */
@@ -465,36 +446,6 @@
 
 :host-context(.dark-theme) .pedido-item-card.selected {
   background: #164123;
-}
-
-:host-context(.dark-theme) .channel-icon.is-mesa {
-  background: #1e3a5f;
-  color: #93c5fd;
-}
-
-:host-context(.dark-theme) .badge-channel.is-mesa {
-  background: #163041;
-  color: #6ec7f7;
-}
-
-:host-context(.dark-theme) .channel-icon.is-domicilio {
-  background: #2a1641;
-  color: #ca9fef;
-}
-
-:host-context(.dark-theme) .badge-channel.is-domicilio {
-  background: #2a1641;
-  color: #c699eb;
-}
-
-:host-context(.dark-theme) .channel-icon.is-recoger {
-  background: #413816;
-  color: #f6c2a2;
-}
-
-:host-context(.dark-theme) .badge-channel.is-recoger {
-  background: #413816;
-  color: #f9c095;
 }
 
 :host-context(.dark-theme) .pedido-id {

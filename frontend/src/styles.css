@@ -263,6 +263,134 @@ h1 {
     color: var(--text-main);
   }
 
+/* ==========================================================================
+   COLORES DE LOS PEDIDOS
+   El tipo y el estado tienen paletas que no se pisan, para distinguirlos de un
+   vistazo: el tipo es azul (mesa), naranja (recoger) o morado (domicilio) y el
+   estado amarillo (en cocina), cian (preparado), rosa (listo para recoger o de
+   camino) o verde (servido). Las clases tipo-* y estado-pedido-* solo fijan
+   variables; cada pantalla decide dónde usa --tipo-color, --tipo-fondo y
+   --tipo-texto (o --estado-color, --estado-fondo y --estado-texto).
+   El color fuerte sirve para franjas e iconos; el texto sobre su fondo cumple
+   el contraste AA en los dos temas.
+   ========================================================================== */
+:root {
+  --tipo-mesa: #2563eb;
+  --tipo-mesa-fondo: #dbeafe;
+  --tipo-mesa-texto: #1e40af;
+  --tipo-recoger: #ea580c;
+  --tipo-recoger-fondo: #ffedd5;
+  --tipo-recoger-texto: #9a3412;
+  --tipo-domicilio: #9333ea;
+  --tipo-domicilio-fondo: #f3e8ff;
+  --tipo-domicilio-texto: #6b21a8;
+
+  --estado-pendiente: #ca8a04;
+  --estado-pendiente-fondo: #fef9c3;
+  --estado-pendiente-texto: #854d0e;
+  --estado-preparado: #0891b2;
+  --estado-preparado-fondo: #cffafe;
+  --estado-preparado-texto: #155e75;
+  --estado-camino: #db2777;
+  --estado-camino-fondo: #fce7f3;
+  --estado-camino-texto: #9d174d;
+  --estado-servido: #16a34a;
+  --estado-servido-fondo: #dcfce7;
+  --estado-servido-texto: #166534;
+}
+
+body.dark-theme {
+  --tipo-mesa: #60a5fa;
+  --tipo-mesa-fondo: #172554;
+  --tipo-mesa-texto: #bfdbfe;
+  --tipo-recoger: #fb923c;
+  --tipo-recoger-fondo: #431407;
+  --tipo-recoger-texto: #fed7aa;
+  --tipo-domicilio: #c084fc;
+  --tipo-domicilio-fondo: #3b0764;
+  --tipo-domicilio-texto: #e9d5ff;
+
+  --estado-pendiente: #facc15;
+  --estado-pendiente-fondo: #422006;
+  --estado-pendiente-texto: #fef08a;
+  --estado-preparado: #22d3ee;
+  --estado-preparado-fondo: #083344;
+  --estado-preparado-texto: #a5f3fc;
+  --estado-camino: #f472b6;
+  --estado-camino-fondo: #500724;
+  --estado-camino-texto: #fbcfe8;
+  --estado-servido: #4ade80;
+  --estado-servido-fondo: #052e16;
+  --estado-servido-texto: #bbf7d0;
+}
+
+.tipo-mesa {
+  --tipo-color: var(--tipo-mesa);
+  --tipo-fondo: var(--tipo-mesa-fondo);
+  --tipo-texto: var(--tipo-mesa-texto);
+}
+
+.tipo-recoger {
+  --tipo-color: var(--tipo-recoger);
+  --tipo-fondo: var(--tipo-recoger-fondo);
+  --tipo-texto: var(--tipo-recoger-texto);
+}
+
+.tipo-domicilio {
+  --tipo-color: var(--tipo-domicilio);
+  --tipo-fondo: var(--tipo-domicilio-fondo);
+  --tipo-texto: var(--tipo-domicilio-texto);
+}
+
+.estado-pedido-pendiente {
+  --estado-color: var(--estado-pendiente);
+  --estado-fondo: var(--estado-pendiente-fondo);
+  --estado-texto: var(--estado-pendiente-texto);
+}
+
+.estado-pedido-preparado {
+  --estado-color: var(--estado-preparado);
+  --estado-fondo: var(--estado-preparado-fondo);
+  --estado-texto: var(--estado-preparado-texto);
+}
+
+.estado-pedido-listo_para_recoger,
+.estado-pedido-de_camino {
+  --estado-color: var(--estado-camino);
+  --estado-fondo: var(--estado-camino-fondo);
+  --estado-texto: var(--estado-camino-texto);
+}
+
+.estado-pedido-servido {
+  --estado-color: var(--estado-servido);
+  --estado-fondo: var(--estado-servido-fondo);
+  --estado-texto: var(--estado-servido-texto);
+}
+
+/* Distintivos listos para usar: <span class="distintivo-tipo tipo-mesa"> y
+   <span class="badge distintivo-estado estado-pedido-servido"> (dos clases: ganan al color de .badge) */
+.distintivo-tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  background-color: var(--tipo-fondo);
+  color: var(--tipo-texto);
+  border: 1px solid color-mix(in srgb, var(--tipo-color) 35%, transparent);
+}
+
+.distintivo-estado.badge,
+.distintivo-estado {
+  background-color: var(--estado-fondo);
+  color: var(--estado-texto);
+  border: 1px solid color-mix(in srgb, var(--estado-color) 35%, transparent);
+}
+
   /* Estilo para el botón conmutador de tema */
   .btn-theme-toggle {
     background: transparent;

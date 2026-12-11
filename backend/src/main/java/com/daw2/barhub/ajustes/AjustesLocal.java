@@ -7,8 +7,10 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -75,6 +77,13 @@ public class AjustesLocal {
     private boolean pedidoRecoger;
     @Column(name = "pedido_domicilio", nullable = false)
     private boolean pedidoDomicilio;
+    /** Importe minimo de los productos de un pedido a domicilio (sin gastos de envio); null si no hay. */
+    @Column(name = "domicilio_minimo", precision = 7, scale = 2)
+    private BigDecimal domicilioMinimo;
+    /** Si un pedido a domicilio tiene que llevar algo que no sea bebida. Las filas que ya existian quedan en no. */
+    @ColumnDefault("false")
+    @Column(name = "domicilio_exige_comida", nullable = false)
+    private boolean domicilioExigeComida;
 
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)
@@ -137,6 +146,8 @@ public class AjustesLocal {
         a.pedidoEnMesa = true;
         a.pedidoRecoger = true;
         a.pedidoDomicilio = true;
+        a.domicilioMinimo = new BigDecimal("10.00");
+        a.domicilioExigeComida = true;
         a.pagoEfectivo = true;
         a.cajaActiva = true;
         a.pantallaCocina = true;

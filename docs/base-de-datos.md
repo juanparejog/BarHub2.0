@@ -178,6 +178,8 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `instagram`, `facebook`, `tiktok`, `x` | `varchar(300)` | Enlaces `https` a sus redes |
 | `carrusel` | `bit` | Carrusel de fotos en la portada |
 | `pedido_en_mesa`, `pedido_recoger`, `pedido_domicilio` | `bit` | Formas de pedir; al menos una |
+| `domicilio_minimo` | `decimal(7,2)` | Lo que tienen que sumar los productos de un pedido a domicilio (sin gastos de envío), de 0 a 500 €; `null` sin mínimo |
+| `domicilio_exige_comida` | `bit` | Con `1`, un pedido a domicilio no puede ser solo de bebidas (productos de tipo `BEBIDA`). Las filas que ya existían quedan en `0` |
 | `pago_efectivo` | `bit` | Con `0`, en la app solo se paga con tarjeta |
 | `caja_activa` | `bit` | Con `0`, el bar cobra con su TPV y BarHub no muestra la caja |
 | `pantalla_cocina` | `bit` | Pantalla de comandas en cocina o barra |

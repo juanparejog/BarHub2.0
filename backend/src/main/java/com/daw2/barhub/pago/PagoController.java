@@ -3,6 +3,8 @@ package com.daw2.barhub.pago;
 import com.daw2.barhub.auth.services.UserDetailsImpl;
 import com.daw2.barhub.model.dto.DetallePedidoDto;
 import com.daw2.barhub.model.dto.ErrorDto;
+import com.daw2.barhub.model.enums.TipoPedido;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,8 +33,12 @@ public class PagoController {
         this.pagos = pagos;
     }
 
-    /** Los productos del carrito; el precio que pueda venir se ignora. */
-    public record PeticionIntento(List<DetallePedidoDto> detalles) {
+    /**
+     * Los productos del carrito (el precio que pueda venir se ignora) y el tipo de pedido, para comprobar
+     * las reglas del local antes de cobrar. Sin tipo, solo se comprueban los productos.
+     */
+    public record PeticionIntento(List<DetallePedidoDto> detalles,
+                                  @JsonAlias("tipo_pedido") TipoPedido tipoPedido) {
     }
 
     @GetMapping("/configuracion")
@@ -44,7 +50,9 @@ public class PagoController {
     public ResponseEntity<?> intento(@RequestBody PeticionIntento peticion, Authentication autenticacion) {
         try {
             List<DetallePedidoDto> detalles = peticion == null || peticion.detalles() == null ? List.of() : peticion.detalles();
-            return ResponseEntity.status(HttpStatus.CREATED).body(pagos.crearIntento(detalles, usuarioId(autenticacion)));
+            TipoPedido tipo = peticion == null ? null : peticion.tipoPedido();
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(pagos.crearIntento(detalles, tipo, usuarioId(autenticacion)));
         } catch (PagoRechazadoException e) {
             return ResponseEntity.status(e.getEstado()).body(ErrorDto.from(e.getMessage()));
         } catch (IllegalArgumentException e) {

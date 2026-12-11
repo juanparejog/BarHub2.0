@@ -3,6 +3,9 @@ package com.daw2.barhub.ajustes;
 import com.daw2.barhub.model.enums.TipoPedido;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.util.Locale;
+
 /**
  * Lo que los ajustes del local permiten o no, comprobado en el servidor: la web lo oculta, pero una
  * peticion hecha a mano tiene que encontrarse la misma respuesta.
@@ -35,6 +38,33 @@ public class ReglasDelLocal {
         if (!"tarjeta".equalsIgnoreCase(metodoPago) && !activo(a.pagoEfectivo())) {
             throw new IllegalArgumentException("Este local solo acepta el pago con tarjeta en la app.");
         }
+    }
+
+    /**
+     * Las condiciones del local para los pedidos a domicilio: el importe minimo de los productos (sin
+     * gastos de envio) y, si el local lo pide, que no sea solo de bebidas. Los demas tipos no tienen.
+     *
+     * @param totalProductos lo que suman los productos con los precios de la carta
+     * @param soloBebidas    si todas las lineas son bebidas
+     * @throws IllegalArgumentException con el motivo, para el cliente
+     */
+    public void comprobarDomicilio(TipoPedido tipo, BigDecimal totalProductos, boolean soloBebidas) {
+        if (tipo != TipoPedido.DOMICILIO) {
+            return;
+        }
+        AjustesLocalDto a = ajustes.obtener();
+        BigDecimal minimo = a.domicilioMinimo();
+        if (minimo != null && totalProductos.compareTo(minimo) < 0) {
+            throw new IllegalArgumentException("El pedido mínimo a domicilio es de " + euros(minimo) + ".");
+        }
+        if (soloBebidas && activo(a.domicilioExigeComida())) {
+            throw new IllegalArgumentException("Un pedido a domicilio no puede ser solo de bebidas: añade algo de comer.");
+        }
+    }
+
+    /** 10,00 €, como se escribe en España. */
+    private static String euros(BigDecimal importe) {
+        return String.format(Locale.forLanguageTag("es-ES"), "%.2f €", importe);
     }
 
     /** false si el local no usa cuentas de cliente: se pide sin registrarse. */

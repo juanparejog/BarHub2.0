@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,7 +46,7 @@ class AjustesLocalDtoTest {
         AjustesLocalDto dto = con("nif", " b-12.345.678 ");
         dto = new AjustesLocalDto("  Bar Pepe  ", dto.presentacionEs(), "   ", dto.presentacionEn(), dto.horarioEs(),
                 dto.horarioPt(), dto.horarioEn(), dto.direccion(), "", "924   000  000", dto.correo(), null, null, null,
-                null, true, true, false, false, true, false, true, true, "#0A2342", null, dto.titular(), dto.nif(), null, null, null, null, null)
+                null, true, true, false, false, true, false, true, true, "#0A2342", null, dto.titular(), dto.nif(), null, null, null, null, null, null, null)
                 .normalizado();
 
         assertThat(dto.nombre()).isEqualTo("Bar Pepe");
@@ -132,8 +133,32 @@ class AjustesLocalDtoTest {
         AjustesLocalDto sinPedidos = con("pedidoEnMesa", false);
         sinPedidos = new AjustesLocalDto(sinPedidos.nombre(), sinPedidos.presentacionEs(), null, null,
                 sinPedidos.horarioEs(), null, null, sinPedidos.direccion(), null, null, null, null, null, null, null,
-                true, false, false, false, true, true, true, true, null, null, null, null, null, null, null, null, null);
+                true, false, false, false, true, true, true, true, null, null, null, null, null, null, null, null, null, null, null);
         assertThat(errores(sinPedidos)).anyMatch(e -> e.contains("al menos una forma de pedir"));
+    }
+
+    @Test
+    void elPedidoMinimoADomicilioVaDe0A500ConDosDecimalesY0EsNoTenerlo() {
+        assertThat(validos().domicilioMinimo()).isEqualByComparingTo("10");
+        assertThat(validos().domicilioExigeComida()).isTrue();
+
+        assertThat(con("domicilioMinimo", new BigDecimal("10")).normalizado().domicilioMinimo()).isEqualTo(new BigDecimal("10.00"));
+        assertThat(con("domicilioMinimo", new BigDecimal("12.5")).normalizado().domicilioMinimo()).isEqualTo(new BigDecimal("12.50"));
+        assertThat(con("domicilioMinimo", BigDecimal.ZERO).normalizado().domicilioMinimo()).isNull();
+        assertThat(errores(con("domicilioMinimo", null))).isEmpty();
+        assertThat(errores(con("domicilioMinimo", new BigDecimal("500")))).isEmpty();
+        for (String malo : new String[] {"-1", "500.01", "9.999"}) {
+            assertThat(errores(con("domicilioMinimo", new BigDecimal(malo)))).as(malo)
+                    .anyMatch(e -> e.startsWith("El pedido mínimo a domicilio"));
+        }
+    }
+
+    @Test
+    void siNoLlegaLaCasillaDeLaComidaEsQueNo() {
+        AjustesLocalDto dto = con("domicilioExigeComida", null).normalizado();
+
+        assertThat(dto.domicilioExigeComida()).isFalse();
+        assertThat(dto.errores()).isEmpty();
     }
 
     @Test

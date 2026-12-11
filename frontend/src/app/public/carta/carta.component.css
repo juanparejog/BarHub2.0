@@ -125,6 +125,11 @@
     color: #ffffff;
     box-shadow: 0 4px 12px var(--primary-glow);
   }
+
+  /* El icono lleva el color del tipo de pedido (tipo-* en styles.css), el mismo que ve el personal */
+  .btn-switch:not(.active) i {
+    color: var(--tipo-color);
+  }
   
   .divider {
     border: none;

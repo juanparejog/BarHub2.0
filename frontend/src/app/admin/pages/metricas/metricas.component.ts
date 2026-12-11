@@ -7,6 +7,7 @@ import { Pedido } from '../pedidos/interface/pedido';
 import { DetallesPedido } from '../detalles_pedidos/interface/detalle';
 import { Producto } from '../productos/interface/producto';
 import Chart from 'chart.js/auto';
+import { colorDeTipo } from 'src/app/shared/estados';
 
 export interface ProductoRanking {
   nombre: string;
@@ -354,7 +355,8 @@ export class MetricasComponent implements OnInit, OnDestroy {
           labels: ['A Domicilio', 'A Recoger', 'En Mesa'],
           datasets: [{
             data: [this.pedidosDomicilio, this.pedidosRecoger, this.pedidosMesa],
-            backgroundColor: ['#c084fc', '#fcd34d', '#38bdf8'],
+            // Los colores de cada tipo en toda la web: domicilio morado, recoger naranja y mesa azul
+            backgroundColor: [colorDeTipo('DOMICILIO'), colorDeTipo('RECOGER'), colorDeTipo('MESA')],
             borderWidth: 2
           }]
         },

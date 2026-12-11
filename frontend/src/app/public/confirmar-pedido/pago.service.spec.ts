@@ -26,4 +26,10 @@ describe('PagoService', () => {
     expect(cuerpo).toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }] });
     expect(opciones.headers.get('Authorization')).toBe('Bearer token-del-cliente');
   });
+
+  it('con el tipo de pedido, lo manda para que el servidor compruebe las condiciones antes de cobrar', () => {
+    servicio.crearIntento([{ id_producto: 3, cantidad: 2 }], 'DOMICILIO').subscribe();
+
+    expect(post.mock.calls.at(-1)?.[1]).toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }], tipoPedido: 'DOMICILIO' });
+  });
 });

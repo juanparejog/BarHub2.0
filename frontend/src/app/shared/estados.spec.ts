@@ -1,6 +1,7 @@
 import {
   ESTADOS_MESA, ESTADOS_PAGO, ESTADOS_PEDIDO, TIPOS_PEDIDO,
-  claseEstado, claseEstadoPago, nombreEstado, nombreEstadoPago, tipoDePedido
+  ICONO_TIPO, claseColorEstado, claseEstado, claseEstadoPago, claseTipo, colorDeTipo, nombreEstado,
+  nombreEstadoPago, tipoDePedido
 } from './estados';
 
 /** Estados de pedidos y mesas: los mismos valores que los enums del servidor. */
@@ -40,5 +41,29 @@ describe('estados', () => {
     expect(tipoDePedido(' Recoger ')).toBe('RECOGER');
     expect(tipoDePedido(undefined)).toBe('MESA');
     expect(tipoDePedido('Mesa Local')).toBe('MESA');
+  });
+
+  it('cada tipo de pedido tiene su clase de color y su icono, y lo desconocido es en mesa', () => {
+    expect(claseTipo('MESA')).toBe('tipo-mesa');
+    expect(claseTipo('recoger')).toBe('tipo-recoger');
+    expect(claseTipo('DOMICILIO')).toBe('tipo-domicilio');
+    expect(claseTipo(null)).toBe('tipo-mesa');
+    expect(new Set(TIPOS_PEDIDO.map(tipo => ICONO_TIPO[tipo])).size).toBe(TIPOS_PEDIDO.length);
+  });
+
+  it('los estados del pedido usan su propia paleta, distinta de la del tipo', () => {
+    expect(claseEstado('SERVIDO')).toBe('distintivo-estado estado-pedido-servido');
+    expect(claseEstado('de_camino')).toContain('estado-pedido-de_camino');
+    expect(claseColorEstado('listo_para_recoger')).toBe('estado-pedido-listo_para_recoger');
+    expect(claseColorEstado('CANCELADO')).toBe('');
+    for (const estado of ESTADOS_PEDIDO) {
+      expect(claseEstado(estado)).not.toMatch(/primary|tipo-/);
+    }
+  });
+
+  it('sin la hoja de estilos, el color de cada tipo es el de reserva, el mismo que en styles.css', () => {
+    expect(colorDeTipo('MESA')).toBe('#2563eb');
+    expect(colorDeTipo('RECOGER')).toBe('#ea580c');
+    expect(colorDeTipo('DOMICILIO')).toBe('#9333ea');
   });
 });

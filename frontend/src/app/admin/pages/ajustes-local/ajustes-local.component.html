@@ -150,6 +150,21 @@
           </div>
           <div class="form-text ajustes-ayuda-casilla">El cliente pide y se lo lleváis.</div>
         </div>
+        @if (formulario.controls.pedidoDomicilio.value) {
+          <div class="col-md-6 mb-3">
+            <label for="aj-domicilioMinimo" class="form-label">Pedido mínimo a domicilio (€)</label>
+            <input id="aj-domicilioMinimo" formControlName="domicilioMinimo" class="form-control" [class.is-invalid]="invalido('domicilioMinimo')" inputmode="decimal" placeholder="10,00" aria-describedby="aj-domicilioMinimo-ayuda" type="text">
+            <div id="aj-domicilioMinimo-ayuda" class="form-text">Lo que tienen que sumar los productos, sin gastos de envío. Vacío o 0: sin mínimo.</div>
+            <div class="invalid-feedback">Un importe de 0 a 500 €, con dos decimales como mucho.</div>
+          </div>
+          <div class="col-md-6 mb-2">
+            <div class="form-check form-switch">
+              <input id="aj-domicilioExigeComida" formControlName="domicilioExigeComida" class="form-check-input" type="checkbox">
+              <label for="aj-domicilioExigeComida" class="form-check-label">A domicilio, no solo bebidas</label>
+            </div>
+            <div class="form-text ajustes-ayuda-casilla">El pedido tiene que llevar algo de comer; las bebidas van con la comida.</div>
+          </div>
+        }
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
             <input id="aj-pagoEfectivo" formControlName="pagoEfectivo" class="form-check-input" type="checkbox">

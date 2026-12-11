@@ -11,6 +11,7 @@ import com.daw2.barhub.auth.repository.UserRepository;
 import com.daw2.barhub.model.enums.EstadoPago;
 import com.daw2.barhub.model.enums.EstadoPedido;
 import com.daw2.barhub.model.enums.TipoPedido;
+import com.daw2.barhub.model.enums.TipoProducto;
 import com.daw2.barhub.model.dto.PedidoDto;
 import com.daw2.barhub.model.entity.DetallePedido;
 import com.daw2.barhub.model.entity.IngredienteProducto;
@@ -140,6 +141,8 @@ public class PedidoServiceImpl implements PedidoService {
 
         asignarTipoDePedido(pedido, pedidoDto);
         agregarLineas(pedido, pedidoDto);
+        // Con los productos ya leidos de la carta: el minimo y las bebidas de los pedidos a domicilio
+        reglasDelLocal.comprobarDomicilio(pedido.getTipoPedido(), pedido.getPrecioTotal(), soloBebidas(pedido));
 
         if ("tarjeta".equalsIgnoreCase(pedidoDto.getMetodoPago())) {
             verificacionPago.comprobar(pedidoDto.getPagoId(), pedido.getPrecioTotal(), pedidoDto.getDetalles(),
@@ -154,11 +157,27 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     @Transactional(readOnly = true)
     public BigDecimal totalDe(List<DetallePedidoDto> detalles) {
+        return totalDe(detalles, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal totalDe(List<DetallePedidoDto> detalles, TipoPedido tipo) {
+        if (tipo != null) {
+            reglasDelLocal.comprobarPedido(tipo, "tarjeta");
+        }
         PedidoDto lineas = new PedidoDto();
         lineas.setDetalles(detalles);
         Pedido borrador = new Pedido();
         agregarLineas(borrador, lineas);
+        reglasDelLocal.comprobarDomicilio(tipo, borrador.getPrecioTotal(), soloBebidas(borrador));
         return borrador.getPrecioTotal();
+    }
+
+    /** Si todas las lineas son bebidas; un producto sin tipo cuenta como comida. */
+    private static boolean soloBebidas(Pedido pedido) {
+        return !pedido.getDetalles().isEmpty() && pedido.getDetalles().stream()
+                .allMatch(d -> d.getProducto().getTipoProducto() == TipoProducto.BEBIDA);
     }
 
     private User buscarUsuarioDelPedido(String username) {

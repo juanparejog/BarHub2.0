@@ -5,7 +5,7 @@ import { switchMap } from 'rxjs';
 import { PedidoService } from "../services/pedido";
 import { Pedido } from "../interface/pedido";
 import {
-  ESTADOS_PAGO, ESTADOS_PEDIDO, TipoPedido, nombreEstado, nombreEstadoPago, tipoDePedido
+  ESTADOS_PAGO, ESTADOS_PEDIDO, ICONO_TIPO, TipoPedido, claseTipo, nombreEstado, nombreEstadoPago, tipoDePedido
 } from 'src/app/shared/estados';
 
 /**
@@ -26,6 +26,8 @@ export class EditarPedidoComponent implements OnInit {
   readonly estadosPago = ESTADOS_PAGO;
   readonly nombreEstado = nombreEstado;
   readonly nombreEstadoPago = nombreEstadoPago;
+  readonly claseTipo = claseTipo;
+  readonly ICONO_TIPO = ICONO_TIPO;
 
   pedido: Pedido | null = null;
   tipo: TipoPedido = 'MESA';

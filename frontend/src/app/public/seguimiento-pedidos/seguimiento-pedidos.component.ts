@@ -4,7 +4,7 @@ import { switchMap, takeUntil, catchError } from 'rxjs/operators';
 import { PedidoService } from '../services/pedido';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { Pedido } from '../interface/pedido';
-import { EstadoPedido } from '../../shared/estados';
+import { EstadoPedido, claseTipo } from '../../shared/estados';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
 import { traducirIngrediente } from '../../shared/i18n/ingredientes';
@@ -164,13 +164,9 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
     return 'bi bi-receipt';
   }
 
+  /** Clase con el color del tipo (tipo-mesa, tipo-recoger o tipo-domicilio). */
   getTipoPedidoClass(pedido: any): string {
-    const tipo = (pedido.tipoPedido || pedido.tipo_pedido || 'MESA').toString().toUpperCase();
-
-    if (tipo.includes('MESA')) return 'badge-tipo-mesa';
-    if (tipo.includes('RECOGER') || tipo.includes('LLEVAR')) return 'badge-tipo-recoger';
-    if (tipo.includes('DOMICILIO')) return 'badge-tipo-domicilio';
-    return 'badge-tipo-default';
+    return claseTipo(pedido.tipoPedido || pedido.tipo_pedido);
   }
 
   obtenerDireccionCorta(pedido: any): string {
