@@ -250,4 +250,43 @@ describe('ConfirmarPedidoComponent', () => {
     await componente.finalizarPedido();
     expect(enviado().tipo_pedido).toBe('DOMICILIO');
   });
+
+  describe('en la mesa', () => {
+    const enMesa = { ...pedidoTemporal, tipoPedido: 'MESA', idMesa: 3, tokenMesa: 'token-mesa-3', telefonoContacto: null };
+
+    it('envía el nombre del comensal y el id de este navegador, y lo recuerda para el siguiente pedido', async () => {
+      localStorage.setItem('pedidoTemporal', JSON.stringify(enMesa));
+      const componente = crear({ tarjeta: false, clavePublica: null, pruebas: true });
+      expect(componente.esMesa).toBe(true);
+      expect(componente.pideNombre).toBe(true);
+      componente.comensal.nombre = '  Juan  ';
+
+      await componente.finalizarPedido();
+
+      expect(enviado().comensal).toBe('Juan');
+      expect(enviado().comensal_id).toBe(componente.comensal.id);
+      expect(JSON.parse(localStorage.getItem('barhub.comensal')!)).toEqual({ id: componente.comensal.id, nombre: 'Juan' });
+    });
+
+    it('sin nombre, o si el local no separa la cuenta, no envía comensal', async () => {
+      localStorage.setItem('pedidoTemporal', JSON.stringify(enMesa));
+      await crear({ tarjeta: false, clavePublica: null, pruebas: true }).finalizarPedido();
+      expect(enviado(0).comensal).toBeNull();
+      expect(enviado(0).comensal_id).toBeNull();
+
+      ajustes = { cuentaPorComensal: false, pagoEfectivo: true };
+      localStorage.setItem('pedidoTemporal', JSON.stringify(enMesa));
+      const sinComensales = crear({ tarjeta: false, clavePublica: null, pruebas: true });
+      sinComensales.comensal.nombre = 'Juan';
+      expect(sinComensales.pideNombre).toBe(false);
+      await sinComensales.finalizarPedido();
+      expect(enviado(1).comensal).toBeNull();
+    });
+
+    it('fuera de la mesa no se pide el nombre', () => {
+      const componente = crear({ tarjeta: false, clavePublica: null, pruebas: true });
+      componente.comensal.nombre = 'Juan';
+      expect(componente.pideNombre).toBe(false);
+    });
+  });
 });

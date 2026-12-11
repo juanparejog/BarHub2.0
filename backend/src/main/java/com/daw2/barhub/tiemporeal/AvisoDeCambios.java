@@ -1,5 +1,6 @@
 package com.daw2.barhub.tiemporeal;
 
+import com.daw2.barhub.model.entity.Cuenta;
 import com.daw2.barhub.model.entity.DetallePedido;
 import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.entity.Pedido;
@@ -60,6 +61,10 @@ public class AvisoDeCambios {
         }
         if (entidad instanceof Mesa mesa) {
             return new CambioEnTiempoReal(CambioEnTiempoReal.MESA, mesa.getId(), null);
+        }
+        // Abrir, cerrar o mover una cuenta cambia si la mesa esta ocupada
+        if (entidad instanceof Cuenta cuenta && cuenta.getMesa() != null) {
+            return new CambioEnTiempoReal(CambioEnTiempoReal.MESA, cuenta.getMesa().getId(), null);
         }
         return null;
     }

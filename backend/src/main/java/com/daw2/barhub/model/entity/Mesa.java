@@ -33,9 +33,26 @@ public class Mesa {
     @Column(name = "token_qr", unique = true, length = 32)
     private String tokenQr;
 
+    /**
+     * Solo DISPONIBLE o RESERVADA: OCUPADA no se guarda, se calcula (la mesa tiene la cuenta abierta,
+     * ver CuentaService). Una mesa reservada no admite pedidos hasta que el personal quita la reserva.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EstadoMesa estado;
+
+    /** Nota de la reserva («García, 21:30»); solo para el personal. */
+    @Column(name = "nota_reserva", length = 40)
+    private String notaReserva;
+
+    @PrePersist
+    @PreUpdate
+    void soloEstadosDeMano() {
+        if (estado != EstadoMesa.RESERVADA) {
+            estado = EstadoMesa.DISPONIBLE;
+            notaReserva = null;
+        }
+    }
 
     @CreationTimestamp
     private Instant createdAt;

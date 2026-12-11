@@ -98,7 +98,7 @@ class AjustesLocalIntegrationTest {
         return new AjustesLocalDto("Bar Pepe", "Tapas y raciones en el centro.", null, null,
                 "L-V 9:00-23:00", null, null, "Calle Mayor 1, 06001 Badajoz", "https://maps.app.goo.gl/AbCdEf123",
                 "+34 924 000 000", null, "https://www.instagram.com/barpepe", null, null, null,
-                false, true, false, false, false, false, true, false, "#0a2342", null, "Pepe Pérez", "12345678Z", null, null, null, null, null, null, null, null);
+                false, true, false, false, false, false, true, false, "#0a2342", null, "Pepe Pérez", "12345678Z", null, null, null, null, null, null, null, null, null);
     }
 
     @Test
@@ -141,7 +141,7 @@ class AjustesLocalIntegrationTest {
         AjustesLocalDto b = deOtroBar();
         AjustesLocalDto malos = new AjustesLocalDto("", b.presentacionEs(), null, null, b.horarioEs(), null, null,
                 b.direccion(), "javascript:alert(1)", b.telefono(), null, "https://evil.com/barpepe", null, null, null,
-                false, false, false, false, true, true, true, true, "red", null, null, null, null, null, null, null, null, null, null, null);
+                false, false, false, false, true, true, true, true, "red", null, null, null, null, null, null, null, null, null, null, null, null);
         String antes = mvc.perform(get("/ajustes")).andReturn().getResponse().getContentAsString();
 
         mvc.perform(put("/ajustes").header("Authorization", token("ajustes_admin"))

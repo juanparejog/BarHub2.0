@@ -13,6 +13,7 @@ import com.daw2.barhub.model.enums.EstadoPago;
 import com.daw2.barhub.model.enums.EstadoPedido;
 import com.daw2.barhub.model.enums.TipoPedido;
 import com.daw2.barhub.model.repository.MesaRepository;
+import com.daw2.barhub.service.CuentaService;
 import com.daw2.barhub.model.repository.PedidoRepository;
 import com.daw2.barhub.model.repository.ProductoRepository;
 import com.daw2.barhub.pago.PagoRechazadoException;
@@ -70,6 +71,8 @@ class PedidoServiceImplTest {
     private ReglasDelLocal reglasDelLocal;
     @Mock
     private PasarelaPago pasarelaPago;
+    @Mock
+    private CuentaService cuentaService;
 
     @InjectMocks
     private PedidoServiceImpl servicio;
@@ -117,7 +120,7 @@ class PedidoServiceImplTest {
         Mesa mesa = new Mesa();
         mesa.setId(mesaId);
         mesa.setTokenQr("token-de-la-mesa");
-        when(mesaRepository.findById(mesaId)).thenReturn(Optional.of(mesa));
+        when(mesaRepository.bloquear(mesaId)).thenReturn(Optional.of(mesa));
         when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto(productoId, 2.5)));
         guardarDevuelveLoRecibido();
 
@@ -259,7 +262,7 @@ class PedidoServiceImplTest {
         mesa.setId(4L);
         mesa.setTokenQr("token-de-la-mesa-4");
         Long mesaId = 4L;
-        when(mesaRepository.findById(mesaId)).thenReturn(Optional.of(mesa));
+        when(mesaRepository.bloquear(mesaId)).thenReturn(Optional.of(mesa));
 
         PedidoDto sinToken = pedidoDto(TipoPedido.MESA, "efectivo", linea(10L, 1));
         sinToken.setIdMesa(4L);
@@ -281,7 +284,7 @@ class PedidoServiceImplTest {
         mesa.setTokenQr("token-de-la-mesa-4");
         Long mesaId = 4L;
         Long productoId = 10L;
-        when(mesaRepository.findById(mesaId)).thenReturn(Optional.of(mesa));
+        when(mesaRepository.bloquear(mesaId)).thenReturn(Optional.of(mesa));
         when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto(productoId, 1.5)));
         guardarDevuelveLoRecibido();
         PedidoDto dto = pedidoDto(TipoPedido.MESA, "efectivo", linea(10L, 1));
@@ -299,7 +302,7 @@ class PedidoServiceImplTest {
     @Test
     void pedidoEnMesaInexistenteFalla() {
         Long mesaId = 99L;
-        when(mesaRepository.findById(mesaId)).thenReturn(Optional.empty());
+        when(mesaRepository.bloquear(mesaId)).thenReturn(Optional.empty());
         PedidoDto dto = pedidoDto(TipoPedido.MESA, "efectivo", linea(10L, 1));
         dto.setIdMesa(mesaId);
 

@@ -56,14 +56,15 @@ export class MesaService {
   }
 
   /**
-   * Cambia solo el estado de una mesa (disponible, ocupada o reservada). Lo pueden hacer los
-   * empleados; editar el resto de la mesa (PUT) es cosa del administrador.
+   * Reserva una mesa o le quita la reserva. Ocupada no se pone a mano: la mesa se ocupa con su primer
+   * pedido. Lo pueden hacer los empleados; editar el resto de la mesa (PUT) es cosa del administrador.
    * @param id de la mesa
-   * @param estado nuevo estado, en cualquier caja
+   * @param estado DISPONIBLE o RESERVADA, en cualquier caja
+   * @param nota de la reserva («García, 21:30»), hasta 40 caracteres
    * @returns un observable con la mesa actualizada
    */
-  cambiarEstado(id: number, estado: string): Observable<Mesa> {
-    return this.httpClient.patch<Mesa>(`${this.URL_MESAS}${id}/estado`, { estado: estado.toUpperCase() });
+  cambiarEstado(id: number, estado: string, nota: string | null = null): Observable<Mesa> {
+    return this.httpClient.patch<Mesa>(`${this.URL_MESAS}${id}/estado`, { estado: estado.toUpperCase(), nota });
   }
 
   /**

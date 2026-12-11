@@ -15,6 +15,12 @@ export type TipoPedido = (typeof TIPOS_PEDIDO)[number];
 export const ESTADOS_MESA = ['DISPONIBLE', 'OCUPADA', 'RESERVADA'] as const;
 export type EstadoMesa = (typeof ESTADOS_MESA)[number];
 
+/**
+ * Los que se ponen a mano. Ocupada no: la mesa está ocupada mientras tiene la cuenta abierta (la abre
+ * su primer pedido y la cierra el personal).
+ */
+export const ESTADOS_MESA_A_MANO = ['DISPONIBLE', 'RESERVADA'] as const;
+
 /* Nombres para el panel de administración, que está solo en español. */
 const NOMBRES: Record<string, string> = {
   PENDIENTE: 'Pendiente',

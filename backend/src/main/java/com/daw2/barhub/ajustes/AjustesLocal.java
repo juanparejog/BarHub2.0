@@ -88,6 +88,10 @@ public class AjustesLocal {
     @ColumnDefault("2")
     @Column(name = "cancelacion_cliente_minutos", nullable = false)
     private int cancelacionClienteMinutos = AjustesLocalDto.CANCELACION_POR_DEFECTO;
+    /** Si los clientes de una mesa ponen su nombre al pedir y la cuenta se separa por comensal. */
+    @ColumnDefault("true")
+    @Column(name = "cuenta_por_comensal", nullable = false)
+    private boolean cuentaPorComensal = true;
 
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)

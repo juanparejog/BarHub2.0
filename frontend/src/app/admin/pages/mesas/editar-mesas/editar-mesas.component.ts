@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { switchMap } from "rxjs";
 import { MesaService } from "../services/mesa";
 import { Mesa } from "../interface/mesa";
-import { ESTADOS_MESA, nombreEstado } from 'src/app/shared/estados';
+import { ESTADOS_MESA_A_MANO, nombreEstado } from 'src/app/shared/estados';
 
 @Component({
     selector: 'app-editar-mesa',
@@ -14,7 +14,8 @@ import { ESTADOS_MESA, nombreEstado } from 'src/app/shared/estados';
 })
 export class EditarMesaComponent implements OnInit {
 
-  readonly estados = ESTADOS_MESA;
+  /** Ocupada no se elige: la pone la cuenta de la mesa. */
+  readonly estados = ESTADOS_MESA_A_MANO;
   readonly nombreEstado = nombreEstado;
 
   formulario: FormGroup = this.fb.group({
@@ -53,7 +54,8 @@ export class EditarMesaComponent implements OnInit {
       )
       .subscribe({
         next: (mesa: Mesa) => {
-          this.formulario.reset(mesa);
+          // Una mesa ocupada (con la cuenta abierta) se guarda como disponible: la ocupa su cuenta
+          this.formulario.reset({ ...mesa, estado: mesa.estado === 'RESERVADA' ? 'RESERVADA' : 'DISPONIBLE' });
         },
         error: () => {
           void this.router.navigate(['/admin/gestionar-mesa']);

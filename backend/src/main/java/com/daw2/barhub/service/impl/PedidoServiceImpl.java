@@ -26,6 +26,7 @@ import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditoria;
 import com.daw2.barhub.pago.PasarelaPago;
 import com.daw2.barhub.pago.VerificacionPago;
+import com.daw2.barhub.service.CuentaService;
 import com.daw2.barhub.service.PasosPedido;
 import com.daw2.barhub.service.PedidoService;
 import jakarta.persistence.EntityNotFoundException;
@@ -74,6 +75,9 @@ public class PedidoServiceImpl implements PedidoService {
 
     @Autowired
     private PasarelaPago pasarelaPago;
+
+    @Autowired
+    private CuentaService cuentaService;
 
     @Override
     public List<Pedido> findAll() {
@@ -178,7 +182,12 @@ public class PedidoServiceImpl implements PedidoService {
         } else if (tipo == TipoPedido.MESA) {
             pedido.setTipoPedido(TipoPedido.MESA);
             pedido.setDireccionEnvio(null);
-            pedido.setMesa(buscarMesaDelPedido(pedidoDto));
+            Mesa mesa = buscarMesaDelPedido(pedidoDto);
+            pedido.setMesa(mesa);
+            // Se suma a la cuenta abierta de la mesa o abre una; una mesa reservada no admite pedidos
+            pedido.setCuenta(cuentaService.paraPedidoEnMesa(mesa));
+            pedido.setComensal(CuentaService.nombreLimpio(pedidoDto.getComensal()));
+            pedido.setComensalId(pedido.getComensal() == null ? null : CuentaService.idComensalLimpio(pedidoDto.getComensalId()));
         } else {
             throw new IllegalArgumentException("Debes seleccionar un tipo de pedido valido (MESA, DOMICILIO o RECOGER).");
         }
@@ -189,7 +198,8 @@ public class PedidoServiceImpl implements PedidoService {
         if (mesaId == null) {
             throw new IllegalArgumentException("Para pedidos en local es obligatorio seleccionar una mesa.");
         }
-        Mesa mesa = mesaRepository.findById(mesaId)
+        // Bloqueada hasta el final: dos pedidos a la vez en una mesa libre abren una sola cuenta
+        Mesa mesa = mesaRepository.bloquear(mesaId)
                 .orElseThrow(() -> new IllegalArgumentException("La mesa especificada no existe"));
         // El cliente pide en una mesa con el enlace de su QR; el personal puede elegir cualquiera
         if (!esPersonal() && !TokenMesa.coincide(pedidoDto.getTokenMesa(), mesa.getTokenQr())) {
@@ -444,11 +454,16 @@ public class PedidoServiceImpl implements PedidoService {
         String aviso = null;
         String pago = "";
         if (pedido.getEstadoPago() == EstadoPago.COMPLETADO) {
-            boolean conTarjeta = !EFECTIVO.equalsIgnoreCase(pedido.getMetodoPago()) && pedido.getPagoId() != null;
+            boolean conTarjeta = !EFECTIVO.equalsIgnoreCase(pedido.getMetodoPago());
             if (!conTarjeta) {
                 pedido.setEstadoPago(EstadoPago.DEVUELTO);
                 aviso = "Devuelve " + euros(pedido.getPrecioTotal()) + " en efectivo al cliente.";
                 pago = " Efectivo devuelto en mano.";
+            } else if (pedido.getPagoId() == null) {
+                // Cobrado en la mesa con el datafono del local: se devuelve con el mismo datafono
+                pedido.setEstadoPago(EstadoPago.DEVUELTO);
+                aviso = "Devuelve " + euros(pedido.getPrecioTotal()) + " con el datáfono al cliente.";
+                pago = " Devuelto con el datáfono.";
             } else if (pasarelaPago.devolver(pedido.getPagoId())) {
                 pedido.setEstadoPago(EstadoPago.DEVUELTO);
                 pago = " Pago con tarjeta devuelto.";

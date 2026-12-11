@@ -104,7 +104,7 @@ Los pedidos se realizan desde la **Carta Digital**. Antes de añadir productos e
 
 ### 4.2. Pedido en mesa
 
-La mesa se asocia al pedido escaneando el **código QR** de la mesa, que abre la carta con la mesa ya elegida y lo indica con un aviso. Sin QR, se elige su número en el desplegable **Mesa asignada**, que muestra el estado de cada mesa (disponible, ocupada o reservada). Hasta que no se indica la mesa, la carta muestra un aviso y no permite añadir productos.
+La mesa se asocia al pedido escaneando el **código QR** de la mesa, que abre la carta con la mesa ya elegida y lo indica con un aviso. El personal puede elegir la mesa en el desplegable **Mesa asignada**, que muestra el estado de cada mesa (disponible, ocupada o reservada). Una mesa reservada no admite pedidos hasta que el personal quita la reserva. Hasta que no se indica la mesa, la carta muestra un aviso y no permite añadir productos.
 
 <p align="center">
   <img src="../img/productos/carta2.png" alt="Selección de mesa" width="620">
@@ -169,10 +169,12 @@ La pantalla **Resumen del Pedido** reúne los datos de entrega, la tabla de prod
 
 ### 5.1. Métodos de pago
 
+En un pedido en mesa, si el local separa la cuenta por comensal, la confirmación pide además **Tu nombre para la cuenta** (opcional): así el camarero puede cobrar a cada uno lo suyo. El navegador lo recuerda para el siguiente pedido.
+
 | Método | Descripción |
 | :--- | :--- |
-| **Efectivo / TPV en mesa** | El pago se realiza al personal. El pedido queda pendiente de cobro hasta que un empleado lo registra |
-| **Tarjeta de crédito** | Pago con tarjeta con Stripe en **modo de pruebas**: no se cobra dinero real y la pantalla lo avisa con la tarjeta de prueba que se puede usar (4242 4242 4242 4242). Los datos de la tarjeta van directos a Stripe. El pedido solo se crea cuando el pago se ha cobrado; si la tarjeta se rechaza, se ve el motivo y no se crea nada. Si el local no tiene configurado el pago con tarjeta, la opción aparece desactivada |
+| **Efectivo / TPV en mesa** (en mesa: **A la cuenta: pago al final**) | El pago se realiza al personal. El pedido queda pendiente de cobro hasta que un empleado lo registra. En la mesa, los pedidos se suman a la cuenta de la mesa y se pagan al terminar, en efectivo o con el datáfono del local |
+| **Tarjeta de crédito** (en mesa: **Pagar ahora con tarjeta**) | Pago con tarjeta con Stripe en **modo de pruebas**: no se cobra dinero real y la pantalla lo avisa con la tarjeta de prueba que se puede usar (4242 4242 4242 4242). Los datos de la tarjeta van directos a Stripe. El pedido solo se crea cuando el pago se ha cobrado; si la tarjeta se rechaza, se ve el motivo y no se crea nada. Si el local no tiene configurado el pago con tarjeta, la opción aparece desactivada |
 
 ### 5.2. Finalización
 

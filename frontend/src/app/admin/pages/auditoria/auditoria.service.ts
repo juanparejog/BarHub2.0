@@ -65,7 +65,10 @@ export const ACCIONES_AUDITORIA: Readonly<Record<string, string>> = {
   PEDIDO_ESTADO_ATRAS: 'Pedido vuelto un paso atrás',
   PEDIDO_COBRADO: 'Cobro en efectivo registrado',
   PEDIDO_COBRO_ANULADO: 'Cobro en efectivo anulado',
-  PRODUCTO_PRECIO_CAMBIADO: 'Precio de un producto cambiado'
+  PRODUCTO_PRECIO_CAMBIADO: 'Precio de un producto cambiado',
+  MESA_CUENTA_COBRADA: 'Cuenta de una mesa cobrada',
+  MESA_CUENTA_CERRADA: 'Cuenta de una mesa cerrada',
+  MESA_CUENTA_MOVIDA: 'Cuenta pasada a otra mesa'
 };
 
 export const RESULTADOS_AUDITORIA: Readonly<Record<ResultadoAuditoria, string>> = {

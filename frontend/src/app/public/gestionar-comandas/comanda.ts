@@ -34,7 +34,11 @@ export function ubicacionComanda(pedido: any): string {
   switch (tipoComanda(pedido)) {
     case 'DOMICILIO': return texto(pedido?.direccionEnvio ?? pedido?.direccion_envio) || 'Entrega a domicilio';
     case 'RECOGER': return 'Para recoger en tienda';
-    default: return `Consumo en Mesa ${mesaDe(pedido) ?? '-'}`;
+    default: {
+      // En la mesa, quién lo ha pedido (cuenta por comensal), para servirlo a quien toca
+      const comensal = texto(pedido?.comensal);
+      return `Consumo en Mesa ${mesaDe(pedido) ?? '-'}${comensal ? ` · ${comensal}` : ''}`;
+    }
   }
 }
 
@@ -60,6 +64,10 @@ export function cobroComanda(pedido: any): CobroComanda {
     if (metodo === 'TARJETA') return { cobrado, texto: 'Cobrado con tarjeta' };
     if (metodo === 'EFECTIVO') return { cobrado, texto: 'Cobrado en efectivo' };
     return { cobrado, texto: 'Cobrado' };
+  }
+  if (metodo === 'EFECTIVO' && tipoComanda(pedido) === 'MESA') {
+    // Se cobra al final con el resto de la cuenta de la mesa
+    return { cobrado, texto: 'A la cuenta de la mesa' };
   }
   return { cobrado, texto: metodo === 'EFECTIVO' ? 'Sin cobrar: paga en efectivo' : 'Sin cobrar' };
 }

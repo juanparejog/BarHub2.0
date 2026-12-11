@@ -20,6 +20,7 @@ describe('comanda', () => {
 
     expect(etiquetaComanda({ tipoPedido: 'MESA', mesaId: 4 })).toBe('Mesa 4');
     expect(ubicacionComanda({ tipo_pedido: 'MESA', id_mesa: 4 })).toBe('Consumo en Mesa 4');
+    expect(ubicacionComanda({ tipo_pedido: 'MESA', id_mesa: 4, comensal: ' Juan ' })).toBe('Consumo en Mesa 4 · Juan');
   });
 
   it('el teléfono del cliente solo en los pedidos para llevar o recoger', () => {
@@ -34,6 +35,9 @@ describe('comanda', () => {
     expect(cobroComanda({ ...domicilio, estado_pago: 'COMPLETADO' })).toEqual({ cobrado: true, texto: 'Cobrado en efectivo' });
     expect(cobroComanda({ estadoPago: 'COMPLETADO', metodoPago: 'tarjeta' })).toEqual({ cobrado: true, texto: 'Cobrado con tarjeta' });
     expect(cobroComanda({})).toEqual({ cobrado: false, texto: 'Sin cobrar' });
+    // En la mesa se cobra al final, con la cuenta
+    expect(cobroComanda({ tipo_pedido: 'MESA', metodo_pago: 'EFECTIVO', estado_pago: 'PENDIENTE' }))
+      .toEqual({ cobrado: false, texto: 'A la cuenta de la mesa' });
   });
 
   it('el total, con el formato del euro en España', () => {

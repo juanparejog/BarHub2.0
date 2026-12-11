@@ -73,6 +73,11 @@ public class ReglasDelLocal {
         return String.format(Locale.forLanguageTag("es-ES"), "%.2f €", importe);
     }
 
+    /** Si la cuenta de las mesas se separa por comensal (cada cliente pone su nombre al pedir). */
+    public boolean cuentaPorComensal() {
+        return activo(ajustes.obtener().cuentaPorComensal());
+    }
+
     /** false si el local no usa cuentas de cliente: se pide sin registrarse. */
     public boolean admiteCuentasDeCliente() {
         return activo(ajustes.obtener().cuentasCliente());

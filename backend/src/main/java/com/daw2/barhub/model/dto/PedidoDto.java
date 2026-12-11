@@ -9,6 +9,7 @@ import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.entity.Pedido;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -93,6 +94,15 @@ public class PedidoDto {
     @JsonProperty(value = "token_seguimiento", access = JsonProperty.Access.READ_ONLY)
     private String tokenSeguimiento;
 
+    /** Quien de la mesa lo pide (cuenta por comensal); opcional y solo en pedidos en mesa. */
+    @Size(max = 30)
+    private String comensal;
+
+    /** Id aleatorio del movil del comensal: dos «Juan» en la misma mesa no se mezclan. */
+    @JsonProperty(value = "comensal_id", access = JsonProperty.Access.WRITE_ONLY)
+    @Size(max = 40)
+    private String comensalId;
+
     public static PedidoDto from(Pedido pedido) {
         if (pedido == null) {
             return null;
@@ -120,6 +130,7 @@ public class PedidoDto {
         dto.setMotivoCancelacion(pedido.getMotivoCancelacion());
         dto.setNotaCancelacion(pedido.getNotaCancelacion());
         dto.setCanceladoEn(pedido.getCanceladoEn());
+        dto.setComensal(pedido.getComensal());
 
         if (pedido.getDetalles() != null && !pedido.getDetalles().isEmpty()) {
             dto.setDetalles(DetallePedidoDto.from(pedido.getDetalles()));

@@ -27,6 +27,8 @@ erDiagram
     roles ||--o{ user_roles : asigna
     users |o--o{ pedidos : realiza
     mesas |o--o{ pedidos : recibe
+    mesas ||--o{ cuentas : "abre"
+    cuentas |o--o{ pedidos : suma
     pedidos ||--|{ detalles_pedidos : contiene
     productos ||--o{ detalles_pedidos : "aparece en"
     productos ||--o{ producto_alergenos : lleva
@@ -85,8 +87,23 @@ Clientes, empleados y administradores.
 | `id` | `bigint` PK | Identificador; es lo que lleva el QR de la mesa |
 | `codigoqr` | `varchar(255)`, único | Código de la mesa |
 | `token_qr` | `varchar(255)`, único | Token aleatorio del enlace del QR (`?mesa=ID&t=TOKEN`), que se comprueba en los pedidos en mesa de los clientes. Se crea con la mesa (y al arrancar para las que no lo tienen) y nunca sale en el JSON de la mesa ([seguridad.md](seguridad.md#3-modelo-de-amenazas-básico), amenaza 8) |
-| `estado` | `enum` | `DISPONIBLE`, `OCUPADA`, `RESERVADA` |
+| `estado` | `enum` | Solo `DISPONIBLE` o `RESERVADA`. `OCUPADA` no se guarda: se calcula (la mesa tiene una cuenta abierta). Las mesas guardadas como `OCUPADA` pasan a `DISPONIBLE` al arrancar (`EstadoMesasGuardado`) |
+| `nota_reserva` | `varchar(40)` | Nota de la reserva («García, 21:30»); solo la ve el personal. Se borra al quitar la reserva |
 | `created_at`, `updated_at` | `datetime(6)` | Alta y última modificación |
+
+### `cuentas` · Cuentas de las mesas
+
+La abre el primer pedido en una mesa libre y la cierra el personal cuando todo está servido (o cancelado) y cobrado. Mientras está abierta, la mesa está ocupada y los pedidos en ella se suman a esta cuenta.
+
+| Campo | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `id` | `bigint` PK | Identificador |
+| `id_mesa` | `bigint` FK → `mesas.id` | Mesa de la cuenta (cambia si se pasa a otra mesa) |
+| `abierta_en` | `datetime(6)` | Cuándo se abrió |
+| `cerrada_en` | `datetime(6)` | Cuándo se cerró; `null` mientras está abierta |
+| `cerrada_por` | `varchar(60)` | Usuario del personal que la cerró |
+
+Índice `idx_cuentas_mesa_abierta` (`id_mesa`, `cerrada_en`) para buscar la cuenta abierta de una mesa.
 
 ### `productos` y `producto_alergenos` · Carta
 
@@ -114,6 +131,9 @@ Clientes, empleados y administradores.
 | `id` | `bigint` PK | Identificador |
 | `id_user` | `bigint` FK → `users.id`, *nullable* | Quién hizo el pedido; `null` si se hizo sin sesión |
 | `id_mesa` | `bigint` FK → `mesas.id`, *nullable* | Mesa (solo pedidos en el local) |
+| `id_cuenta` | `bigint` FK → `cuentas.id`, *nullable* | Cuenta de la mesa a la que se suma (solo pedidos en mesa; `null` en los anteriores a las cuentas) |
+| `comensal` | `varchar(30)` | Quién de la mesa lo ha pedido, para la cuenta por comensal; `null` es lo de la mesa |
+| `comensal_id` | `varchar(40)` | Id aleatorio del navegador de ese comensal, para no mezclar a dos con el mismo nombre. No sale en ningún JSON |
 | `tipo_pedido` | `enum` | `MESA`, `RECOGER`, `DOMICILIO` |
 | `estado` | `varchar(30)` | `PENDIENTE`, `PREPARADO`, `DE_CAMINO`, `LISTO_PARA_RECOGER`, `SERVIDO`, `CANCELADO`. Las bases creadas antes lo tenían como `enum`: `EsquemaEstadosPedido` lo pasa a `varchar` al arrancar |
 | `estado_pago` | `varchar(20)` | `PENDIENTE`, `COMPLETADO`, `RECHAZADO`, `DEVUELTO` (cancelado después de cobrarlo). Igual que `estado` |
@@ -121,7 +141,7 @@ Clientes, empleados y administradores.
 | `motivo_cancelacion` | `varchar(30)` | `AGOTADO`, `CLIENTE_SE_HA_IDO`, `ERROR_AL_PEDIR`, `CANCELADO_POR_EL_CLIENTE` u `OTRO` |
 | `nota_cancelacion` | `varchar(140)` | Nota opcional de quien cancela |
 | `cancelado_en`, `cancelado_por` | `datetime(6)`, `varchar(60)` | Cuándo y quién (usuario del personal o `cliente`) |
-| `metodo_pago` | `varchar(255)` | `EFECTIVO` o `TARJETA` |
+| `metodo_pago` | `varchar(255)` | `EFECTIVO` o `TARJETA`. Un pedido de la cuenta de una mesa cobrado con el datáfono del local queda como `tarjeta` sin `pago_id` |
 | `pago_id` | `varchar(100)`, único | Id del pago en Stripe (`pi_...`) de los pedidos con tarjeta. Al ser único, un pago no sirve para dos pedidos |
 | `pagado_en` | `datetime(6)` | Cuándo se cobró: con tarjeta, al crearse; en efectivo, al registrar el cobro. La caja reparte las ventas por esta hora. Nula mientras no está cobrado (y en los cobrados antes de la 2.1, que se reparten por `fecha`) |
 | `precio_total` | `decimal(10,2)` | Total, calculado en el servidor con los precios de la carta |
@@ -184,6 +204,7 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `pedido_en_mesa`, `pedido_recoger`, `pedido_domicilio` | `bit` | Formas de pedir; al menos una |
 | `domicilio_minimo` | `decimal(7,2)` | Lo que tienen que sumar los productos de un pedido a domicilio (sin gastos de envío), de 0 a 500 €; `null` sin mínimo |
 | `cancelacion_cliente_minutos` | `int` | Minutos que tiene el cliente para cancelar su pedido mientras está pendiente, de 0 a 10 (2 por defecto; 0, solo el personal) |
+| `cuenta_por_comensal` | `bit` | Si en la mesa cada cliente pone su nombre al pedir y la cuenta se separa por comensal (sí por defecto) |
 | `domicilio_exige_comida` | `bit` | Con `1`, un pedido a domicilio no puede ser solo de bebidas (productos de tipo `BEBIDA`). Las filas que ya existían quedan en `0` |
 | `pago_efectivo` | `bit` | Con `0`, en la app solo se paga con tarjeta |
 | `caja_activa` | `bit` | Con `0`, el bar cobra con su TPV y BarHub no muestra la caja |
@@ -257,6 +278,8 @@ Ninguna guarda un secreto en claro: de los tokens y los códigos solo se guarda 
 | `users` ↔ `roles` | N:M | Resuelta con `user_roles` |
 | `users` → `pedidos` | 1:N | Un usuario hace muchos pedidos; un pedido sin sesión no tiene usuario |
 | `mesas` → `pedidos` | 1:N | Una mesa acumula pedidos a lo largo del tiempo |
+| `mesas` → `cuentas` | 1:N | Una cuenta cada vez que se sientan clientes; como mucho una abierta por mesa |
+| `cuentas` → `pedidos` | 1:N | Los pedidos de la cuenta de la mesa |
 | `pedidos` ↔ `productos` | N:M | Resuelta con `detalles_pedidos` |
 | `productos` → `producto_alergenos` | 1:N | Alérgenos de cada producto |
 | `productos` → `producto_ingredientes` | 1:N | Ingredientes de cada producto, en orden |
@@ -271,7 +294,7 @@ Se guardan con su nombre (`@Enumerated(EnumType.STRING)`), salvo `users.tipo_viv
 | Campo | Valores |
 | :--- | :--- |
 | `roles.name` | `ROLE_ADMIN`, `ROLE_EMPLEADO`, `ROLE_CLIENTE`, `ROLE_USER` |
-| `mesas.estado` | `DISPONIBLE`, `OCUPADA`, `RESERVADA` |
+| `mesas.estado` | `DISPONIBLE`, `RESERVADA` (`OCUPADA` existe en la API, calculado por la cuenta) |
 | `productos.tipo_producto` | `BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE` |
 | `producto_alergenos.alergeno` | `GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS` |
 | `pedidos.tipo_pedido` | `MESA`, `RECOGER`, `DOMICILIO` |

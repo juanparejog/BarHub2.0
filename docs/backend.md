@@ -87,15 +87,31 @@ Las rutas se muestran como las ve el backend. Desde fuera, Caddy las publica baj
 
 | Método | Endpoint | Descripción |
 | :--- | :--- | :--- |
-| `GET` | `/mesas/`, `/mesas/{id}` | Listado de mesas, o una, con su estado (`DISPONIBLE`, `OCUPADA`, `RESERVADA`), sin el token del QR. Público |
+| `GET` | `/mesas/`, `/mesas/{id}` | Listado de mesas, o una, con su estado (`DISPONIBLE`, `OCUPADA`, `RESERVADA`), sin el token del QR. La nota de la reserva (`nota_reserva`) solo sale en el listado para el personal. Público |
 | `GET` | `/mesas/{id}/qr` | Enlace del QR de la mesa: `{"mesa": id, "token": "…"}`. **Empleados y administradores** |
 | `POST` | `/mesas/{id}/qr` | Token nuevo para el QR: el impreso deja de valer. Queda en la auditoría (`QR_MESA_RENOVADO`). **Solo administradores** |
 | `POST` | `/mesas/` | Crea una mesa. **Solo administradores** |
-| `PUT` | `/mesas/{id}` | Actualiza una mesa (código y estado). **Solo administradores** |
+| `PUT` | `/mesas/{id}` | Actualiza una mesa (código y estado). Reservar una mesa con la cuenta abierta da `409`. **Solo administradores** |
 | `DELETE` | `/mesas/{id}` | Elimina una mesa. **Solo administradores** |
-| `PATCH` | `/mesas/{id}/estado` | Cambia solo el estado (`{"estado": "OCUPADA"}`). **Empleados y administradores** |
+| `PATCH` | `/mesas/{id}/estado` | Reserva la mesa o le quita la reserva (`{"estado": "RESERVADA", "nota": "García, 21:30"}`, nota de hasta 40 caracteres). `OCUPADA` da `400`; reservar una mesa con la cuenta abierta, `409`. **Empleados y administradores** |
 
 El QR de cada mesa lleva su id y su token (`/carta?mesa=ID&t=TOKEN`). Un pedido en mesa de un cliente (o sin sesión) tiene que traer ese token en `token_mesa`; si no coincide, `400` («El QR de la mesa no es válido»). El personal puede pedir en cualquier mesa sin token.
+
+**Estado de la mesa.** Solo se guardan `DISPONIBLE` y `RESERVADA`; `OCUPADA` se calcula: una mesa está ocupada mientras tiene su cuenta abierta. Una mesa reservada no admite pedidos (`400`, «La mesa está reservada: avisa al camarero») hasta que el personal quita la reserva. Al arrancar, las mesas que se pusieron ocupadas a mano antes de las cuentas pasan a disponibles (`EstadoMesasGuardado`).
+
+### 3.2.1. Cuentas de las mesas · `/cuentas`
+
+El primer pedido en una mesa libre abre su cuenta y los siguientes se suman a ella (la mesa se bloquea al crear el pedido, para que dos pedidos a la vez no abran dos cuentas). Cada pedido en mesa puede llevar quién lo pide (`comensal`, hasta 30 caracteres, y `comensal_id`, el id aleatorio de su navegador): si el local separa la cuenta por comensal (ajuste `cuentaPorComensal`, sí por defecto), la cuenta se agrupa por comensal y se cobra por separado. El cliente elige al pedir si paga ya con tarjeta o a la cuenta, al final; lo de la cuenta lo cobra el camarero en efectivo o con el datáfono del local (en la caja cuenta como tarjeta, sin pago de Stripe). Todas las rutas, **empleados y administradores**:
+
+| Método | Endpoint | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/cuentas/abiertas` | Las cuentas abiertas, con sus totales |
+| `GET` | `/cuentas/{id}`, `/cuentas/mesa/{mesaId}` | Una cuenta, o la abierta de una mesa (`404` si no tiene): total, cobrado, pendiente, comensales (clave, nombre, total, pendiente y sus pedidos), pedidos con sus líneas y `noSePuedeCerrar` (lo que falta para cerrarla, o `null`) |
+| `POST` | `/cuentas/{id}/cobrar` | Cobra lo pendiente (`{"metodo": "EFECTIVO"}` o `"DATAFONO"`), o solo lo de un comensal con su `comensal` (la clave). `409` si no queda nada. Auditoría `MESA_CUENTA_COBRADA` |
+| `POST` | `/cuentas/{id}/cerrar` | Cierra la cuenta y la mesa queda libre. `409` si queda algo sin servir o sin cobrar. Auditoría `MESA_CUENTA_CERRADA` |
+| `POST` | `/cuentas/{id}/mover` | Pasa la cuenta y sus pedidos a otra mesa (`{"mesa": 5}`). `409` si esa mesa está reservada o tiene su cuenta abierta. Auditoría `MESA_CUENTA_MOVIDA` |
+
+Cancelar un pedido cobrado con el datáfono lo deja `DEVUELTO` y la respuesta dice cuánto devolver con el datáfono.
 
 ### 3.3. Productos · `/productos`
 
@@ -233,7 +249,7 @@ Se definen en la tabla `roles` (relación N:M con `users` mediante `user_roles`)
 | Rol | Descripción |
 | :--- | :--- |
 | `ROLE_CLIENTE` | Usuario final: carta, pedidos, seguimiento y perfil |
-| `ROLE_EMPLEADO` | Personal: comandas, mesas, efectivo, caja y su turno. Verificación en dos pasos obligatoria |
+| `ROLE_EMPLEADO` | Personal: comandas, mesas y sus cuentas, efectivo, caja y su turno. Verificación en dos pasos obligatoria |
 | `ROLE_ADMIN` | Gerencia: gestión completa, métricas, registro de jornada y auditoría. Verificación en dos pasos obligatoria |
 
 `ROLE_USER` existe en el enumerado, pero no se asigna.

@@ -67,17 +67,33 @@ La vista **Gestión de Mesas y Sala** permite supervisar la ocupación del local
 
 En la parte superior se muestran cuatro contadores: **total de mesas**, **disponibles**, **ocupadas** y **reservadas**.
 
-### 2.2. Cambio de estado
+### 2.2. Estado de la mesa
 
-Cada mesa se presenta en una tarjeta con su identificador, la sala y el estado actual. Para modificarlo, se selecciona una de las tres opciones de **Cambiar estado**:
+Cada mesa se presenta en una tarjeta con su identificador, la sala y el estado actual:
 
 | Estado | Uso |
 | :--- | :--- |
 | **Disponible** | La mesa está libre para nuevos clientes |
-| **Ocupada** | Hay clientes en la mesa |
-| **Reservada** | La mesa está reservada |
+| **Ocupada** | La mesa tiene la cuenta abierta. No se pone a mano: la ocupa el primer pedido y queda libre al cerrar su cuenta |
+| **Reservada** | La mesa está reservada. No admite pedidos (el cliente que escanea su QR ve «La mesa está reservada: avisa al camarero») hasta que se quita la reserva |
 
-Los empleados solo cambian el estado; crear mesas, cambiar su código o borrarlas es cosa del administrador.
+Para reservar, se pulsa **Reservada** y se escribe una nota opcional («García, 4 personas, 21:30»), que se ve en la tarjeta. **Disponible** quita la reserva. Una mesa con la cuenta abierta no se puede reservar.
+
+Los empleados solo reservan o quitan la reserva; crear mesas, cambiar su código o borrarlas es cosa del administrador.
+
+### 2.2.1. Cuenta de la mesa
+
+**Ver cuenta**, en las mesas ocupadas, abre la cuenta: el total, lo cobrado y lo pendiente, y lo que se ha pedido. Si el local separa la cuenta por comensal (ajuste **Cuenta de la mesa por comensal**), sale agrupada por el nombre que puso cada cliente al pedir, con lo suyo y lo que le queda por pagar; lo pedido sin nombre sale aparte. Cada pedido dice si está **a la cuenta** o ya cobrado (con tarjeta al pedir, o desde aquí).
+
+| Acción | Qué hace |
+| :--- | :--- |
+| **Cobrar … en efectivo** / **Con datáfono** (en cada comensal) | Cobra solo lo de ese comensal |
+| **… en efectivo** / **… con datáfono** (abajo) | Cobra todo lo pendiente. El datáfono es el del local: en la caja cuenta como tarjeta |
+| **A partes iguales entre N personas** | Calcula cuánto toca a cada uno (los céntimos que sobran, a los primeros). Solo calcula: el cobro se hace con los botones de arriba |
+| **Cerrar la cuenta** | Pide confirmación y deja la mesa libre. Solo se puede con todo servido (o cancelado) y cobrado; si no, dice qué falta |
+| **Pasar la cuenta** | Pasa la cuenta y sus pedidos a otra mesa libre, si los clientes se cambian de sitio |
+
+La cuenta se actualiza sola cuando llega un pedido nuevo o la cobra otro empleado. Los pedidos cancelados salen aparte y no cuentan en el total.
 
 ### 2.3. Código QR
 

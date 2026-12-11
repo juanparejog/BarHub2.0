@@ -499,3 +499,8 @@
 :host-context(.dark-theme) .btn-cancel-link:hover {
   color: #fbd0d0;
 }
+
+/* Nombre del comensal (pedido en mesa) */
+.comensal-wrapper {
+  margin-bottom: 16px;
+}

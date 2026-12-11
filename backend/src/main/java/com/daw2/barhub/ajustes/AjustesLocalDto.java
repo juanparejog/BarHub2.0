@@ -50,7 +50,8 @@ public record AjustesLocalDto(
         String fotoInterior,
         BigDecimal domicilioMinimo,
         Boolean domicilioExigeComida,
-        Integer cancelacionClienteMinutos) {
+        Integer cancelacionClienteMinutos,
+        Boolean cuentaPorComensal) {
 
     static final int MAX_NOMBRE = 80;
     static final int MAX_PRESENTACION = 400;
@@ -86,7 +87,8 @@ public record AjustesLocalDto(
                 a.isPagoEfectivo(), a.isCajaActiva(), a.isPantallaCocina(), a.isCuentasCliente(),
                 a.getColorPrincipal(), a.getColorAcento(), a.getTitular(), a.getNif(),
                 a.getLogo(), a.getFotoCarrusel1(), a.getFotoCarrusel2(), a.getFotoCarrusel3(), a.getFotoInterior(),
-                a.getDomicilioMinimo(), a.isDomicilioExigeComida(), a.getCancelacionClienteMinutos());
+                a.getDomicilioMinimo(), a.isDomicilioExigeComida(), a.getCancelacionClienteMinutos(),
+                a.isCuentaPorComensal());
     }
 
     /** Copia con las imagenes de otros ajustes: las imagenes no se cambian al guardar el resto. */
@@ -96,7 +98,7 @@ public record AjustesLocalDto(
                 pedidoEnMesa, pedidoRecoger, pedidoDomicilio, pagoEfectivo, cajaActiva, pantallaCocina,
                 cuentasCliente, colorPrincipal, colorAcento, titular, nif,
                 otros.logo(), otros.fotoCarrusel1(), otros.fotoCarrusel2(), otros.fotoCarrusel3(), otros.fotoInterior(),
-                domicilioMinimo, domicilioExigeComida, cancelacionClienteMinutos);
+                domicilioMinimo, domicilioExigeComida, cancelacionClienteMinutos, cuentaPorComensal);
     }
 
     /**
@@ -118,7 +120,8 @@ public record AjustesLocalDto(
                 nif == null ? null : texto(nif.replaceAll("[\\s.-]", "").toUpperCase(Locale.ROOT)),
                 logo, fotoCarrusel1, fotoCarrusel2, fotoCarrusel3, fotoInterior,
                 importe(domicilioMinimo), Boolean.TRUE.equals(domicilioExigeComida),
-                cancelacionClienteMinutos == null ? CANCELACION_POR_DEFECTO : cancelacionClienteMinutos);
+                cancelacionClienteMinutos == null ? CANCELACION_POR_DEFECTO : cancelacionClienteMinutos,
+                cuentaPorComensal == null || cuentaPorComensal);
     }
 
     /** Lo que no se puede guardar, en frases para el administrador. Vacia si se puede guardar. Sobre el normalizado. */
@@ -222,6 +225,7 @@ public record AjustesLocalDto(
         a.setDomicilioMinimo(domicilioMinimo);
         a.setDomicilioExigeComida(Boolean.TRUE.equals(domicilioExigeComida));
         a.setCancelacionClienteMinutos(cancelacionClienteMinutos == null ? CANCELACION_POR_DEFECTO : cancelacionClienteMinutos);
+        a.setCuentaPorComensal(cuentaPorComensal == null || cuentaPorComensal);
         a.setPagoEfectivo(pagoEfectivo);
         a.setCajaActiva(cajaActiva);
         a.setPantallaCocina(pantallaCocina);

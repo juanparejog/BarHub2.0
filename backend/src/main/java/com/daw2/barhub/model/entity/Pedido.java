@@ -114,6 +114,23 @@ public class Pedido {
     @Column(name = "cancelado_por", length = 60)
     private String canceladoPor;
 
+    /** Cuenta de la mesa a la que se suma (solo pedidos en mesa). */
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_cuenta")
+    private Cuenta cuenta;
+
+    /** Quien de la mesa lo ha pedido, para la cuenta por comensal; null es lo compartido de la mesa. */
+    @Column(length = 30)
+    private String comensal;
+
+    /** Id aleatorio del movil que pidio, para no mezclar a dos comensales con el mismo nombre. */
+    @JsonIgnore
+    @Column(name = "comensal_id", length = 40)
+    private String comensalId;
+
     /** Estado del pago al leerlo de la base de datos, para saber si el cobro es de ahora. */
     @Transient
     @JsonIgnore

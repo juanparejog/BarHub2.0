@@ -643,3 +643,167 @@
     font-size: 0.68rem;
   }
 }
+
+/* ==========================================================================
+   RESERVA Y CUENTA DE LA MESA
+   ========================================================================== */
+.cuenta-abierta-texto,
+.nota-reserva {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.nota-reserva {
+  margin-top: 8px;
+  color: #0369a1;
+}
+
+.cuenta-abierta-texto .material-icons {
+  font-size: 1.1rem;
+  color: #b91c1c;
+}
+
+.mesa-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-cuenta-action {
+  width: 100%;
+  border: none;
+  background: #0a2342;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 9px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.btn-cuenta-action:hover,
+.btn-cuenta-action:focus-visible {
+  background: #13386a;
+}
+
+.cuenta-cuerpo {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cuenta-totales {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.cuenta-totales strong {
+  display: block;
+  font-size: 1.1rem;
+}
+
+.cuenta-etiqueta {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.cuenta-comensal {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.cuenta-comensal-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.cuenta-lineas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.cuenta-lineas > li {
+  padding: 6px 0;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.cuenta-lineas > li:first-child {
+  border-top: none;
+}
+
+.cuenta-lineas > li.cancelado {
+  text-decoration: line-through;
+  color: #64748b;
+}
+
+.cuenta-pedido-cabecera {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.cuenta-pago {
+  font-weight: 700;
+  color: #a16207;
+}
+
+.cuenta-pago.cobrado {
+  color: #15803d;
+}
+
+.cuenta-linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.cuenta-cancelados summary {
+  font-size: 0.85rem;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.cuenta-cobro,
+.cuenta-acciones {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 14px;
+}
+
+.partes-iguales {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.partes-iguales .cuenta-etiqueta {
+  display: inline;
+}
+
+.partes-iguales input {
+  width: 4.5rem;
+}

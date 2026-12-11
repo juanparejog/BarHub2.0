@@ -73,26 +73,54 @@
               {{ getLabelForEstado(mesa.estado) }}
             </span>
           </div>
-          <!-- CUERPO TARJETA: Selector de Estados Tipo Segmented Switch -->
+          <!-- CUERPO TARJETA: reservar o quitar la reserva; Ocupada la pone la cuenta de la mesa -->
           <div class="mesa-card-body">
-            <span class="state-selector-label">Cambiar Estado:</span>
-            <div class="state-selector-group">
-              @for (estado of estados; track estado) {
-                <button
-                  type="button"
-                  class="state-btn"
-                  [class.active]="mesa.estado === estado.value"
-                  [attr.data-state]="estado.value | lowercase"
-                  (click)="setEstado(mesa, estado.value)"
-                  [title]="estado.label">
-                  <span class="material-icons">{{ estado.icon }}</span>
-                  <span class="state-btn-text">{{ estado.label }}</span>
-                </button>
+            @if (mesa.estado === 'ocupada') {
+              <p class="cuenta-abierta-texto mb-0">
+                <span class="material-icons" aria-hidden="true">receipt_long</span>
+                Con la cuenta abierta. Queda libre al cerrar la cuenta.
+              </p>
+            } @else if (reservando === mesa) {
+              <form class="reserva-form" (ngSubmit)="confirmarReserva()">
+                <label class="state-selector-label" [for]="'nota-reserva-' + mesa.id">Nota de la reserva (opcional)</label>
+                <input class="form-control form-control-sm" [id]="'nota-reserva-' + mesa.id" name="notaReserva"
+                  [(ngModel)]="notaReserva" [maxlength]="notaReservaMaxima" placeholder="García, 4 personas, 21:30" autocomplete="off">
+                <div class="d-flex gap-2 mt-2">
+                  <button type="submit" class="btn btn-sm btn-primary">Reservar</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelarReserva()">Cancelar</button>
+                </div>
+              </form>
+            } @else {
+              <span class="state-selector-label">Cambiar Estado:</span>
+              <div class="state-selector-group">
+                @for (estado of estadosAMano; track estado.value) {
+                  <button
+                    type="button"
+                    class="state-btn"
+                    [class.active]="mesa.estado === estado.value"
+                    [attr.data-state]="estado.value | lowercase"
+                    (click)="setEstado(mesa, estado.value)"
+                    [title]="estado.label">
+                    <span class="material-icons">{{ estado.icon }}</span>
+                    <span class="state-btn-text">{{ estado.label }}</span>
+                  </button>
+                }
+              </div>
+              @if (mesa.estado === 'reservada') {
+                <p class="nota-reserva mb-0" data-testid="nota-reserva">
+                  {{ mesa.nota_reserva || 'Sin nota' }} · no admite pedidos hasta quitar la reserva
+                </p>
               }
-            </div>
+            }
           </div>
-          <!-- FOOTER TARJETA: Acción de Código QR -->
+          <!-- FOOTER TARJETA: la cuenta (si la tiene) y el código QR -->
           <div class="mesa-card-footer">
+            @if (mesa.estado === 'ocupada') {
+              <button type="button" class="btn-cuenta-action" (click)="verCuenta(mesa)">
+                <span class="material-icons" aria-hidden="true">receipt_long</span>
+                <span>Ver cuenta</span>
+              </button>
+            }
             <button type="button" class="btn-qr-action" (click)="verQr(mesa)">
               <span class="material-icons">qr_code_2</span>
               <span>Ver QR de Mesa</span>
@@ -171,3 +199,151 @@
     </div>
   </div>
 }
+@if (mesaCuenta) {
+  <div class="modal-backdrop-custom fade show" (click)="cerrarPanelCuenta()" (keydown.escape)="cerrarPanelCuenta()"></div>
+  <div class="modal fade show d-block" tabindex="-1" aria-modal="true" role="dialog" aria-labelledby="titulo-cuenta">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+      <div class="modal-content qr-modal-content cuenta-modal">
+        <div class="qr-modal-header">
+          <div class="d-flex align-items-center gap-2">
+            <span class="material-icons text-primary" aria-hidden="true">receipt_long</span>
+            <h5 class="modal-title" id="titulo-cuenta">Cuenta de la mesa {{ mesaCuenta.codigoqr || mesaCuenta.id }}</h5>
+          </div>
+          <button type="button" class="btn-close-custom" (click)="cerrarPanelCuenta()" aria-label="Cerrar">
+            <span class="material-icons">close</span>
+          </button>
+        </div>
+
+        <div class="cuenta-cuerpo">
+          @if (!cuenta) {
+            <output class="text-muted small d-block">Cargando la cuenta…</output>
+          } @else {
+            <!-- Totales -->
+            <div class="cuenta-totales">
+              <div><span class="cuenta-etiqueta">Total</span><strong>{{ cuenta.total | precio }}</strong></div>
+              <div><span class="cuenta-etiqueta">Cobrado</span><strong class="text-success">{{ cuenta.pagado | precio }}</strong></div>
+              <div><span class="cuenta-etiqueta">Pendiente</span><strong data-testid="cuenta-pendiente" [class.text-danger]="cuenta.pendiente > 0">{{ cuenta.pendiente | precio }}</strong></div>
+            </div>
+
+            <!-- Lo pedido: por comensal o todo junto -->
+            @if (cuenta.porComensal) {
+              @for (comensal of cuenta.comensales; track comensal.clave) {
+                <section class="cuenta-comensal" [attr.data-testid]="'comensal-' + (comensal.nombre || 'mesa')">
+                  <header class="cuenta-comensal-cabecera">
+                    <h6 class="mb-0">{{ comensal.nombre || 'Sin nombre (para la mesa)' }}</h6>
+                    <span class="small">{{ comensal.total | precio }}
+                      @if (comensal.pendiente > 0) { · <strong class="text-danger">{{ comensal.pendiente | precio }} pendiente</strong> }
+                      @else { · <span class="text-success">pagado</span> }
+                    </span>
+                  </header>
+                  <ng-container [ngTemplateOutlet]="lineas" [ngTemplateOutletContext]="{ $implicit: pedidosDe(comensal) }"></ng-container>
+                  @if (comensal.pendiente > 0) {
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                      <button type="button" class="btn btn-sm btn-outline-success" [disabled]="trabajando" (click)="cobrar('EFECTIVO', comensal)">
+                        <i class="bi bi-cash-stack me-1" aria-hidden="true"></i>Cobrar {{ comensal.pendiente | precio }} en efectivo
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="trabajando" (click)="cobrar('DATAFONO', comensal)">
+                        <i class="bi bi-credit-card me-1" aria-hidden="true"></i>Con datáfono
+                      </button>
+                    </div>
+                  }
+                </section>
+              }
+            } @else {
+              <section class="cuenta-comensal">
+                <ng-container [ngTemplateOutlet]="lineas" [ngTemplateOutletContext]="{ $implicit: pedidosActivos }"></ng-container>
+              </section>
+            }
+
+            @if (pedidosCancelados.length) {
+              <details class="cuenta-cancelados">
+                <summary>Cancelados ({{ pedidosCancelados.length }}): no cuentan en el total</summary>
+                <ng-container [ngTemplateOutlet]="lineas" [ngTemplateOutletContext]="{ $implicit: pedidosCancelados }"></ng-container>
+              </details>
+            }
+
+            <!-- Cobrar todo y partes iguales -->
+            @if (cuenta.pendiente > 0) {
+              <section class="cuenta-cobro">
+                <h6>Cobrar todo lo pendiente</h6>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-success" [disabled]="trabajando" (click)="cobrar('EFECTIVO')">
+                    <i class="bi bi-cash-stack me-1" aria-hidden="true"></i>{{ cuenta.pendiente | precio }} en efectivo
+                  </button>
+                  <button type="button" class="btn btn-primary" [disabled]="trabajando" (click)="cobrar('DATAFONO')">
+                    <i class="bi bi-credit-card me-1" aria-hidden="true"></i>{{ cuenta.pendiente | precio }} con datáfono
+                  </button>
+                </div>
+                <div class="partes-iguales mt-3">
+                  <label for="personas-cuenta" class="cuenta-etiqueta">A partes iguales entre</label>
+                  <input id="personas-cuenta" type="number" min="1" max="30" class="form-control form-control-sm"
+                    [(ngModel)]="personas" name="personas">
+                  <span class="small">personas:</span>
+                  <span class="small" data-testid="partes-iguales">
+                    @for (parte of partes; track $index; let ultima = $last) { {{ parte | precio }}@if (!ultima) {, } }
+                  </span>
+                </div>
+              </section>
+            }
+
+            <!-- Cerrar y mover -->
+            <section class="cuenta-acciones">
+              @if (cuenta.noSePuedeCerrar) {
+                <p class="small text-body-secondary mb-2" data-testid="no-se-puede-cerrar">{{ cuenta.noSePuedeCerrar }}</p>
+              }
+              @if (confirmarCierre) {
+                <div class="alert alert-warning small mb-2" role="alert">
+                  <p class="mb-2">La mesa quedará libre para los siguientes clientes. ¿Cerrar la cuenta?</p>
+                  <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-warning" [disabled]="trabajando" (click)="cerrarCuenta()">Sí, cerrar la cuenta</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirmarCierre = false">No</button>
+                  </div>
+                </div>
+              } @else {
+                <button type="button" class="btn btn-outline-dark btn-sm" [disabled]="!!cuenta.noSePuedeCerrar || trabajando"
+                  (click)="confirmarCierre = true">
+                  <i class="bi bi-door-open me-1" aria-hidden="true"></i>Cerrar la cuenta
+                </button>
+              }
+              <div class="mover-cuenta mt-3">
+                <label for="mover-cuenta" class="cuenta-etiqueta">Se cambian de mesa</label>
+                <div class="d-flex gap-2">
+                  <select id="mover-cuenta" class="form-select form-select-sm" [(ngModel)]="moverA" name="moverA">
+                    <option [ngValue]="null">Elige una mesa libre</option>
+                    @for (libre of mesasLibres; track libre.id) {
+                      <option [ngValue]="libre.id">Mesa {{ libre.codigoqr || libre.id }}</option>
+                    }
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" [disabled]="!moverA || trabajando" (click)="moverCuenta()">
+                    Pasar la cuenta
+                  </button>
+                </div>
+              </div>
+            </section>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<ng-template #lineas let-pedidos>
+  <ul class="cuenta-lineas">
+    @for (pedido of pedidos; track pedido.id) {
+      <li [class.cancelado]="pedido.estado === 'CANCELADO'">
+        <div class="cuenta-pedido-cabecera">
+          <span>Pedido #{{ pedido.id }} · {{ pedido.fecha | date:'HH:mm' }}</span>
+          <span class="cuenta-pago" [class.cobrado]="cobrado(pedido)">{{ formaDePago(pedido) }}</span>
+        </div>
+        @for (linea of pedido.detalles; track $index) {
+          <div class="cuenta-linea">
+            <span>{{ linea.cantidad }} × {{ linea.producto_nombre }}
+              @if (linea.sin?.length) { <small class="text-muted">(sin {{ linea.sin.join(', ') }})</small> }
+            </span>
+            <span>{{ linea.cantidad * linea.precio_unitario | precio }}</span>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>

@@ -121,10 +121,12 @@ test('un empleado cambia el estado de una mesa y las demás pantallas lo ven sin
   const tokenAdmin = await page.evaluate(() => localStorage.getItem('token'));
   const mesas = (await (await request.get('/api/mesas/', { headers: { Authorization: `Bearer ${tokenAdmin}` } })).json()) as
     Array<{ id: number; codigoqr: string | null; estado: string }>;
-  expect(mesas.length, 'hace falta al menos una mesa').toBeGreaterThan(0);
-  const mesa = mesas[0];
+  // Una mesa sin la cuenta abierta: Ocupada no se pone a mano, la pone su cuenta
+  const mesa = mesas.find(m => String(m.estado).toUpperCase() !== 'OCUPADA');
+  expect(mesa, 'hace falta al menos una mesa sin la cuenta abierta').toBeTruthy();
+  if (!mesa) return;
   const original = String(mesa.estado).toUpperCase();
-  const nuevo = original === 'OCUPADA' ? 'RESERVADA' : 'OCUPADA';
+  const nuevo = original === 'RESERVADA' ? 'DISPONIBLE' : 'RESERVADA';
 
   // El cliente no puede cambiar mesas
   const comoCliente = await request.patch(`/api/mesas/${mesa.id}/estado`, {
@@ -140,7 +142,14 @@ test('un empleado cambia el estado de una mesa y las demás pantallas lo ven sin
   });
 
   const cambio = page.waitForResponse(r => r.url().endsWith(`/api/mesas/${mesa.id}/estado`) && r.request().method() === 'PATCH');
-  await tarjeta(page).getByRole('button', { name: nuevo === 'OCUPADA' ? 'Ocupada' : 'Reservada' }).click();
+  if (nuevo === 'RESERVADA') {
+    // Reservar pide antes la nota de la reserva
+    await tarjeta(page).getByRole('button', { name: 'Reservada' }).click();
+    await tarjeta(page).getByLabel('Nota de la reserva (opcional)').fill('Prueba e2e, 21:30');
+    await tarjeta(page).getByRole('button', { name: 'Reservar', exact: true }).click();
+  } else {
+    await tarjeta(page).getByRole('button', { name: 'Disponible' }).click();
+  }
   expect((await cambio).status()).toBe(200);
   await expect(tarjeta(otra)).toHaveClass(new RegExp(`estado-${nuevo.toLowerCase()}`), { timeout: AL_MOMENTO });
 

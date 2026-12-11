@@ -58,7 +58,10 @@ const ICONOS_ACCION: Readonly<Record<string, string>> = {
   PEDIDO_ESTADO_ATRAS: 'bi-arrow-counterclockwise',
   PEDIDO_COBRADO: 'bi-cash-coin',
   PEDIDO_COBRO_ANULADO: 'bi-cash-stack',
-  PRODUCTO_PRECIO_CAMBIADO: 'bi-tag'
+  PRODUCTO_PRECIO_CAMBIADO: 'bi-tag',
+  MESA_CUENTA_COBRADA: 'bi-receipt',
+  MESA_CUENTA_CERRADA: 'bi-door-open',
+  MESA_CUENTA_MOVIDA: 'bi-arrow-left-right'
 };
 
 /**

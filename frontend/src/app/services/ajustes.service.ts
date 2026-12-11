@@ -31,6 +31,8 @@ export interface AjustesLocal {
   domicilioExigeComida?: boolean;
   /** Minutos que tiene el cliente para cancelar su pedido mientras está pendiente; 0, solo el personal. */
   cancelacionClienteMinutos?: number;
+  /** Si en la mesa cada cliente pone su nombre al pedir y la cuenta se separa por comensal. */
+  cuentaPorComensal?: boolean;
   pagoEfectivo: boolean;
   cajaActiva: boolean;
   pantallaCocina: boolean;

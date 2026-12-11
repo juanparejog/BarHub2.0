@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -117,6 +118,19 @@ class PedidoCancelacionTest {
         // Sigue cobrado: el dinero lo tiene el local hasta que lo devuelva a mano
         assertThat(hecha.pedido().getEstadoPago()).isEqualTo(EstadoPago.COMPLETADO);
         assertThat(hecha.aviso()).contains("Stripe");
+    }
+
+    @Test
+    void cobradoConElDatafonoSeDevuelveConElDatafonoSinTocarStripe() {
+        // Cobrado en la mesa con el datafono del local: tarjeta, pero sin pago de Stripe
+        pedido(TipoPedido.MESA, EstadoPedido.PREPARADO, "tarjeta", EstadoPago.COMPLETADO);
+        guardarDevuelveLoRecibido();
+
+        PedidoService.Cancelacion hecha = servicio.cancelar(ID, MotivoCancelacion.ERROR_AL_PEDIR, null, "ana");
+
+        assertThat(hecha.pedido().getEstadoPago()).isEqualTo(EstadoPago.DEVUELTO);
+        assertThat(hecha.aviso()).isEqualTo("Devuelve 12,50 € con el datáfono al cliente.");
+        verifyNoInteractions(pasarelaPago);
     }
 
     @Test

@@ -196,11 +196,11 @@ class EventosEnTiempoRealIntegrationTest {
         String cliente = login.token("tr_fede", CLAVE);
 
         MockHttpServletResponse cambiado = mvc.perform(con(empleado, patch("/mesas/" + mesa.getId() + "/estado")
-                .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"OCUPADA\"}"))).andReturn().getResponse();
+                .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"RESERVADA\",\"nota\":\"García, 21:30\"}"))).andReturn().getResponse();
         assertEquals(200, cambiado.getStatus());
         // El aviso sale al escribir en la base de datos (en produccion, al confirmar la transaccion)
         entityManager.flush();
-        assertEquals(EstadoMesa.OCUPADA, mesaRepository.findById(mesa.getId()).orElseThrow().getEstado());
+        assertEquals(EstadoMesa.RESERVADA, mesaRepository.findById(mesa.getId()).orElseThrow().getEstado());
         Long id = mesa.getId();
         assertTrue(publicados.stream(CambioEnTiempoReal.class)
                 .anyMatch(c -> CambioEnTiempoReal.MESA.equals(c.tipo()) && id.equals(c.id())));
@@ -209,6 +209,9 @@ class EventosEnTiempoRealIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"DISPONIBLE\"}"))).andReturn().getResponse().getStatus());
         assertEquals(400, mvc.perform(con(empleado, patch("/mesas/" + mesa.getId() + "/estado")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"ROTA\"}"))).andReturn().getResponse().getStatus());
+        // Ocupada no se pone a mano: la pone la cuenta de la mesa
+        assertEquals(400, mvc.perform(con(empleado, patch("/mesas/" + mesa.getId() + "/estado")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"OCUPADA\"}"))).andReturn().getResponse().getStatus());
     }
 
     @Test

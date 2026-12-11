@@ -8,11 +8,14 @@ import com.daw2.barhub.model.dto.ErrorDto;
 import com.daw2.barhub.model.dto.MesaDto;
 import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.enums.EstadoMesa;
+import com.daw2.barhub.service.CuentaService;
 import com.daw2.barhub.service.impl.MesaServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,13 +26,20 @@ import java.util.List;
 public class MesaController {
 
     private static final String MESA_NO_ENCONTRADA = "Mesa no encontrada.";
+    private static final String CON_CUENTA = "La mesa tiene la cuenta abierta: ciérrala antes de reservarla.";
+
+    private static final int NOTA_MAXIMA = 40;
 
     @Autowired
     private MesaServiceImpl mesaService;
 
+    @Autowired
+    private CuentaService cuentaService;
+
+    /** Publico: la carta y la web lo leen. Con el estado de verdad; la nota de la reserva, solo al personal. */
     @GetMapping("/")
-    public List<MesaDto> index() {
-        return MesaDto.from(mesaService.findAll());
+    public List<MesaDto> index(Authentication autenticacion) {
+        return MesaDto.from(mesaService.findAll(), cuentaService.mesasOcupadas(), esPersonal(autenticacion));
     }
 
     @PostMapping("/")
@@ -56,7 +66,7 @@ public class MesaController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(MESA_NO_ENCONTRADA));
         }
         // El DTO: la entidad llevaria el token del QR a cualquiera (esta ruta es publica)
-        return ResponseEntity.ok(MesaDto.from(mesa));
+        return ResponseEntity.ok(MesaDto.from(mesa, cuentaService.tieneCuentaAbierta(id), false));
     }
 
     /** Enlace del QR de la mesa: su id y su token. Solo el personal, que es quien lo imprime (ver SecurityConfig). */
@@ -94,30 +104,57 @@ public class MesaController {
 
     @PutMapping("{id}")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Mesa mesa) {
+        if (mesa.getEstado() == EstadoMesa.RESERVADA && cuentaService.tieneCuentaAbierta(id)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorDto.from(CON_CUENTA));
+        }
         try {
             Mesa mesaActualizada =  mesaService.update(id, mesa);
-            return ResponseEntity.status(HttpStatus.OK).body(MesaDto.from(mesaActualizada));
+            return ResponseEntity.status(HttpStatus.OK).body(MesaDto.from(mesaActualizada, cuentaService.tieneCuentaAbierta(id), true));
         } catch (Exception e) {
             log.error("Error al procesar la peticion", e);
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(MESA_NO_ENCONTRADA));
         }
     }
 
-    /** Lo que se puede cambiar desde la sala: solo el estado. Empleados y administradores (ver SecurityConfig). */
-    public record CambioEstado(EstadoMesa estado) {
+    /**
+     * Lo que se puede cambiar desde la sala: reservar la mesa (con una nota, «García, 21:30») o quitar la
+     * reserva. Ocupada no se pone a mano: la mesa se ocupa con su primer pedido y queda libre al cerrar
+     * la cuenta. Empleados y administradores (ver SecurityConfig).
+     */
+    public record CambioEstado(EstadoMesa estado, String nota) {
     }
 
     @PatchMapping("{id}/estado")
     public ResponseEntity<?> cambiarEstado(@PathVariable Long id, @RequestBody CambioEstado cambio) {
         if (cambio == null || cambio.estado() == null) {
-            return ResponseEntity.badRequest().body(ErrorDto.from("Indica el estado: DISPONIBLE, OCUPADA o RESERVADA."));
+            return ResponseEntity.badRequest().body(ErrorDto.from("Indica el estado: DISPONIBLE o RESERVADA."));
+        }
+        if (cambio.estado() == EstadoMesa.OCUPADA) {
+            return ResponseEntity.badRequest().body(ErrorDto.from(
+                    "Ocupada no se pone a mano: la mesa se ocupa con su primer pedido y se libera al cerrar la cuenta."));
+        }
+        String nota = cambio.nota() == null ? "" : cambio.nota().replaceAll("[\\p{Cntrl}\\s]+", " ").trim();
+        if (nota.length() > NOTA_MAXIMA) {
+            return ResponseEntity.badRequest().body(ErrorDto.from(
+                    "La nota de la reserva no puede pasar de " + NOTA_MAXIMA + " caracteres."));
         }
         Mesa mesa = mesaService.findById(id);
         if (mesa == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(MESA_NO_ENCONTRADA));
         }
+        boolean conCuenta = cuentaService.tieneCuentaAbierta(id);
+        if (cambio.estado() == EstadoMesa.RESERVADA && conCuenta) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorDto.from(CON_CUENTA));
+        }
         mesa.setEstado(cambio.estado());
-        return ResponseEntity.ok(MesaDto.from(mesaService.save(mesa)));
+        mesa.setNotaReserva(nota.isEmpty() ? null : nota);
+        return ResponseEntity.ok(MesaDto.from(mesaService.save(mesa), conCuenta, true));
+    }
+
+    private static boolean esPersonal(Authentication autenticacion) {
+        return autenticacion != null && autenticacion.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(rol -> rol.equals("ROLE_EMPLEADO") || rol.equals("ROLE_ADMIN"));
     }
 
     @DeleteMapping("/{id}")

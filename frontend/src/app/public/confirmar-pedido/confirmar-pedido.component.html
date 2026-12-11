@@ -124,6 +124,16 @@
               <span class="total-label">{{ 'confirmar.total' | t }}</span>
               <span class="total-amount">{{ calcularTotal() | precio }}</span>
             </div>
+            <!-- En la mesa: el nombre para la cuenta por comensal -->
+            @if (pideNombre) {
+              <div class="comensal-wrapper">
+                <label for="nombre-comensal" class="section-label">{{ 'confirmar.comensal' | t }}</label>
+                <input id="nombre-comensal" name="nombreComensal" class="form-control" [(ngModel)]="comensal.nombre"
+                  [maxlength]="nombreComensalMaximo" autocomplete="given-name" [placeholder]="'confirmar.comensal.ejemplo' | t"
+                  aria-describedby="nombre-comensal-ayuda">
+                <p class="small text-body-secondary mt-1 mb-0" id="nombre-comensal-ayuda">{{ 'confirmar.comensal.ayuda' | t }}</p>
+              </div>
+            }
             <!-- Selección Método de Pago -->
             <div class="metodo-pago-wrapper">
               <span class="section-label">{{ 'confirmar.metodo' | t }}</span>
@@ -133,7 +143,7 @@
                   <label class="payment-option-card" [class.active]="metodoPago === 'efectivo'">
                     <div class="option-left">
                       <input type="radio" name="metodoPago" [(ngModel)]="metodoPago" value="efectivo" class="radio-input">
-                      <span class="option-title">{{ 'confirmar.efectivo' | t }}</span>
+                      <span class="option-title">{{ (esMesa ? 'confirmar.alFinal' : 'confirmar.efectivo') | t }}</span>
                     </div>
                     <i class="bi bi-cash-stack option-icon"></i>
                   </label>
@@ -143,11 +153,14 @@
                   <div class="option-left">
                     <input type="radio" name="metodoPago" [(ngModel)]="metodoPago" value="tarjeta" (change)="onTarjetaSelected()" class="radio-input"
                       [disabled]="!tarjetaDisponible" [attr.aria-describedby]="tarjetaDisponible ? null : 'tarjeta-no-disponible'">
-                    <span class="option-title">{{ 'confirmar.tarjeta' | t }}</span>
+                    <span class="option-title">{{ (esMesa ? 'confirmar.tarjetaYa' : 'confirmar.tarjeta') | t }}</span>
                   </div>
                   <i class="bi bi-credit-card-2-front option-icon"></i>
                 </label>
               </div>
+              @if (esMesa && efectivoPermitido) {
+                <p class="small text-body-secondary mt-2 mb-0">{{ 'confirmar.alFinal.ayuda' | t }}</p>
+              }
               @if (configuracionPago && !tarjetaDisponible) {
                 <p class="small text-body-secondary mt-2 mb-0" id="tarjeta-no-disponible">{{ 'confirmar.tarjetaNoDisponible' | t }}</p>
               }

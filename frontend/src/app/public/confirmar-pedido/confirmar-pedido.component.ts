@@ -13,6 +13,7 @@ import { cabeceraTicket, numeroTicket, pieTicket, tituloTicket } from './ticket'
 import { claseTipo } from '../../shared/estados';
 import { motivoDomicilio, textoMotivoDomicilio } from '../../shared/reglas-domicilio';
 import { guardarPedido } from '../seguimiento-pedidos/pedidos-guardados';
+import { type Comensal, NOMBRE_COMENSAL_MAXIMO, comensalGuardado, guardarComensal, nombreComensal } from './comensal';
 
 export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
 
@@ -80,6 +81,9 @@ export class ConfirmarPedidoComponent implements OnInit {
   metodoPago: string = 'efectivo';
   /** Ajustes del local (si acepta efectivo y los datos del ticket): null mientras llegan. */
   ajustes: AjustesLocal | null = null;
+  /** Quién pide en la mesa, para la cuenta por comensal (se recuerda en este navegador). */
+  comensal: Comensal = comensalGuardado();
+  readonly nombreComensalMaximo = NOMBRE_COMENSAL_MAXIMO;
 
   showToast = false;
   toastMessage = '';
@@ -119,6 +123,15 @@ export class ConfirmarPedidoComponent implements OnInit {
       },
       error: err => console.error('Error cargando los ajustes del local:', err)
     });
+  }
+
+  get esMesa(): boolean {
+    return this.pedidoTemporal?.tipoPedido === 'MESA';
+  }
+
+  /** En la mesa, si el local separa la cuenta por comensal, se pide el nombre (opcional). */
+  get pideNombre(): boolean {
+    return this.esMesa && this.ajustes?.cuentaPorComensal !== false;
   }
 
   get tarjetaDisponible(): boolean {
@@ -315,6 +328,7 @@ export class ConfirmarPedidoComponent implements OnInit {
     const direccion = tipo === 'DOMICILIO' ? (this.pedidoTemporal.direccionEnvio || 'Dirección no indicada') : null;
     const telefono = this.pedidoTemporal.telefonoContacto || '000000000';
   
+    const nombre = this.pideNombre ? nombreComensal(this.comensal.nombre) : '';
     const dtoPayload = {
       // Enviar en camelCase (Spring Boot)
       idMesa: mesaId,
@@ -337,6 +351,9 @@ export class ConfirmarPedidoComponent implements OnInit {
       // El servidor comprueba este pago en Stripe antes de dar el pedido por pagado
       pago_id: pagoId,
       token_mesa: tipo === 'MESA' ? (this.pedidoTemporal.tokenMesa ?? null) : null,
+      // Para la cuenta de la mesa por comensal: su nombre y el id de este navegador
+      comensal: nombre || null,
+      comensal_id: nombre ? this.comensal.id : null,
   
       detalles: this.pedidoTemporal.productos.map(item => ({
         idProducto: item.producto.id,
@@ -355,6 +372,9 @@ export class ConfirmarPedidoComponent implements OnInit {
         this.olvidarPagoPendiente();
 
         const idPedidoCreado = res.id || 1;
+        if (nombre) {
+          guardarComensal({ id: this.comensal.id, nombre });
+        }
         // El enlace de seguimiento, en este navegador: sin cuenta, así se sigue y se cancela
         if (res.token_seguimiento) {
           guardarPedido(Number(res.id), res.token_seguimiento);
