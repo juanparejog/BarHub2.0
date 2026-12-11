@@ -3,10 +3,10 @@
  * (backend/src/main/java/com/daw2/barhub/model/enums). Llegan y se envían siempre en mayúsculas:
  * el servidor rechaza cualquier otro valor, así que los formularios solo ofrecen estos.
  */
-export const ESTADOS_PEDIDO = ['PENDIENTE', 'PREPARADO', 'DE_CAMINO', 'LISTO_PARA_RECOGER', 'SERVIDO'] as const;
+export const ESTADOS_PEDIDO = ['PENDIENTE', 'PREPARADO', 'DE_CAMINO', 'LISTO_PARA_RECOGER', 'SERVIDO', 'CANCELADO'] as const;
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
 
-export const ESTADOS_PAGO = ['PENDIENTE', 'COMPLETADO', 'RECHAZADO'] as const;
+export const ESTADOS_PAGO = ['PENDIENTE', 'COMPLETADO', 'RECHAZADO', 'DEVUELTO'] as const;
 export type EstadoPago = (typeof ESTADOS_PAGO)[number];
 
 export const TIPOS_PEDIDO = ['MESA', 'RECOGER', 'DOMICILIO'] as const;
@@ -22,6 +22,7 @@ const NOMBRES: Record<string, string> = {
   DE_CAMINO: 'De camino',
   LISTO_PARA_RECOGER: 'Listo para recoger',
   SERVIDO: 'Servido',
+  CANCELADO: 'Cancelado',
   MESA: 'En mesa',
   RECOGER: 'Para recoger',
   DOMICILIO: 'A domicilio',
@@ -34,7 +35,8 @@ const NOMBRES: Record<string, string> = {
 const NOMBRES_PAGO: Record<EstadoPago, string> = {
   PENDIENTE: 'Sin cobrar',
   COMPLETADO: 'Cobrado',
-  RECHAZADO: 'Rechazado'
+  RECHAZADO: 'Rechazado',
+  DEVUELTO: 'Devuelto'
 };
 
 /*
@@ -48,6 +50,7 @@ const CLASES: Record<string, string> = {
   DE_CAMINO: 'distintivo-estado estado-pedido-de_camino',
   LISTO_PARA_RECOGER: 'distintivo-estado estado-pedido-listo_para_recoger',
   SERVIDO: 'distintivo-estado estado-pedido-servido',
+  CANCELADO: 'distintivo-estado estado-pedido-cancelado',
   DISPONIBLE: 'bg-success-subtle text-success-emphasis',
   OCUPADA: 'bg-danger-subtle text-danger-emphasis',
   RESERVADA: 'bg-warning-subtle text-warning-emphasis'
@@ -56,7 +59,8 @@ const CLASES: Record<string, string> = {
 const CLASES_PAGO: Record<EstadoPago, string> = {
   PENDIENTE: 'bg-warning-subtle text-warning-emphasis',
   COMPLETADO: 'bg-success-subtle text-success-emphasis',
-  RECHAZADO: 'bg-danger-subtle text-danger-emphasis'
+  RECHAZADO: 'bg-danger-subtle text-danger-emphasis',
+  DEVUELTO: 'bg-info-subtle text-info-emphasis'
 };
 
 const SIN_ESTADO = 'bg-secondary-subtle text-secondary-emphasis';
@@ -126,4 +130,45 @@ export function colorDeTipo(tipo: TipoPedido): string {
     ? ''
     : getComputedStyle(document.body).getPropertyValue(variable).trim();
   return valor || COLOR_TIPO[tipo];
+}
+
+/** Motivos para cancelar un pedido, con los mismos valores que el enum MotivoCancelacion del servidor. */
+export const MOTIVOS_CANCELACION = ['AGOTADO', 'CLIENTE_SE_HA_IDO', 'ERROR_AL_PEDIR', 'CANCELADO_POR_EL_CLIENTE', 'OTRO'] as const;
+export type MotivoCancelacion = (typeof MOTIVOS_CANCELACION)[number];
+
+/** Los que elige el personal: el del cliente solo lo pone el servidor cuando cancela el propio cliente. */
+export const MOTIVOS_DEL_PERSONAL: readonly MotivoCancelacion[] = ['AGOTADO', 'CLIENTE_SE_HA_IDO', 'ERROR_AL_PEDIR', 'OTRO'];
+
+const NOMBRES_MOTIVO: Record<MotivoCancelacion, string> = {
+  AGOTADO: 'Se ha agotado',
+  CLIENTE_SE_HA_IDO: 'El cliente se ha ido',
+  ERROR_AL_PEDIR: 'Error al pedir',
+  CANCELADO_POR_EL_CLIENTE: 'Cancelado por el cliente',
+  OTRO: 'Otro motivo'
+};
+
+/** Nombre del motivo de una cancelación (panel y comandas, en español). */
+export function nombreMotivo(valor: string | null | undefined): string {
+  return NOMBRES_MOTIVO[clave(valor) as MotivoCancelacion] ?? String(valor ?? '');
+}
+
+/**
+ * Pasos de un pedido según su tipo, como en el servidor (PasosPedido): se avanza a cualquiera de los
+ * siguientes y se vuelve uno atrás. Cancelado no es un paso.
+ */
+export const PASOS_PEDIDO: Readonly<Record<TipoPedido, readonly EstadoPedido[]>> = {
+  MESA: ['PENDIENTE', 'PREPARADO', 'SERVIDO'],
+  RECOGER: ['PENDIENTE', 'LISTO_PARA_RECOGER', 'SERVIDO'],
+  DOMICILIO: ['PENDIENTE', 'PREPARADO', 'DE_CAMINO', 'SERVIDO']
+};
+
+/** Los estados a los que puede pasar el pedido desde el panel: el suyo, uno atrás y los siguientes. */
+export function estadosPosibles(tipo: string | null | undefined, actual: string | null | undefined): EstadoPedido[] {
+  const pasos = PASOS_PEDIDO[tipoDePedido(tipo)];
+  const estado = clave(actual) as EstadoPedido;
+  if (estado === 'CANCELADO') {
+    return ['CANCELADO'];
+  }
+  const i = pasos.indexOf(estado);
+  return i < 0 ? [...pasos] : pasos.slice(Math.max(0, i - 1));
 }

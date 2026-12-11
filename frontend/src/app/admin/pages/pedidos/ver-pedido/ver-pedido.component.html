@@ -63,6 +63,14 @@
                 <span class="badge px-3 py-1 ms-1" [ngClass]="claseEstadoPago(pedido.estado_pago)">
                   {{ nombreEstadoPago(pedido.estado_pago) }}
                 </span>
+                @if (pedido.motivo_cancelacion) {
+                  <small class="d-block mt-1 text-body-secondary">
+                    {{ nombreMotivo(pedido.motivo_cancelacion) }}
+                    @if (pedido.nota_cancelacion) {
+                      <span>({{ pedido.nota_cancelacion }})</span>
+                    }
+                  </small>
+                }
               </td>
               <!-- Fecha formateada -->
               <td class="text-secondary">

@@ -3,7 +3,7 @@ import { EMPTY, Subject } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { DetallesService } from '../../admin/pages/detalles_pedidos/services/detalle';
 import { PedidoService } from '../../admin/pages/pedidos/services/pedido';
-import { EstadoPedido, claseColorEstado, claseTipo } from '../../shared/estados';
+import { EstadoPedido, MOTIVOS_DEL_PERSONAL, MotivoCancelacion, claseColorEstado, claseTipo, nombreMotivo } from '../../shared/estados';
 import { ProductoService } from '../../admin/pages/productos/services/producto';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { AvisoSonoroService } from '../../services/aviso-sonoro.service';
@@ -36,6 +36,11 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
 
   /** Clase con los colores de un estado (estado-pedido-*), para el distintivo y los botones. */
   readonly claseColorEstado = claseColorEstado;
+  readonly motivos = MOTIVOS_DEL_PERSONAL;
+  readonly nombreMotivo = nombreMotivo;
+
+  /** Comanda que se está cancelando: su motivo y su nota (el formulario sale en su tarjeta). */
+  cancelacion: { id: number; motivo: MotivoCancelacion | ''; nota: string; enviando: boolean } | null = null;
 
   /** Comanda que se está imprimiendo (se pinta solo en la impresión). */
   comandaImpresa: any = null;
@@ -87,7 +92,8 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (pedidos: any[]) => {
-        const sinServir = pedidos.filter(p => !this.servido(p));
+        this.avisarCancelados(pedidos);
+        const sinServir = pedidos.filter(p => !this.terminado(p));
 
         sinServir.forEach(pedido => {
           const necesitaDetalles = !pedido.detalles || 
@@ -111,6 +117,18 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
       },
       error: (err) => console.error('Error al refrescar comandas:', err)
     });
+  }
+
+  /** Una comanda que estaba en pantalla y llega cancelada (por el cliente o desde otra pantalla): se avisa. */
+  private avisarCancelados(pedidos: any[]): void {
+    for (const p of pedidos) {
+      const estaba = this.pedidos.some(v => v.id === p.id && !this.cancelado(v));
+      if (estaba && this.cancelado(p) && this.cancelacion?.id !== p.id) {
+        this.avisos.flotante(`Pedido #${p.id} cancelado: ${nombreMotivo(p.motivo_cancelacion)}`, 'error', 8000);
+        this.anuncioComandas = `Pedido ${p.id} cancelado`;
+        this.avisoSonoro.sonar();
+      }
+    }
   }
 
   /** Texto que lee el lector de pantalla cuando llega una comanda nueva. */
@@ -221,7 +239,48 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         console.error('Error actualizando el estado de la comanda:', err);
-        this.avisos.flotante(`No se ha podido cambiar el pedido #${pedido.id}. Inténtalo de nuevo.`, 'error');
+        // El servidor dice por qué (por ejemplo, volver más de un paso atrás)
+        this.avisos.flotante(err?.error?.message ?? `No se ha podido cambiar el pedido #${pedido.id}. Inténtalo de nuevo.`, 'error');
+      }
+    });
+  }
+
+  /* ==========================================
+     CANCELAR UNA COMANDA (con motivo; no se borra)
+     ========================================== */
+  /** El formulario de cancelación de esta comanda, si es la que se está cancelando. */
+  cancelacionDe(pedido: any) {
+    return this.cancelacion?.id === pedido?.id ? this.cancelacion : null;
+  }
+
+  abrirCancelacion(pedido: any): void {
+    this.cancelacion = { id: pedido.id, motivo: '', nota: '', enviando: false };
+  }
+
+  cerrarCancelacion(): void {
+    this.cancelacion = null;
+  }
+
+  confirmarCancelacion(pedido: any): void {
+    const c = this.cancelacion;
+    if (!c || c.id !== pedido.id || !c.motivo || c.enviando) {
+      return;
+    }
+    c.enviando = true;
+    this.pedidoService.cancelar(pedido.id, c.motivo, c.nota.trim() || null).subscribe({
+      next: ({ aviso }) => {
+        this.cancelacion = null;
+        this.pedidos = this.pedidos.filter(p => p.id !== pedido.id);
+        if (aviso) {
+          // Hay dinero que devolver a mano: se queda a la vista hasta que se cierra
+          this.avisos.error({ titulo: `Pedido #${pedido.id} cancelado`, mensaje: aviso });
+        } else {
+          this.avisos.flotante(`Pedido #${pedido.id} cancelado`);
+        }
+      },
+      error: err => {
+        c.enviando = false;
+        this.avisos.flotante(err?.error?.message ?? `No se ha podido cancelar el pedido #${pedido.id}.`, 'error');
       }
     });
   }
@@ -240,12 +299,17 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
   /* ==========================================
      FILTROS DE PESTAÑAS
      ========================================== */
-  private servido(pedido: any): boolean {
-    return String(pedido?.estado || '').toLowerCase() === 'servido';
+  private cancelado(pedido: any): boolean {
+    return String(pedido?.estado || '').toLowerCase() === 'cancelado';
+  }
+
+  /** Servido, entregado o cancelado: ya no está en la cocina. */
+  private terminado(pedido: any): boolean {
+    return this.cancelado(pedido) || String(pedido?.estado || '').toLowerCase() === 'servido';
   }
 
   get pedidosNoServidos(): any[] {
-    return this.pedidos.filter(pedido => !this.servido(pedido));
+    return this.pedidos.filter(pedido => !this.terminado(pedido));
   }
 
   getPedidosFiltrados(): any[] {

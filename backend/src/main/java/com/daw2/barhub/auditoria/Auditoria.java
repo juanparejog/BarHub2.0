@@ -18,6 +18,7 @@ public final class Auditoria {
     static final String OBJETIVO = Auditoria.class.getName() + ".objetivo";
     static final String DETALLE = Auditoria.class.getName() + ".detalle";
     static final String SIN_IP = Auditoria.class.getName() + ".sinIp";
+    static final String ACCION = Auditoria.class.getName() + ".accion";
 
     private Auditoria() {
     }
@@ -35,6 +36,15 @@ public final class Auditoria {
 
     public static void detalle(String detalle) {
         poner(DETALLE, detalle);
+    }
+
+    /**
+     * Anota esta accion aunque el endpoint no lleve {@link Auditar}: para lo que solo se audita a
+     * veces (volver un pedido atras, registrar un cobro, cambiar un precio). Se llama justo antes de
+     * guardar, cuando el cambio ya se ha comprobado.
+     */
+    public static void accion(AccionAuditoria accion) {
+        poner(ACCION, accion);
     }
 
     /** Cuenta que se acaba de eliminar: la entrada se guarda sin su nombre de usuario ni su IP. */

@@ -46,7 +46,7 @@ class AjustesLocalDtoTest {
         AjustesLocalDto dto = con("nif", " b-12.345.678 ");
         dto = new AjustesLocalDto("  Bar Pepe  ", dto.presentacionEs(), "   ", dto.presentacionEn(), dto.horarioEs(),
                 dto.horarioPt(), dto.horarioEn(), dto.direccion(), "", "924   000  000", dto.correo(), null, null, null,
-                null, true, true, false, false, true, false, true, true, "#0A2342", null, dto.titular(), dto.nif(), null, null, null, null, null, null, null)
+                null, true, true, false, false, true, false, true, true, "#0A2342", null, dto.titular(), dto.nif(), null, null, null, null, null, null, null, null)
                 .normalizado();
 
         assertThat(dto.nombre()).isEqualTo("Bar Pepe");
@@ -133,7 +133,7 @@ class AjustesLocalDtoTest {
         AjustesLocalDto sinPedidos = con("pedidoEnMesa", false);
         sinPedidos = new AjustesLocalDto(sinPedidos.nombre(), sinPedidos.presentacionEs(), null, null,
                 sinPedidos.horarioEs(), null, null, sinPedidos.direccion(), null, null, null, null, null, null, null,
-                true, false, false, false, true, true, true, true, null, null, null, null, null, null, null, null, null, null, null);
+                true, false, false, false, true, true, true, true, null, null, null, null, null, null, null, null, null, null, null, null);
         assertThat(errores(sinPedidos)).anyMatch(e -> e.contains("al menos una forma de pedir"));
     }
 
@@ -151,6 +151,16 @@ class AjustesLocalDtoTest {
             assertThat(errores(con("domicilioMinimo", new BigDecimal(malo)))).as(malo)
                     .anyMatch(e -> e.startsWith("El pedido mínimo a domicilio"));
         }
+    }
+
+    @Test
+    void elClienteCancelaDe0A10MinutosY2SiNoSeDice() {
+        assertThat(validos().cancelacionClienteMinutos()).isEqualTo(2);
+        assertThat(con("cancelacionClienteMinutos", null).normalizado().cancelacionClienteMinutos()).isEqualTo(2);
+        assertThat(errores(con("cancelacionClienteMinutos", 0))).isEmpty();
+        assertThat(errores(con("cancelacionClienteMinutos", 10))).isEmpty();
+        assertThat(errores(con("cancelacionClienteMinutos", 11))).anyMatch(e -> e.contains("cancele"));
+        assertThat(errores(con("cancelacionClienteMinutos", -1))).anyMatch(e -> e.contains("cancele"));
     }
 
     @Test

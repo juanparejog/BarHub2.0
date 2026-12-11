@@ -94,20 +94,18 @@ export class PedidoService {
     return this.httpClient.put<Pedido>(`${this.URL_PEDIDOS}/${pedido.id}`, pedido, { headers: this.getAuthHeaders() });
   }
 
-  del(pedido: Pedido): Observable<string> {
-    return this.httpClient.delete(`${this.URL_PEDIDOS}/${pedido.id}`, { responseType: 'text' });
-  }
-
-  getPedidosByUsuario(idUsuario: number): Observable<Pedido[]> {
-    return this.httpClient.get<PedidoDto[]>(`${this.URL_PEDIDOS}/usuario/${idUsuario}`, { headers: this.getAuthHeaders() }).pipe(
-      map((pedidosDto) =>
-        pedidosDto.map(pedidoDto => this.mapPedidoDtoToPedido(pedidoDto))
-      )
-    );
-  }
-
   getMisPedidos(): Observable<Pedido[]> {
     return this.httpClient.get<Pedido[]>(`${this.URL_PEDIDOS}/mis-pedidos`, { headers: this.getAuthHeaders() });
+  }
+
+  /** Un pedido por el token de su enlace, sin cuenta (sin datos de contacto). */
+  getSeguimiento(id: number, token: string): Observable<Pedido> {
+    return this.httpClient.get<Pedido>(`${this.URL_PEDIDOS}/${id}/seguimiento`, { params: { t: token } });
+  }
+
+  /** Cancela el pedido quien lo hizo, mientras el local lo permite (pendiente y pocos minutos). */
+  cancelarComoCliente(id: number, token: string): Observable<Pedido> {
+    return this.httpClient.post<Pedido>(`${this.URL_PEDIDOS}/${id}/seguimiento/cancelar`, { token });
   }
 
   private mapPedidoDtoToPedido(dto: PedidoDto): Pedido {

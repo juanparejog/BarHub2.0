@@ -10,7 +10,6 @@ import { SharedModule } from '../shared/shared.module';
 import { BienvenidaComponent } from './pages/bienvenida/bienvenida.component';
 import { GestionarDetalleComponent } from './pages/detalles_pedidos/gestionar-detalles/gestionar-detalle.component';
 import { VerDetalleComponent } from './pages/detalles_pedidos/ver-detalle/ver-detalle.component';
-import { EditarDetalleComponent } from './pages/detalles_pedidos/editar-detalles/editar-detalles.component';
 import { GestionarMesaComponent } from './pages/mesas/gestionar-mesas/gestionar-mesa.component';
 import { VerMesaComponent } from './pages/mesas/ver-mesa/ver-mesa.component';
 import { EditarMesaComponent } from './pages/mesas/editar-mesas/editar-mesas.component';
@@ -31,7 +30,6 @@ import { PaginadorComponent } from '../shared/paginador/paginador.component';
     BienvenidaComponent,
     GestionarDetalleComponent,
     VerDetalleComponent,
-    EditarDetalleComponent,
     GestionarMesaComponent,
     VerMesaComponent,
     EditarMesaComponent,

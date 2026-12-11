@@ -115,8 +115,12 @@ Clientes, empleados y administradores.
 | `id_user` | `bigint` FK → `users.id`, *nullable* | Quién hizo el pedido; `null` si se hizo sin sesión |
 | `id_mesa` | `bigint` FK → `mesas.id`, *nullable* | Mesa (solo pedidos en el local) |
 | `tipo_pedido` | `enum` | `MESA`, `RECOGER`, `DOMICILIO` |
-| `estado` | `enum` | `PENDIENTE`, `PREPARADO`, `DE_CAMINO`, `LISTO_PARA_RECOGER`, `SERVIDO` |
-| `estado_pago` | `enum` | `PENDIENTE`, `COMPLETADO`, `RECHAZADO` |
+| `estado` | `varchar(30)` | `PENDIENTE`, `PREPARADO`, `DE_CAMINO`, `LISTO_PARA_RECOGER`, `SERVIDO`, `CANCELADO`. Las bases creadas antes lo tenían como `enum`: `EsquemaEstadosPedido` lo pasa a `varchar` al arrancar |
+| `estado_pago` | `varchar(20)` | `PENDIENTE`, `COMPLETADO`, `RECHAZADO`, `DEVUELTO` (cancelado después de cobrarlo). Igual que `estado` |
+| `token_seguimiento` | `varchar(32)` | Token aleatorio del enlace de seguimiento de quien hizo el pedido; nunca sale en los listados del personal. `null` en los pedidos anteriores |
+| `motivo_cancelacion` | `varchar(30)` | `AGOTADO`, `CLIENTE_SE_HA_IDO`, `ERROR_AL_PEDIR`, `CANCELADO_POR_EL_CLIENTE` u `OTRO` |
+| `nota_cancelacion` | `varchar(140)` | Nota opcional de quien cancela |
+| `cancelado_en`, `cancelado_por` | `datetime(6)`, `varchar(60)` | Cuándo y quién (usuario del personal o `cliente`) |
 | `metodo_pago` | `varchar(255)` | `EFECTIVO` o `TARJETA` |
 | `pago_id` | `varchar(100)`, único | Id del pago en Stripe (`pi_...`) de los pedidos con tarjeta. Al ser único, un pago no sirve para dos pedidos |
 | `pagado_en` | `datetime(6)` | Cuándo se cobró: con tarjeta, al crearse; en efectivo, al registrar el cobro. La caja reparte las ventas por esta hora. Nula mientras no está cobrado (y en los cobrados antes de la 2.1, que se reparten por `fecha`) |
@@ -179,6 +183,7 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `carrusel` | `bit` | Carrusel de fotos en la portada |
 | `pedido_en_mesa`, `pedido_recoger`, `pedido_domicilio` | `bit` | Formas de pedir; al menos una |
 | `domicilio_minimo` | `decimal(7,2)` | Lo que tienen que sumar los productos de un pedido a domicilio (sin gastos de envío), de 0 a 500 €; `null` sin mínimo |
+| `cancelacion_cliente_minutos` | `int` | Minutos que tiene el cliente para cancelar su pedido mientras está pendiente, de 0 a 10 (2 por defecto; 0, solo el personal) |
 | `domicilio_exige_comida` | `bit` | Con `1`, un pedido a domicilio no puede ser solo de bebidas (productos de tipo `BEBIDA`). Las filas que ya existían quedan en `0` |
 | `pago_efectivo` | `bit` | Con `0`, en la app solo se paga con tarjeta |
 | `caja_activa` | `bit` | Con `0`, el bar cobra con su TPV y BarHub no muestra la caja |
@@ -270,8 +275,9 @@ Se guardan con su nombre (`@Enumerated(EnumType.STRING)`), salvo `users.tipo_viv
 | `productos.tipo_producto` | `BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE` |
 | `producto_alergenos.alergeno` | `GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS` |
 | `pedidos.tipo_pedido` | `MESA`, `RECOGER`, `DOMICILIO` |
-| `pedidos.estado` | `PENDIENTE`, `PREPARADO`, `DE_CAMINO`, `LISTO_PARA_RECOGER`, `SERVIDO` |
-| `pedidos.estado_pago` | `PENDIENTE`, `COMPLETADO`, `RECHAZADO` |
+| `pedidos.estado` | `PENDIENTE`, `PREPARADO`, `DE_CAMINO`, `LISTO_PARA_RECOGER`, `SERVIDO`, `CANCELADO` |
+| `pedidos.estado_pago` | `PENDIENTE`, `COMPLETADO`, `RECHAZADO`, `DEVUELTO` |
+| `pedidos.motivo_cancelacion` | `AGOTADO`, `CLIENTE_SE_HA_IDO`, `ERROR_AL_PEDIR`, `CANCELADO_POR_EL_CLIENTE`, `OTRO` |
 | `pedidos.metodo_pago` | `EFECTIVO`, `TARJETA` (texto) |
 | `caja.estado` | `ABIERTA`, `CERRADA` |
 | `turnos.cierre` | `TERMINADO`, `AUTOMATICO` |

@@ -28,8 +28,6 @@ export class GestionarDetalleComponent implements OnInit {
   sortColumn: SortableColumn = 'id_pedido';
   sortDirection: 'asc' | 'desc' = 'asc';
 
-  mostrarModalEliminar: boolean = false;
-  detalleAEliminar: DetallesPedido | null = null;
 
   constructor(
     private readonly productoService: ProductoService,
@@ -145,32 +143,5 @@ export class GestionarDetalleComponent implements OnInit {
     if (id_pedido === null || id_pedido === undefined) return 'Pedido no encontrado';
     const pedido = this.pedidos?.find(p => p.id === id_pedido);
     return pedido ? pedido.id?.toString() ?? '' : `ID: ${id_pedido}`;
-  }
-
-  borrarDetalle(detalle: DetallesPedido): void {
-    this.detalleAEliminar = detalle;
-    this.mostrarModalEliminar = true;
-  }
-
-  confirmarEliminacion(): void {
-    if (!this.detalleAEliminar?.id) return;
-
-    this.detalleService.del(this.detalleAEliminar.id).subscribe({
-      next: () => {
-        this.dialogService.mostrarToast('Detalle eliminado correctamente');
-        this.cargarDetalles();
-        this.cerrarModal();
-      },
-      error: (err) => {
-        console.error('Error al eliminar el detalle:', err);
-        this.dialogService.mostrarToast('Error al eliminar el detalle');
-        this.cerrarModal();
-      }
-    });
-  }
-
-  cerrarModal(): void {
-    this.mostrarModalEliminar = false;
-    this.detalleAEliminar = null;
   }
 }

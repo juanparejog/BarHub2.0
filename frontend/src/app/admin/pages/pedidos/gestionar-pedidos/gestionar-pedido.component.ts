@@ -1,15 +1,12 @@
 import { paginar } from 'src/app/shared/paginador/paginar';
-import { Component, OnInit, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { forkJoin } from 'rxjs';
 
 import { PedidoService } from '../services/pedido';
 import { Pedido } from '../interface/pedido';
-import { DialogService } from 'src/app/main/services/shared/services/dialog.service';
 import { UsuarioService } from "../../usuarios/services/usuario";
 import { MesaService } from "../../mesas/services/mesa";
 import { ESTADOS_PEDIDO, ICONO_TIPO, claseEstado, claseTipo, nombreEstado, tipoDePedido } from 'src/app/shared/estados';
-
-declare var bootstrap: any;
 
 @Component({
     selector: 'app-gestionar-pedido',
@@ -18,8 +15,6 @@ declare var bootstrap: any;
     standalone: false
 })
 export class GestionarPedidoComponent implements OnInit {
-  @ViewChild('modalBorrar') modalBorrarRef!: ElementRef;
-
   users: any[] = [];
   mesas: any[] = [];
   pedidos: Pedido[] = [];
@@ -33,7 +28,6 @@ export class GestionarPedidoComponent implements OnInit {
   pagina = 1;
   tamano = 25;
 
-  pedidoAEliminar: Pedido | null = null;
 
   readonly estados = ESTADOS_PEDIDO;
   readonly nombreEstado = nombreEstado;
@@ -41,13 +35,11 @@ export class GestionarPedidoComponent implements OnInit {
   readonly tipoDePedido = tipoDePedido;
   readonly claseTipo = claseTipo;
   readonly ICONO_TIPO = ICONO_TIPO;
-  private bsModal: any;
 
   constructor(
     private readonly usuarioService: UsuarioService,
     private readonly mesaService: MesaService,
-    private readonly pedidoService: PedidoService,
-    private readonly dialogService: DialogService
+    private readonly pedidoService: PedidoService
   ) {}
 
   ngOnInit(): void {
@@ -74,29 +66,6 @@ export class GestionarPedidoComponent implements OnInit {
       usuario: this.users.find(u => u.id === pedido.id_user),
       mesa: this.mesas.find(m => m.id === pedido.id_mesa)
     }));
-  }
-
-  confirmarBorrado(pedido: Pedido): void {
-    this.pedidoAEliminar = pedido;
-    this.bsModal = new bootstrap.Modal(this.modalBorrarRef.nativeElement);
-    this.bsModal.show();
-  }
-
-  cerrarModal(): void {
-    if (this.bsModal) {
-      this.bsModal.hide();
-    }
-    this.pedidoAEliminar = null;
-  }
-
-  ejecutarBorrado(): void {
-    if (!this.pedidoAEliminar) return;
-
-    this.pedidoService.del(this.pedidoAEliminar).subscribe(() => {
-      this.dialogService.mostrarToast('Pedido eliminado correctamente');
-      this.cerrarModal();
-      this.cargarPedidos();
-    });
   }
 
   /** Los pedidos de la página actual, tras buscar, filtrar y ordenar. */

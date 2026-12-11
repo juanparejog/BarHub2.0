@@ -84,6 +84,10 @@ public class AjustesLocal {
     @ColumnDefault("false")
     @Column(name = "domicilio_exige_comida", nullable = false)
     private boolean domicilioExigeComida;
+    /** Minutos que tiene el cliente para cancelar su pedido mientras esta Pendiente; 0, solo el personal. */
+    @ColumnDefault("2")
+    @Column(name = "cancelacion_cliente_minutos", nullable = false)
+    private int cancelacionClienteMinutos = AjustesLocalDto.CANCELACION_POR_DEFECTO;
 
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)

@@ -1,5 +1,7 @@
 package com.daw2.barhub.service.impl;
 
+import com.daw2.barhub.auditoria.AccionAuditoria;
+import com.daw2.barhub.auditoria.Auditoria;
 import com.daw2.barhub.model.entity.Producto;
 import com.daw2.barhub.model.repository.ProductoRepository;
 import com.daw2.barhub.service.ProductoService;
@@ -7,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 @Service
 public class ProductoServiceImpl implements ProductoService {
@@ -49,6 +53,13 @@ public class ProductoServiceImpl implements ProductoService {
             productoExistente.setNombreEn(entity.getNombreEn());
             productoExistente.setDescripcionPt(entity.getDescripcionPt());
             productoExistente.setDescripcionEn(entity.getDescripcionEn());
+            if (!Objects.equals(productoExistente.getPrecio(), entity.getPrecio())) {
+                // Un cambio de precio queda en la auditoria, con el de antes y el nuevo
+                Auditoria.accion(AccionAuditoria.PRODUCTO_PRECIO_CAMBIADO);
+                Auditoria.objetivo("Producto #" + id);
+                Auditoria.detalle(productoExistente.getNombre() + ": " + euros(productoExistente.getPrecio())
+                        + " a " + euros(entity.getPrecio()));
+            }
             productoExistente.setPrecio(entity.getPrecio());
             productoExistente.setImagen(entity.getImagen());
             productoExistente.setTipoProducto(entity.getTipoProducto());
@@ -58,5 +69,9 @@ public class ProductoServiceImpl implements ProductoService {
         } else {
             return null;
         }
+    }
+
+    private static String euros(Double precio) {
+        return precio == null ? "sin precio" : String.format(Locale.forLanguageTag("es-ES"), "%.2f €", precio);
     }
 }

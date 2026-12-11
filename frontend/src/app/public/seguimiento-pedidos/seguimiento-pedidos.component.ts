@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
-import { EMPTY, Subject } from 'rxjs';
-import { switchMap, takeUntil, catchError } from 'rxjs/operators';
+import { ActivatedRoute } from '@angular/router';
+import { EMPTY, Subject, forkJoin, of, timer } from 'rxjs';
+import { switchMap, takeUntil, catchError, map } from 'rxjs/operators';
 import { PedidoService } from '../services/pedido';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { Pedido } from '../interface/pedido';
@@ -9,14 +10,23 @@ import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
 import { traducirIngrediente } from '../../shared/i18n/ingredientes';
 import { ProductoService } from '../../admin/pages/productos/services/producto';
+import { AvisoService } from '../../shared/avisos/aviso.service';
+import { guardarPedido, pedidosGuardados } from './pedidos-guardados';
 
-/** Paso del seguimiento de cada estado del servidor: 2 en cocina, 3 listo o de camino, 4 entregado. */
+/** Cada cuánto se miran los pedidos sin cuenta (no tienen canal de avisos en directo). */
+const REFRESCO_SIN_CUENTA = 15_000;
+
+/**
+ * Paso del seguimiento de cada estado del servidor: 2 en cocina, 3 listo o de camino, 4 entregado.
+ * Cancelado no es un paso: la tarjeta lo dice con su motivo en lugar de los pasos.
+ */
 const NIVEL_POR_ESTADO: Record<EstadoPedido, number> = {
   PENDIENTE: 2,
   PREPARADO: 3,
   DE_CAMINO: 3,
   LISTO_PARA_RECOGER: 3,
-  SERVIDO: 4
+  SERVIDO: 4,
+  CANCELADO: 0
 };
 
 @Component({
@@ -37,23 +47,123 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
     private readonly pedidoService: PedidoService,
     private readonly tiempoReal: TiempoRealService,
     private readonly idiomas: IdiomaService,
-    private readonly productoService: ProductoService
+    private readonly productoService: ProductoService,
+    private readonly route: ActivatedRoute,
+    private readonly avisos: AvisoService
   ) {}
+
+  /** Sin sesión: los pedidos hechos desde este navegador (o el del enlace), por su token. */
+  sinCuenta = false;
+  /** Pedido que se está cancelando, para no pulsar dos veces. */
+  cancelando: number | null = null;
 
   /** Los productos de la carta por id, para mostrar el nombre de cada línea en el idioma elegido. */
   private productosPorId = new Map<number, ProductoTraducible>();
 
   ngOnInit(): void {
     this.usuario = JSON.parse(localStorage.getItem('user') || 'null');
-    if (this.usuario) {
-      this.productoService.get().subscribe({
-        next: productos => this.productosPorId = new Map((productos || [])
-          .filter(p => p.id != null)
-          .map((p): [number, ProductoTraducible] => [p.id as number, p])),
-        error: () => undefined
-      });
+    // El enlace del pedido (?pedido=ID&t=TOKEN) lo guarda en este navegador, con o sin cuenta
+    const parametros = this.route.snapshot.queryParamMap;
+    const id = Number(parametros.get('pedido'));
+    const token = parametros.get('t');
+    if (token) {
+      guardarPedido(id, token);
+    }
+    this.sinCuenta = !this.usuario;
+    if (this.sinCuenta && pedidosGuardados().length === 0) {
+      return;
+    }
+    this.productoService.get().subscribe({
+      next: productos => this.productosPorId = new Map((productos || [])
+        .filter(p => p.id != null)
+        .map((p): [number, ProductoTraducible] => [p.id as number, p])),
+      error: () => undefined
+    });
+    if (this.sinCuenta) {
+      this.iniciarRefrescoSinCuenta();
+    } else {
       this.iniciarRefrescoAutomatico();
     }
+  }
+
+  /** Sin cuenta no hay canal en directo: se miran los pedidos guardados cada 15 s. */
+  private iniciarRefrescoSinCuenta(): void {
+    timer(0, REFRESCO_SIN_CUENTA).pipe(
+      switchMap(() => this.cargarGuardados()),
+      takeUntil(this.destroy$)
+    ).subscribe(pedidos => this.mostrar(pedidos));
+  }
+
+  private cargarGuardados() {
+    const guardados = pedidosGuardados();
+    if (guardados.length === 0) {
+      return of([] as Pedido[]);
+    }
+    // Uno que ya no existe o con un token que no vale se deja fuera sin parar los demás
+    return forkJoin(guardados.map(g => this.pedidoService.getSeguimiento(g.id, g.token).pipe(
+      map(pedido => ({ ...pedido, token_seguimiento: g.token }) as Pedido),
+      catchError(() => of(null))
+    ))).pipe(map(pedidos => pedidos.filter((p): p is Pedido => p !== null)));
+  }
+
+  private mostrar(pedidos: Pedido[]): void {
+    this.pedidos = pedidos.filter(pedido => this.filtrarPedidosVisibles(pedido));
+    this.anunciarCambios(this.pedidos);
+    this.programarEliminaciones();
+  }
+
+  /** Si quien hizo el pedido aún puede cancelarlo (pendiente y dentro de los minutos del local). */
+  puedeCancelar(pedido: Pedido): boolean {
+    const hasta = pedido.cancelable_hasta ? new Date(pedido.cancelable_hasta).getTime() : 0;
+    return !!pedido.token_seguimiento && hasta > Date.now();
+  }
+
+  /** Hora hasta la que se puede cancelar, en el formato del idioma. */
+  horaCancelable(pedido: Pedido): string {
+    return pedido.cancelable_hasta
+      ? this.idiomas.fecha(pedido.cancelable_hasta, { hour: '2-digit', minute: '2-digit' })
+      : '';
+  }
+
+  cancelado(pedido: Pedido): boolean {
+    return String(pedido?.estado ?? '').toUpperCase() === 'CANCELADO';
+  }
+
+  /** El motivo de la cancelación en el idioma elegido. */
+  motivoCancelacion(pedido: Pedido): string {
+    const motivo = String(pedido.motivo_cancelacion ?? '').toUpperCase();
+    return this.idiomas.tSiExiste(`motivo.${motivo}`, this.idiomas.t('motivo.OTRO'));
+  }
+
+  /** Pide confirmación y cancela el pedido con el token de su enlace. */
+  pedirCancelacion(pedido: Pedido): void {
+    this.avisos.error({
+      titulo: this.idiomas.t('seguimiento.cancelar.titulo', { id: pedido.id }),
+      mensaje: this.idiomas.t('seguimiento.cancelar.texto'),
+      acciones: [
+        { texto: this.idiomas.t('seguimiento.cancelar.si'), primaria: true, alPulsar: () => this.cancelar(pedido) },
+        { texto: this.idiomas.t('seguimiento.cancelar.no') }
+      ]
+    });
+  }
+
+  private cancelar(pedido: Pedido): void {
+    if (this.cancelando !== null || !pedido.token_seguimiento) {
+      return;
+    }
+    this.cancelando = pedido.id;
+    this.pedidoService.cancelarComoCliente(pedido.id, pedido.token_seguimiento).subscribe({
+      next: cancelado => {
+        this.cancelando = null;
+        Object.assign(pedido, cancelado, { token_seguimiento: pedido.token_seguimiento, cancelable_hasta: null });
+        this.avisos.flotante(this.idiomas.t('seguimiento.cancelar.hecho', { id: pedido.id }));
+      },
+      error: err => {
+        this.cancelando = null;
+        pedido.cancelable_hasta = null;
+        this.avisos.flotante(this.idiomas.delServidor(err?.error?.message, 'seguimiento.cancelar.tarde'), 'error');
+      }
+    });
   }
 
   private getNivelEstado(pedido: any): number {
@@ -68,6 +178,7 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
   /** Nombre del paso actual, para la etiqueta de la cabecera de la tarjeta. */
   estadoActual(pedido: any): string {
     switch (this.getNivelEstado(pedido)) {
+      case 0: return this.idiomas.t('paso.cancelado');
       case 4: return this.idiomas.t('paso.entregado');
       case 3: return this.getPaso3Label(pedido);
       case 2: return this.idiomas.t('paso.cocina');
@@ -75,14 +186,19 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Los que aún no se han entregado, primero el más reciente. */
+  /** Los que aún no se han entregado ni cancelado, primero el más reciente. */
   get pedidosEnCurso(): Pedido[] {
-    return this.ordenados(this.pedidos.filter(p => this.getNivelEstado(p) < 4));
+    return this.ordenados(this.pedidos.filter(p => this.enCurso(p)));
   }
 
-  /** Los servidos o entregados (se ven 30 minutos), primero el más reciente. */
+  /** Los servidos, entregados o cancelados (se ven 30 minutos), primero el más reciente. */
   get pedidosTerminados(): Pedido[] {
-    return this.ordenados(this.pedidos.filter(p => this.getNivelEstado(p) === 4));
+    return this.ordenados(this.pedidos.filter(p => !this.enCurso(p)));
+  }
+
+  private enCurso(pedido: Pedido): boolean {
+    const nivel = this.getNivelEstado(pedido);
+    return nivel > 0 && nivel < 4;
   }
 
   private ordenados(pedidos: Pedido[]): Pedido[] {
@@ -219,15 +335,11 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
         })
       )),
       takeUntil(this.destroy$)
-    ).subscribe(data => {
-      this.pedidos = data.filter(pedido => this.filtrarPedidosVisibles(pedido));
-      this.anunciarCambios(this.pedidos);
-      this.programarEliminaciones();
-    });
+    ).subscribe(data => this.mostrar(data));
   }
 
   private filtrarPedidosVisibles(pedido: Pedido): boolean {
-    if (this.getNivelEstado(pedido) === 4) {
+    if (!this.enCurso(pedido)) {
       const ahora = Date.now();
       const fechaReferencia = (pedido as any).updatedAt 
         ? new Date((pedido as any).updatedAt).getTime() 

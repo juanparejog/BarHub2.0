@@ -297,6 +297,9 @@ h1 {
   --estado-servido: #16a34a;
   --estado-servido-fondo: #dcfce7;
   --estado-servido-texto: #166534;
+  --estado-cancelado: #64748b;
+  --estado-cancelado-fondo: #f1f5f9;
+  --estado-cancelado-texto: #334155;
 }
 
 body.dark-theme {
@@ -322,6 +325,9 @@ body.dark-theme {
   --estado-servido: #4ade80;
   --estado-servido-fondo: #052e16;
   --estado-servido-texto: #bbf7d0;
+  --estado-cancelado: #94a3b8;
+  --estado-cancelado-fondo: #1e293b;
+  --estado-cancelado-texto: #cbd5e1;
 }
 
 .tipo-mesa {
@@ -365,6 +371,13 @@ body.dark-theme {
   --estado-color: var(--estado-servido);
   --estado-fondo: var(--estado-servido-fondo);
   --estado-texto: var(--estado-servido-texto);
+}
+
+/* Cancelado: gris, para que no se confunda con ningún paso */
+.estado-pedido-cancelado {
+  --estado-color: var(--estado-cancelado);
+  --estado-fondo: var(--estado-cancelado-fondo);
+  --estado-texto: var(--estado-cancelado-texto);
 }
 
 /* Distintivos listos para usar: <span class="distintivo-tipo tipo-mesa"> y

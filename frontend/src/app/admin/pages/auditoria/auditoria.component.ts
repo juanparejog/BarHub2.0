@@ -53,7 +53,12 @@ const ICONOS_ACCION: Readonly<Record<string, string>> = {
   CAJA_CERRADA: 'bi-cash-coin',
   ACCESO_DENEGADO: 'bi-slash-circle',
   AJUSTES_CAMBIADOS: 'bi-sliders',
-  QR_MESA_RENOVADO: 'bi-qr-code'
+  QR_MESA_RENOVADO: 'bi-qr-code',
+  PEDIDO_CANCELADO: 'bi-x-octagon',
+  PEDIDO_ESTADO_ATRAS: 'bi-arrow-counterclockwise',
+  PEDIDO_COBRADO: 'bi-cash-coin',
+  PEDIDO_COBRO_ANULADO: 'bi-cash-stack',
+  PRODUCTO_PRECIO_CAMBIADO: 'bi-tag'
 };
 
 /**

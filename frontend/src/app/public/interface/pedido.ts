@@ -13,6 +13,11 @@ export interface Pedido {
   precioTotal: number;
   metodoPago?: string;
   estadoPago?: EstadoPago;
+  /** Token del enlace de seguimiento: solo llega a quien hizo el pedido. */
+  token_seguimiento?: string | null;
+  /** Hasta cuándo puede cancelarlo el cliente; null si ya no puede. */
+  cancelable_hasta?: string | null;
+  motivo_cancelacion?: string | null;
   createdAt?: string;
   updatedAt?: string;
   detalles?: any[];

@@ -10,6 +10,7 @@ import com.daw2.barhub.auth.models.User;
 import com.daw2.barhub.auth.repository.UserRepository;
 import com.daw2.barhub.model.enums.EstadoPago;
 import com.daw2.barhub.model.enums.EstadoPedido;
+import com.daw2.barhub.model.enums.MotivoCancelacion;
 import com.daw2.barhub.model.enums.TipoPedido;
 import com.daw2.barhub.model.enums.TipoProducto;
 import com.daw2.barhub.model.dto.PedidoDto;
@@ -21,8 +22,13 @@ import com.daw2.barhub.model.entity.Producto;
 import com.daw2.barhub.model.repository.MesaRepository;
 import com.daw2.barhub.model.repository.PedidoRepository;
 import com.daw2.barhub.model.repository.ProductoRepository;
+import com.daw2.barhub.auditoria.AccionAuditoria;
+import com.daw2.barhub.auditoria.Auditoria;
+import com.daw2.barhub.pago.PasarelaPago;
 import com.daw2.barhub.pago.VerificacionPago;
+import com.daw2.barhub.service.PasosPedido;
 import com.daw2.barhub.service.PedidoService;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -44,6 +50,9 @@ public class PedidoServiceImpl implements PedidoService {
     private static final ZoneId ZONA_LOCAL = ZoneId.of("Europe/Madrid");
     private static final int CANTIDAD_MAXIMA_POR_LINEA = 50;
     private static final int NOTA_MAXIMA = 100;
+    private static final int NOTA_CANCELACION_MAXIMA = 140;
+    private static final String NO_ENCONTRADO = "Pedido no encontrado.";
+    private static final String EFECTIVO = "efectivo";
 
     @Autowired
     private PedidoRepository pedidoRepository;
@@ -63,10 +72,8 @@ public class PedidoServiceImpl implements PedidoService {
     @Autowired
     private ReglasDelLocal reglasDelLocal;
 
-    @Override
-    public Pedido save(Pedido entity) {
-        return pedidoRepository.save(entity);
-    }
+    @Autowired
+    private PasarelaPago pasarelaPago;
 
     @Override
     public List<Pedido> findAll() {
@@ -76,45 +83,6 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     public Pedido findById(long id) {
         return pedidoRepository.findById(id);
-    }
-
-    @Override
-    public void delete(long id) {
-        Pedido pedido = pedidoRepository.findById(id);
-        if (pedido != null) {
-            pedidoRepository.delete(pedido);
-        }
-    }
-
-    @Override
-    @Transactional
-    public Pedido update(long id, Pedido entity) {
-        Pedido pedidoExistente = pedidoRepository.findById(id);
-
-        if (pedidoExistente != null) {
-            if (entity.getUser() != null && entity.getUser().getId() != null) {
-                User usuario = userRepository.findById(entity.getUser().getId())
-                        .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Usuario no encontrado"));
-                pedidoExistente.setUser(usuario);
-            }
-
-            if (entity.getMesa() != null && entity.getMesa().getId() != null) {
-                Mesa mesa = mesaRepository.findById(entity.getMesa().getId())
-                        .orElseThrow(() -> new RuntimeException("Mesa no encontrada"));
-                pedidoExistente.setMesa(mesa);
-            }
-
-            pedidoExistente.setFecha(entity.getFecha());
-            pedidoExistente.setEstado(entity.getEstado());
-            if (entity.getEstadoPago() != null) {
-                pedidoExistente.setEstadoPago(entity.getEstadoPago());
-            }
-            pedidoExistente.setPrecioTotal(entity.getPrecioTotal());
-
-            return pedidoRepository.save(pedidoExistente);
-        } else {
-            return null;
-        }
     }
 
     @Override
@@ -138,6 +106,8 @@ public class PedidoServiceImpl implements PedidoService {
         // El estado del pago tampoco: en efectivo se cobra en el local; con tarjeta, solo si Stripe
         // confirma un pago cobrado por este importe, de este usuario y para estos productos
         pedido.setEstadoPago(EstadoPago.PENDIENTE);
+        // El enlace de seguimiento de quien lo pide, con o sin cuenta
+        pedido.setTokenSeguimiento(TokenMesa.nuevo());
 
         asignarTipoDePedido(pedido, pedidoDto);
         agregarLineas(pedido, pedidoDto);
@@ -307,15 +277,19 @@ public class PedidoServiceImpl implements PedidoService {
 
     /** La nota en una sola linea, sin caracteres de control y con espacios simples; null si queda vacia. */
     private static String notaLimpia(String nota) {
-        if (nota == null) {
+        return unaLinea(nota, NOTA_MAXIMA, "La nota de un producto");
+    }
+
+    private static String unaLinea(String texto, int maximo, String campo) {
+        if (texto == null) {
             return null;
         }
-        String limpia = nota.replaceAll("\\p{Cntrl}", " ").replaceAll("\\s+", " ").strip();
+        String limpia = texto.replaceAll("\\p{Cntrl}", " ").replaceAll("\\s+", " ").strip();
         if (limpia.isEmpty()) {
             return null;
         }
-        if (limpia.codePointCount(0, limpia.length()) > NOTA_MAXIMA) {
-            throw new IllegalArgumentException("La nota de un producto no puede pasar de " + NOTA_MAXIMA + " caracteres.");
+        if (limpia.codePointCount(0, limpia.length()) > maximo) {
+            throw new IllegalArgumentException(campo + " no puede pasar de " + maximo + " caracteres.");
         }
         return limpia;
     }
@@ -323,29 +297,185 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     @Transactional
     public Pedido updateFromDto(long id, PedidoDto pedidoDto) {
-        Pedido pedidoExistente = pedidoRepository.findById(id);
-
-        if (pedidoExistente != null) {
-            if (pedidoDto.getEstado() != null) {
-                pedidoExistente.setEstado(pedidoDto.getEstado());
-            }
-            if (pedidoDto.getEstadoPago() != null) {
-                pedidoExistente.setEstadoPago(pedidoDto.getEstadoPago());
-            }
-            // El total no se edita: sale de los precios de la carta al crear el pedido
-            if (pedidoDto.getDireccionEnvio() != null) {
-                pedidoExistente.setDireccionEnvio(pedidoDto.getDireccionEnvio());
-            }
-            if (pedidoDto.getTelefonoContacto() != null) {
-                pedidoExistente.setTelefonoContacto(pedidoDto.getTelefonoContacto());
-            }
-            return pedidoRepository.save(pedidoExistente);
+        Pedido pedido = pedidoRepository.findById(id);
+        if (pedido == null) {
+            return null;
         }
-        return null;
+        if (pedido.getEstado() == EstadoPedido.CANCELADO) {
+            if (cambiaAlgo(pedido, pedidoDto)) {
+                throw new IllegalArgumentException("El pedido está cancelado: ya no se puede cambiar.");
+            }
+            return pedido;
+        }
+
+        EstadoPedido estadoAntes = pedido.getEstado();
+        PasosPedido.Cambio paso = PasosPedido.comprobar(pedido.getTipoPedido(), estadoAntes, pedidoDto.getEstado());
+        EstadoPago pagoAntes = pedido.getEstadoPago();
+        AccionAuditoria cobro = cambioDeCobro(pedido, pedidoDto.getEstadoPago());
+
+        if (paso != PasosPedido.Cambio.NINGUNO) {
+            pedido.setEstado(pedidoDto.getEstado());
+        }
+        if (cobro != null) {
+            pedido.setEstadoPago(pedidoDto.getEstadoPago());
+        }
+        // El total no se edita: sale de los precios de la carta al crear el pedido
+        if (pedidoDto.getDireccionEnvio() != null) {
+            pedido.setDireccionEnvio(pedidoDto.getDireccionEnvio());
+        }
+        if (pedidoDto.getTelefonoContacto() != null) {
+            pedido.setTelefonoContacto(pedidoDto.getTelefonoContacto());
+        }
+
+        // A la auditoria, lo que toca al dinero o deshace un paso; el avance normal de cocina, no
+        List<String> detalle = new ArrayList<>();
+        if (paso == PasosPedido.Cambio.ATRAS) {
+            detalle.add("Estado de " + estadoAntes + " a " + pedido.getEstado());
+        }
+        if (cobro != null) {
+            detalle.add("Cobro de " + pagoAntes + " a " + pedido.getEstadoPago() + ", " + euros(pedido.getPrecioTotal()));
+        }
+        if (!detalle.isEmpty()) {
+            Auditoria.accion(cobro != null ? cobro : AccionAuditoria.PEDIDO_ESTADO_ATRAS);
+            Auditoria.objetivo("Pedido #" + pedido.getId());
+            Auditoria.detalle(String.join(". ", detalle));
+        }
+        return pedidoRepository.save(pedido);
+    }
+
+    /**
+     * Que cambio de cobro pide el personal: registrar el cobro en efectivo o anularlo. Los pagos con
+     * tarjeta los confirma Stripe y una devolucion se hace cancelando el pedido.
+     */
+    private static AccionAuditoria cambioDeCobro(Pedido pedido, EstadoPago nuevo) {
+        EstadoPago actual = pedido.getEstadoPago();
+        if (nuevo == null || nuevo == actual) {
+            return null;
+        }
+        if (!EFECTIVO.equalsIgnoreCase(pedido.getMetodoPago())) {
+            throw new IllegalArgumentException("Los pagos con tarjeta los confirma Stripe: no se cambian a mano.");
+        }
+        if (actual == EstadoPago.PENDIENTE && nuevo == EstadoPago.COMPLETADO) {
+            return AccionAuditoria.PEDIDO_COBRADO;
+        }
+        if (actual == EstadoPago.COMPLETADO && nuevo == EstadoPago.PENDIENTE) {
+            return AccionAuditoria.PEDIDO_COBRO_ANULADO;
+        }
+        throw new IllegalArgumentException("Un pedido en efectivo solo se cobra o se anula su cobro; para devolverlo, cancélalo.");
+    }
+
+    private static boolean cambiaAlgo(Pedido pedido, PedidoDto dto) {
+        return (dto.getEstado() != null && dto.getEstado() != pedido.getEstado())
+                || (dto.getEstadoPago() != null && dto.getEstadoPago() != pedido.getEstadoPago())
+                || (dto.getDireccionEnvio() != null && !dto.getDireccionEnvio().equals(pedido.getDireccionEnvio()))
+                || (dto.getTelefonoContacto() != null && !dto.getTelefonoContacto().equals(pedido.getTelefonoContacto()));
+    }
+
+    @Override
+    @Transactional
+    public Cancelacion cancelar(long id, MotivoCancelacion motivo, String nota, String usuario) {
+        if (motivo == null) {
+            throw new IllegalArgumentException("Indica el motivo de la cancelación.");
+        }
+        if (motivo == MotivoCancelacion.CANCELADO_POR_EL_CLIENTE) {
+            throw new IllegalArgumentException("Ese motivo es solo para cuando cancela el propio cliente.");
+        }
+        String notaLimpia = unaLinea(nota, NOTA_CANCELACION_MAXIMA, "La nota de la cancelación");
+        Pedido pedido = pedidoRepository.findById(id);
+        if (pedido == null) {
+            throw new EntityNotFoundException(NO_ENCONTRADO);
+        }
+        return anular(pedido, motivo, notaLimpia, usuario);
+    }
+
+    @Override
+    @Transactional
+    public Cancelacion cancelarComoCliente(long id, String token, String usuario) {
+        Pedido pedido = delCliente(id, token, usuario);
+        if (cancelableHasta(pedido) == null) {
+            throw new IllegalStateException("Ya no se puede cancelar desde aquí: pídeselo al personal del local.");
+        }
+        return anular(pedido, MotivoCancelacion.CANCELADO_POR_EL_CLIENTE, null, "cliente");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Pedido seguimiento(long id, String token, String usuario) {
+        return delCliente(id, token, usuario);
+    }
+
+    @Override
+    public LocalDateTime cancelableHasta(Pedido pedido) {
+        if (pedido.getEstado() != EstadoPedido.PENDIENTE || pedido.getFecha() == null) {
+            return null;
+        }
+        int minutos = reglasDelLocal.minutosCancelacionCliente();
+        if (minutos <= 0) {
+            return null;
+        }
+        LocalDateTime hasta = pedido.getFecha().plusMinutes(minutos);
+        return LocalDateTime.now(ZONA_LOCAL).isBefore(hasta) ? hasta : null;
+    }
+
+    /** El pedido si el token es el de su enlace o es de ese usuario; si no, el mismo 404 que si no existe. */
+    private Pedido delCliente(long id, String token, String usuario) {
+        Pedido pedido = pedidoRepository.findById(id);
+        if (pedido == null) {
+            throw new EntityNotFoundException(NO_ENCONTRADO);
+        }
+        boolean porEnlace = TokenMesa.coincide(token, pedido.getTokenSeguimiento());
+        boolean porSesion = usuario != null && pedido.getUser() != null && usuario.equals(pedido.getUser().getUsername());
+        if (!porEnlace && !porSesion) {
+            throw new EntityNotFoundException(NO_ENCONTRADO);
+        }
+        return pedido;
+    }
+
+    /**
+     * Cancela y devuelve el dinero: con tarjeta, en Stripe; en efectivo ya cobrado, en mano (el
+     * personal lo devuelve y la caja deja de contarlo). Queda en la auditoria con su motivo.
+     */
+    private Cancelacion anular(Pedido pedido, MotivoCancelacion motivo, String nota, String quien) {
+        if (PasosPedido.terminado(pedido.getEstado())) {
+            throw new IllegalStateException(pedido.getEstado() == EstadoPedido.CANCELADO
+                    ? "El pedido ya está cancelado."
+                    : "El pedido ya está entregado: no se puede cancelar.");
+        }
+        String aviso = null;
+        String pago = "";
+        if (pedido.getEstadoPago() == EstadoPago.COMPLETADO) {
+            boolean conTarjeta = !EFECTIVO.equalsIgnoreCase(pedido.getMetodoPago()) && pedido.getPagoId() != null;
+            if (!conTarjeta) {
+                pedido.setEstadoPago(EstadoPago.DEVUELTO);
+                aviso = "Devuelve " + euros(pedido.getPrecioTotal()) + " en efectivo al cliente.";
+                pago = " Efectivo devuelto en mano.";
+            } else if (pasarelaPago.devolver(pedido.getPagoId())) {
+                pedido.setEstadoPago(EstadoPago.DEVUELTO);
+                pago = " Pago con tarjeta devuelto.";
+            } else {
+                aviso = "No se ha podido devolver el pago con tarjeta: devuélvelo desde el panel de Stripe.";
+                pago = " No se pudo devolver el pago con tarjeta.";
+            }
+        }
+        pedido.setEstado(EstadoPedido.CANCELADO);
+        pedido.setMotivoCancelacion(motivo);
+        pedido.setNotaCancelacion(nota);
+        pedido.setCanceladoEn(LocalDateTime.now(ZONA_LOCAL));
+        pedido.setCanceladoPor(quien);
+        Auditoria.objetivo("Pedido #" + pedido.getId());
+        Auditoria.detalle(motivo.texto() + (nota != null ? ": " + nota : "") + "." + pago);
+        return new Cancelacion(pedidoRepository.save(pedido), aviso);
+    }
+
+    /** 12,50 €, como se escribe en España. */
+    private static String euros(BigDecimal importe) {
+        return String.format(Locale.forLanguageTag("es-ES"), "%.2f €", importe == null ? BigDecimal.ZERO : importe);
     }
 
     public List<Pedido> findPedidosPendientesEfectivo() {
-        return pedidoRepository.findByMetodoPagoIgnoreCaseAndEstadoPago("efectivo", EstadoPago.PENDIENTE);
+        // Un pedido cancelado sin cobrar ya no se cobra
+        return pedidoRepository.findByMetodoPagoIgnoreCaseAndEstadoPagoAndEstadoNot(
+                EFECTIVO, EstadoPago.PENDIENTE, EstadoPedido.CANCELADO);
     }
 
     public List<Pedido> findPedidosConDetallesByUsuarioId(Long usuarioId) {

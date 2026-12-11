@@ -49,7 +49,8 @@ public record AjustesLocalDto(
         String fotoCarrusel3,
         String fotoInterior,
         BigDecimal domicilioMinimo,
-        Boolean domicilioExigeComida) {
+        Boolean domicilioExigeComida,
+        Integer cancelacionClienteMinutos) {
 
     static final int MAX_NOMBRE = 80;
     static final int MAX_PRESENTACION = 400;
@@ -61,6 +62,9 @@ public record AjustesLocalDto(
     static final int MAX_IMAGEN = 120;
     /** Tope del pedido minimo a domicilio, para que un error al escribirlo no deje al local sin pedidos. */
     static final BigDecimal MAX_MINIMO_DOMICILIO = new BigDecimal("500");
+    /** Minutos que tiene el cliente para cancelar si el local no dice otra cosa, y el maximo. */
+    static final int CANCELACION_POR_DEFECTO = 2;
+    static final int MAX_CANCELACION = 10;
 
     private static final Pattern PATRON_TELEFONO = Pattern.compile("^\\+?[0-9 ]{9,19}$");
     // Cuantificadores posesivos: sin vuelta atras, el tiempo no crece de mas con textos largos
@@ -82,7 +86,7 @@ public record AjustesLocalDto(
                 a.isPagoEfectivo(), a.isCajaActiva(), a.isPantallaCocina(), a.isCuentasCliente(),
                 a.getColorPrincipal(), a.getColorAcento(), a.getTitular(), a.getNif(),
                 a.getLogo(), a.getFotoCarrusel1(), a.getFotoCarrusel2(), a.getFotoCarrusel3(), a.getFotoInterior(),
-                a.getDomicilioMinimo(), a.isDomicilioExigeComida());
+                a.getDomicilioMinimo(), a.isDomicilioExigeComida(), a.getCancelacionClienteMinutos());
     }
 
     /** Copia con las imagenes de otros ajustes: las imagenes no se cambian al guardar el resto. */
@@ -92,7 +96,7 @@ public record AjustesLocalDto(
                 pedidoEnMesa, pedidoRecoger, pedidoDomicilio, pagoEfectivo, cajaActiva, pantallaCocina,
                 cuentasCliente, colorPrincipal, colorAcento, titular, nif,
                 otros.logo(), otros.fotoCarrusel1(), otros.fotoCarrusel2(), otros.fotoCarrusel3(), otros.fotoInterior(),
-                domicilioMinimo, domicilioExigeComida);
+                domicilioMinimo, domicilioExigeComida, cancelacionClienteMinutos);
     }
 
     /**
@@ -113,7 +117,8 @@ public record AjustesLocalDto(
                 texto(titular),
                 nif == null ? null : texto(nif.replaceAll("[\\s.-]", "").toUpperCase(Locale.ROOT)),
                 logo, fotoCarrusel1, fotoCarrusel2, fotoCarrusel3, fotoInterior,
-                importe(domicilioMinimo), Boolean.TRUE.equals(domicilioExigeComida));
+                importe(domicilioMinimo), Boolean.TRUE.equals(domicilioExigeComida),
+                cancelacionClienteMinutos == null ? CANCELACION_POR_DEFECTO : cancelacionClienteMinutos);
     }
 
     /** Lo que no se puede guardar, en frases para el administrador. Vacia si se puede guardar. Sobre el normalizado. */
@@ -146,6 +151,10 @@ public record AjustesLocalDto(
                 || domicilioMinimo.scale() > 2)) {
             errores.add("El pedido mínimo a domicilio tiene que estar entre 0 y " + MAX_MINIMO_DOMICILIO
                     + " €, con dos decimales como mucho.");
+        }
+        if (cancelacionClienteMinutos != null
+                && (cancelacionClienteMinutos < 0 || cancelacionClienteMinutos > MAX_CANCELACION)) {
+            errores.add("El tiempo para que el cliente cancele tiene que ser de 0 a " + MAX_CANCELACION + " minutos.");
         }
         colores(errores);
         opcional(errores, titular, "El titular", MAX_TITULAR);
@@ -212,6 +221,7 @@ public record AjustesLocalDto(
         a.setPedidoDomicilio(pedidoDomicilio);
         a.setDomicilioMinimo(domicilioMinimo);
         a.setDomicilioExigeComida(Boolean.TRUE.equals(domicilioExigeComida));
+        a.setCancelacionClienteMinutos(cancelacionClienteMinutos == null ? CANCELACION_POR_DEFECTO : cancelacionClienteMinutos);
         a.setPagoEfectivo(pagoEfectivo);
         a.setCajaActiva(cajaActiva);
         a.setPantallaCocina(pantallaCocina);

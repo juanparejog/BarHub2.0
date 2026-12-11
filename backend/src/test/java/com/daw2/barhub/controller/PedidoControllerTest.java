@@ -1,7 +1,11 @@
 package com.daw2.barhub.controller;
 
+import com.daw2.barhub.model.dto.ErrorDto;
 import com.daw2.barhub.model.dto.PedidoDto;
 import com.daw2.barhub.model.entity.Pedido;
+import com.daw2.barhub.model.enums.EstadoPedido;
+import com.daw2.barhub.model.enums.MotivoCancelacion;
+import jakarta.persistence.EntityNotFoundException;
 import com.daw2.barhub.service.PedidoService;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,10 +22,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -174,14 +178,88 @@ class PedidoControllerTest {
     }
 
     @Test
-    void delete_elimina_el_pedido() {
-        assertEquals(200, codigo(controller.delete(1L)));
-        verify(pedidoService).delete(1L);
+    void update_con_un_cambio_que_no_vale_responde_400_con_el_motivo() throws Exception {
+        when(pedidoService.updateFromDto(eq(1L), any(PedidoDto.class)))
+                .thenThrow(new IllegalArgumentException("Solo se puede volver un paso atrás."));
+        ResponseEntity<?> r = controller.update(1L, dto("{\"estado\":\"PENDIENTE\"}"));
+        assertEquals(400, codigo(r));
+        assertEquals("Solo se puede volver un paso atrás.", ((ErrorDto) r.getBody()).getMessage());
+    }
+
+    // ---------- cancelar ----------
+
+    @Test
+    void cancelar_devuelve_el_pedido_y_el_aviso_para_el_personal() {
+        Pedido pedido = new Pedido();
+        pedido.setEstado(EstadoPedido.CANCELADO);
+        when(pedidoService.cancelar(1L, MotivoCancelacion.AGOTADO, null, "ana"))
+                .thenReturn(new PedidoService.Cancelacion(pedido, "Devuelve 5,00 € en efectivo al cliente."));
+
+        ResponseEntity<?> r = controller.cancelar(1L, new PedidoController.PeticionCancelacion(MotivoCancelacion.AGOTADO, null), como("ana"));
+
+        assertEquals(200, codigo(r));
+        PedidoController.PedidoCancelado cuerpo = (PedidoController.PedidoCancelado) r.getBody();
+        assertEquals(EstadoPedido.CANCELADO, cuerpo.pedido().getEstado());
+        assertEquals("Devuelve 5,00 € en efectivo al cliente.", cuerpo.aviso());
     }
 
     @Test
-    void delete_responde_404_si_falla() {
-        doThrow(new RuntimeException("boom")).when(pedidoService).delete(1L);
-        assertEquals(404, codigo(controller.delete(1L)));
+    void cancelar_responde_404_400_y_409_segun_el_caso() {
+        when(pedidoService.cancelar(eq(1L), any(), any(), any())).thenThrow(new EntityNotFoundException("no"));
+        when(pedidoService.cancelar(eq(2L), any(), any(), any())).thenThrow(new IllegalArgumentException("Indica el motivo de la cancelación."));
+        when(pedidoService.cancelar(eq(3L), any(), any(), any())).thenThrow(new IllegalStateException("El pedido ya está entregado: no se puede cancelar."));
+        PedidoController.PeticionCancelacion peticion = new PedidoController.PeticionCancelacion(null, null);
+
+        assertEquals(404, codigo(controller.cancelar(1L, peticion, como("ana"))));
+        assertEquals(400, codigo(controller.cancelar(2L, peticion, como("ana"))));
+        assertEquals(409, codigo(controller.cancelar(3L, peticion, como("ana"))));
+    }
+
+    // ---------- seguimiento con el enlace ----------
+
+    @Test
+    void el_seguimiento_no_lleva_datos_de_contacto_ni_el_token() {
+        Pedido pedido = new Pedido();
+        pedido.setDireccionEnvio("Calle Mayor 1");
+        pedido.setTelefonoContacto("600000000");
+        pedido.setTokenSeguimiento("token-del-pedido");
+        when(pedidoService.seguimiento(7L, "token-del-pedido", null)).thenReturn(pedido);
+
+        ResponseEntity<?> r = controller.seguimiento(7L, "token-del-pedido", anonimo());
+
+        assertEquals(200, codigo(r));
+        PedidoDto cuerpo = (PedidoDto) r.getBody();
+        assertNull(cuerpo.getDireccionEnvio());
+        assertNull(cuerpo.getTelefonoContacto());
+        assertNull(cuerpo.getTokenSeguimiento());
+    }
+
+    @Test
+    void sin_el_token_bueno_el_seguimiento_y_la_cancelacion_dan_404() {
+        when(pedidoService.seguimiento(7L, "otro", null)).thenThrow(new EntityNotFoundException("no"));
+        when(pedidoService.cancelarComoCliente(7L, "otro", null)).thenThrow(new EntityNotFoundException("no"));
+
+        assertEquals(404, codigo(controller.seguimiento(7L, "otro", null)));
+        assertEquals(404, codigo(controller.cancelarComoCliente(7L, new PedidoController.CancelacionCliente("otro"), null)));
+    }
+
+    @Test
+    void el_cliente_que_ya_no_puede_cancelar_recibe_409() {
+        when(pedidoService.cancelarComoCliente(7L, "token", "juan"))
+                .thenThrow(new IllegalStateException("Ya no se puede cancelar desde aquí: pídeselo al personal del local."));
+
+        assertEquals(409, codigo(controller.cancelarComoCliente(7L, new PedidoController.CancelacionCliente("token"), como("juan"))));
+    }
+
+    @Test
+    void al_crear_el_pedido_quien_lo_hace_recibe_su_token() throws Exception {
+        Pedido pedido = new Pedido();
+        pedido.setTokenSeguimiento("token-nuevo");
+        when(pedidoService.crearPedidoSeguro(any(PedidoDto.class), isNull())).thenReturn(pedido);
+
+        ResponseEntity<?> r = controller.create(dto("{\"tipoPedido\":\"RECOGER\"}"), anonimo());
+
+        assertEquals(201, codigo(r));
+        assertEquals("token-nuevo", ((PedidoDto) r.getBody()).getTokenSeguimiento());
     }
 }

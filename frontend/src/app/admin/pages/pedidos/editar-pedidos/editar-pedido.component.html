@@ -26,6 +26,18 @@
           <dt class="col-sm-4">Forma de pago</dt>
           <dd class="col-sm-8 text-capitalize">{{ pedido.metodo_pago | lowercase }}</dd>
         }
+        @if (cancelado) {
+          <dt class="col-sm-4">Cancelado</dt>
+          <dd class="col-sm-8">
+            {{ nombreMotivo(pedido.motivo_cancelacion) }}
+            @if (pedido.nota_cancelacion) {
+              <span>({{ pedido.nota_cancelacion }})</span>
+            }
+            @if (pedido.cancelado_en) {
+              <span class="text-body-secondary"> · {{ pedido.cancelado_en | date:'dd/MM/yyyy HH:mm' }}</span>
+            }
+          </dd>
+        }
       </dl>
 
       <form (ngSubmit)="guardar()" [formGroup]="formulario">
@@ -73,11 +85,44 @@
           <button type="button" class="btn-crud-secondary" routerLink="/admin/gestionar-pedidos">
             Volver
           </button>
-          <button type="submit" class="btn-crud-primary" [disabled]="formulario.invalid || guardando">
-            Guardar
-          </button>
+          @if (!cancelado) {
+            <button type="submit" class="btn-crud-primary" [disabled]="formulario.invalid || guardando">
+              Guardar
+            </button>
+          }
         </div>
       </form>
+
+      <!-- Cancelar con su motivo (los pedidos no se borran): devuelve el pago con tarjeta -->
+      @if (cancelable) {
+        <fieldset class="border-top mt-4 pt-3">
+          <legend class="fs-6 fw-bold text-danger">Cancelar el pedido</legend>
+          <p class="small text-body-secondary">
+            Si está pagado con tarjeta, se devuelve en Stripe. Si se cobró en efectivo, devuélveselo al cliente.
+          </p>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+              <label for="motivo-cancelacion" class="form-label">Motivo</label>
+              <select id="motivo-cancelacion" class="form-select" [(ngModel)]="motivoCancelacion" [ngModelOptions]="{ standalone: true }">
+                <option value="" disabled>Elige el motivo</option>
+                @for (m of motivos; track m) {
+                  <option [value]="m">{{ nombreMotivo(m) }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-5">
+              <label for="nota-cancelacion" class="form-label">Nota (opcional)</label>
+              <input id="nota-cancelacion" type="text" class="form-control" maxlength="140"
+                     [(ngModel)]="notaCancelacion" [ngModelOptions]="{ standalone: true }">
+            </div>
+            <div class="col-md-2 d-grid">
+              <button type="button" class="btn btn-danger" [disabled]="!motivoCancelacion || cancelando" (click)="cancelar()">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      }
     }
   </div>
 </div>

@@ -3,6 +3,7 @@ package com.daw2.barhub.model.entity;
 import com.daw2.barhub.auth.models.User;
 import com.daw2.barhub.model.enums.EstadoPago;
 import com.daw2.barhub.model.enums.EstadoPedido;
+import com.daw2.barhub.model.enums.MotivoCancelacion;
 import com.daw2.barhub.model.enums.TipoPedido;
 import com.daw2.barhub.tiemporeal.AvisoDeCambios;
 import com.fasterxml.jackson.annotation.JsonBackReference;
@@ -13,7 +14,9 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -57,8 +60,10 @@ public class Pedido {
     @Column
     private LocalDateTime fecha;
 
+    // VARCHAR y no ENUM de MariaDB: asi un estado nuevo no exige cambiar la columna (ver EsquemaEstadosPedido)
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 30)
     private EstadoPedido estado;
 
     @Column(precision = 10, scale = 2)
@@ -69,7 +74,8 @@ public class Pedido {
     private String metodoPago;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "estado_pago", nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "estado_pago", nullable = false, length = 20)
     private EstadoPago estadoPago = EstadoPago.PENDIENTE;
 
     /** Id del pago con tarjeta en Stripe (pi_...), comprobado al crear el pedido. Un pago, un pedido. */
@@ -82,6 +88,31 @@ public class Pedido {
      */
     @Column(name = "pagado_en")
     private LocalDateTime pagadoEn;
+
+    /**
+     * Token aleatorio del enlace de seguimiento (/seguimiento-pedidos?pedido=ID&t=TOKEN): con el, quien
+     * hizo el pedido lo sigue y lo puede cancelar sin cuenta. Nunca sale en los listados del personal.
+     */
+    @JsonIgnore
+    @ToString.Exclude
+    @Column(name = "token_seguimiento", length = 32)
+    private String tokenSeguimiento;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "motivo_cancelacion", length = 30)
+    private MotivoCancelacion motivoCancelacion;
+
+    /** Nota opcional de quien cancela, en una linea. */
+    @Column(name = "nota_cancelacion", length = 140)
+    private String notaCancelacion;
+
+    @Column(name = "cancelado_en")
+    private LocalDateTime canceladoEn;
+
+    /** Usuario del personal que cancelo, o «cliente». */
+    @Column(name = "cancelado_por", length = 60)
+    private String canceladoPor;
 
     /** Estado del pago al leerlo de la base de datos, para saber si el cobro es de ahora. */
     @Transient

@@ -1,14 +1,15 @@
 import {
   ESTADOS_MESA, ESTADOS_PAGO, ESTADOS_PEDIDO, TIPOS_PEDIDO,
-  ICONO_TIPO, claseColorEstado, claseEstado, claseEstadoPago, claseTipo, colorDeTipo, nombreEstado,
+  ICONO_TIPO, MOTIVOS_CANCELACION, MOTIVOS_DEL_PERSONAL, claseColorEstado, estadosPosibles, nombreMotivo, claseEstado, claseEstadoPago, claseTipo, colorDeTipo, nombreEstado,
   nombreEstadoPago, tipoDePedido
 } from './estados';
 
 /** Estados de pedidos y mesas: los mismos valores que los enums del servidor. */
 describe('estados', () => {
   it('tiene los valores de los enums del servidor, en mayúsculas', () => {
-    expect(ESTADOS_PEDIDO).toEqual(['PENDIENTE', 'PREPARADO', 'DE_CAMINO', 'LISTO_PARA_RECOGER', 'SERVIDO']);
-    expect(ESTADOS_PAGO).toEqual(['PENDIENTE', 'COMPLETADO', 'RECHAZADO']);
+    expect(ESTADOS_PEDIDO).toEqual(['PENDIENTE', 'PREPARADO', 'DE_CAMINO', 'LISTO_PARA_RECOGER', 'SERVIDO', 'CANCELADO']);
+    expect(ESTADOS_PAGO).toEqual(['PENDIENTE', 'COMPLETADO', 'RECHAZADO', 'DEVUELTO']);
+    expect(MOTIVOS_CANCELACION).toEqual(['AGOTADO', 'CLIENTE_SE_HA_IDO', 'ERROR_AL_PEDIR', 'CANCELADO_POR_EL_CLIENTE', 'OTRO']);
     expect(TIPOS_PEDIDO).toEqual(['MESA', 'RECOGER', 'DOMICILIO']);
     expect(ESTADOS_MESA).toEqual(['DISPONIBLE', 'OCUPADA', 'RESERVADA']);
   });
@@ -32,7 +33,7 @@ describe('estados', () => {
     expect(nombreEstado('servido')).toBe('Servido');
     expect(nombreEstado('COMPLETADO')).toBe('COMPLETADO');
     expect(nombreEstado(null)).toBe('');
-    expect(claseEstado('cancelado')).toContain('secondary');
+    expect(claseEstado('inventado')).toContain('secondary');
     expect(claseEstadoPago(undefined)).toContain('secondary');
   });
 
@@ -55,7 +56,7 @@ describe('estados', () => {
     expect(claseEstado('SERVIDO')).toBe('distintivo-estado estado-pedido-servido');
     expect(claseEstado('de_camino')).toContain('estado-pedido-de_camino');
     expect(claseColorEstado('listo_para_recoger')).toBe('estado-pedido-listo_para_recoger');
-    expect(claseColorEstado('CANCELADO')).toBe('');
+    expect(claseColorEstado('INVENTADO')).toBe('');
     for (const estado of ESTADOS_PEDIDO) {
       expect(claseEstado(estado)).not.toMatch(/primary|tipo-/);
     }
@@ -65,5 +66,20 @@ describe('estados', () => {
     expect(colorDeTipo('MESA')).toBe('#2563eb');
     expect(colorDeTipo('RECOGER')).toBe('#ea580c');
     expect(colorDeTipo('DOMICILIO')).toBe('#9333ea');
+  });
+
+  it('el panel ofrece el estado actual, uno atrás y los siguientes de su tipo; cancelado no se sale', () => {
+    expect(estadosPosibles('MESA', 'PREPARADO')).toEqual(['PENDIENTE', 'PREPARADO', 'SERVIDO']);
+    expect(estadosPosibles('DOMICILIO', 'DE_CAMINO')).toEqual(['PREPARADO', 'DE_CAMINO', 'SERVIDO']);
+    expect(estadosPosibles('RECOGER', 'PENDIENTE')).toEqual(['PENDIENTE', 'LISTO_PARA_RECOGER', 'SERVIDO']);
+    expect(estadosPosibles('MESA', 'CANCELADO')).toEqual(['CANCELADO']);
+  });
+
+  it('cada motivo de cancelación tiene nombre y el del cliente no lo elige el personal', () => {
+    for (const motivo of MOTIVOS_CANCELACION) {
+      expect(nombreMotivo(motivo)).not.toBe(motivo);
+    }
+    expect(MOTIVOS_DEL_PERSONAL).not.toContain('CANCELADO_POR_EL_CLIENTE');
+    expect(claseEstado('CANCELADO')).toContain('estado-pedido-cancelado');
   });
 });

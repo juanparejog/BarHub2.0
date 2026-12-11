@@ -4,13 +4,9 @@
     <div class="crud-header">
       <div>
         <h1 class="crud-title">Detalles de los Pedidos</h1>
-        <p class="text-muted small mb-0">Listado general de líneas de pedido registradas en el sistema</p>
+        <p class="text-muted small mb-0">Líneas de los pedidos, solo de consulta: se crean con su pedido y no se cambian (para corregir un pedido, se cancela)</p>
       </div>
       <div class="d-flex align-items-center gap-2">
-        <button [routerLink]="['../crear-detalle']" class="btn-crud-primary d-inline-flex align-items-center gap-2">
-          <i class="bi bi-plus-lg"></i>
-          <span>Nuevo Detalle</span>
-        </button>
         <button [routerLink]="['../']" class="btn-crud-secondary d-inline-flex align-items-center gap-2">
           <i class="bi bi-arrow-left"></i>
           <span>Volver</span>
@@ -140,16 +136,6 @@
                       <i [routerLink]="['/admin/ver-detalle', detalle.id]"
                         class="bi bi-eye-fill action-icon view"
                       title="Ver Detalle"></i>
-                      <i [routerLink]="['/admin/editar-detalle', detalle.id]"
-                        class="bi bi-pencil-fill action-icon edit"
-                      title="Editar"></i>
-                      <button type="button"
-                        class="btn btn-link p-0 border-0 bg-transparent text-decoration-none"
-                        (click)="borrarDetalle(detalle)"
-                        title="Eliminar"
-                        aria-label="Eliminar">
-                        <i class="bi bi-trash3-fill action-icon delete"></i>
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -178,13 +164,3 @@
     </div>
   </div>
 }
-
-<!-- Modal General Reutilizable -->
-<app-modal-confirmar-eliminar
-  [mostrar]="mostrarModalEliminar"
-  [titulo]="'Eliminar Detalle de Pedido'"
-  [mensaje]="'¿Estás seguro de que deseas borrar este detalle del pedido? Esta acción no se puede deshacer.'"
-  [nombreElemento]="detalleAEliminar?.producto?.nombre ? ('Detalle de ' + $safeNavigationMigration(detalleAEliminar?.producto?.nombre) + ' (Pedido #' + $safeNavigationMigration(detalleAEliminar?.id_pedido) + ')') : ('Detalle #' + $safeNavigationMigration(detalleAEliminar?.id))"
-  (alConfirmar)="confirmarEliminacion()"
-  (alCancelar)="cerrarModal()">
-</app-modal-confirmar-eliminar>

@@ -46,6 +46,8 @@ export class BienvenidaComponent implements OnInit {
     this.pedidoService.get().subscribe({
       next: (pedidos: Pedido[]) => {
         if (pedidos) {
+          // Un pedido cancelado no es una venta
+          pedidos = pedidos.filter(p => String(p.estado ?? '').toUpperCase() !== 'CANCELADO');
           this.totalPedidosHoy = pedidos.length;
 
           const pedidosCobrados = pedidos.filter(p => p.estado_pago === 'COMPLETADO');

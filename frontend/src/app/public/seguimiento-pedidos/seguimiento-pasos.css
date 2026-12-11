@@ -281,3 +281,31 @@
     animation: none;
   }
 }
+
+/* Cancelar en los primeros minutos y pedido cancelado (gris, con su motivo) */
+.pedido-cancelable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0 1.25rem 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  border: 1px dashed var(--border-color);
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.pedido-card.pedido-cancelado {
+  --c: var(--estado-cancelado);
+}
+
+.pedido-cancelado-motivo {
+  margin: 0 1.25rem 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--estado-cancelado-fondo);
+  color: var(--estado-cancelado-texto);
+  font-weight: 600;
+}

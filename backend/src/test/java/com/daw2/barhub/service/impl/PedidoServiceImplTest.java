@@ -16,6 +16,7 @@ import com.daw2.barhub.model.repository.MesaRepository;
 import com.daw2.barhub.model.repository.PedidoRepository;
 import com.daw2.barhub.model.repository.ProductoRepository;
 import com.daw2.barhub.pago.PagoRechazadoException;
+import com.daw2.barhub.pago.PasarelaPago;
 import com.daw2.barhub.pago.VerificacionPago;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.AfterEach;
@@ -31,7 +32,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -68,6 +68,8 @@ class PedidoServiceImplTest {
     private VerificacionPago verificacionPago;
     @Mock
     private ReglasDelLocal reglasDelLocal;
+    @Mock
+    private PasarelaPago pasarelaPago;
 
     @InjectMocks
     private PedidoServiceImpl servicio;
@@ -413,70 +415,19 @@ class PedidoServiceImplTest {
     @Test
     void pendientesEnEfectivoUsaElFiltroDeEfectivoPendiente() {
         List<Pedido> pedidos = List.of(new Pedido());
-        when(pedidoRepository.findByMetodoPagoIgnoreCaseAndEstadoPago("efectivo", EstadoPago.PENDIENTE))
-                .thenReturn(pedidos);
+        when(pedidoRepository.findByMetodoPagoIgnoreCaseAndEstadoPagoAndEstadoNot(
+                "efectivo", EstadoPago.PENDIENTE, EstadoPedido.CANCELADO)).thenReturn(pedidos);
 
         assertSame(pedidos, servicio.findPedidosPendientesEfectivo());
     }
 
-    // ---------- borrar y actualizar ----------
-
-    @Test
-    void borrarPedidoExistenteLoElimina() {
-        Pedido pedido = new Pedido();
-        when(pedidoRepository.findById(5L)).thenReturn(pedido);
-
-        servicio.delete(5L);
-
-        verify(pedidoRepository).delete(pedido);
-    }
-
-    @Test
-    void borrarPedidoInexistenteNoHaceNada() {
-        when(pedidoRepository.findById(5L)).thenReturn(null);
-
-        servicio.delete(5L);
-
-        verify(pedidoRepository, never()).delete(any(Pedido.class));
-    }
+    // ---------- actualizar ----------
 
     @Test
     void actualizarPedidoInexistenteDevuelveNulo() {
         when(pedidoRepository.findById(5L)).thenReturn(null);
 
-        assertNull(servicio.update(5L, new Pedido()));
         assertNull(servicio.updateFromDto(5L, new PedidoDto()));
-    }
-
-    @Test
-    void actualizarCopiaLosCamposDelPedido() {
-        Pedido existente = new Pedido();
-        Pedido nuevo = new Pedido();
-        LocalDateTime fecha = LocalDateTime.of(2026, 11, 16, 20, 0);
-        nuevo.setFecha(fecha);
-        nuevo.setEstado(EstadoPedido.PENDIENTE);
-        nuevo.setPrecioTotal(new BigDecimal("12.50"));
-        when(pedidoRepository.findById(5L)).thenReturn(existente);
-        guardarDevuelveLoRecibido();
-
-        Pedido resultado = servicio.update(5L, nuevo);
-
-        assertEquals(fecha, resultado.getFecha());
-        assertEquals(EstadoPedido.PENDIENTE, resultado.getEstado());
-        assertEquals(0, new BigDecimal("12.50").compareTo(resultado.getPrecioTotal()));
-    }
-
-    @Test
-    void actualizarConUsuarioInexistenteFalla() {
-        Long idUsuario = 2L;
-        Pedido nuevo = new Pedido();
-        User referencia = new User();
-        referencia.setId(idUsuario);
-        nuevo.setUser(referencia);
-        when(pedidoRepository.findById(5L)).thenReturn(new Pedido());
-        when(userRepository.findById(idUsuario)).thenReturn(Optional.empty());
-
-        assertThrows(EntityNotFoundException.class, () -> servicio.update(5L, nuevo));
     }
 
     @Test

@@ -9,6 +9,8 @@ import { Producto } from '../productos/interface/producto';
 import Chart from 'chart.js/auto';
 import { colorDeTipo } from 'src/app/shared/estados';
 
+const esCancelado = (p: { estado?: unknown }) => String(p.estado ?? '').toUpperCase() === 'CANCELADO';
+
 export interface ProductoRanking {
   nombre: string;
   cantidad: number;
@@ -133,7 +135,8 @@ export class MetricasComponent implements OnInit, OnDestroy {
           }
         });
 
-        this.todosLosPedidos = (pedidos || []).map(p => {
+        // Las métricas son de ventas: un pedido cancelado no cuenta
+        this.todosLosPedidos = (pedidos || []).filter(p => !esCancelado(p)).map(p => {
           if (p.id && mapaDetallesPorPedido.has(p.id)) {
             p.detalles = mapaDetallesPorPedido.get(p.id);
           } else {
@@ -148,7 +151,7 @@ export class MetricasComponent implements OnInit, OnDestroy {
       error: () => {
         this.pedidoService.get().subscribe({
           next: (pedidos) => {
-            this.todosLosPedidos = pedidos || [];
+            this.todosLosPedidos = (pedidos || []).filter(p => !esCancelado(p));
             this.calcularMetricas();
             this.cargando = false;
           },

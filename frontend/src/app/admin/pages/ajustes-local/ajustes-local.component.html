@@ -172,6 +172,14 @@
           </div>
           <div class="form-text ajustes-ayuda-casilla">Sin él, en la app solo se paga con tarjeta.</div>
         </div>
+        <div class="col-md-6 mb-3">
+          <label for="aj-cancelacionClienteMinutos" class="form-label">Minutos para que el cliente cancele</label>
+          <input id="aj-cancelacionClienteMinutos" formControlName="cancelacionClienteMinutos" class="form-control"
+                 [class.is-invalid]="invalido('cancelacionClienteMinutos')" type="number" min="0" max="10" step="1"
+                 aria-describedby="aj-cancelacionClienteMinutos-ayuda">
+          <div id="aj-cancelacionClienteMinutos-ayuda" class="form-text">Desde su móvil, mientras el pedido sigue pendiente. Con 0, solo cancela el personal.</div>
+          <div class="invalid-feedback">De 0 a 10 minutos.</div>
+        </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
             <input id="aj-cajaActiva" formControlName="cajaActiva" class="form-check-input" type="checkbox">

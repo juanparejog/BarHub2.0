@@ -23,7 +23,7 @@
         <li class="nav-item">
           <a class="nav-link" routerLink="/carta" routerLinkActive="active">{{ 'menu.carta' | t }}</a>
         </li>
-        @if (isCliente || isEmple || isAdmin) {
+        @if (isCliente || isEmple || isAdmin || conPedidosGuardados) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/seguimiento-pedidos" routerLinkActive="active">{{ 'menu.seguimiento' | t }}</a>
           </li>

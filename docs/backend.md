@@ -120,10 +120,14 @@ Cada producto lleva también `ingredientes`: una lista de `{ "nombre", "quitable
 | :--- | :--- | :--- |
 | `GET` | `/pedidos`, `/pedidos/{id}` | Pedidos para sala, cocina y administración. **Empleados y administradores** |
 | `POST` | `/pedidos` | Crea un pedido con su modalidad: `MESA`, `RECOGER` o `DOMICILIO`. Público: un pedido sin sesión queda sin usuario. El total lo calcula el servidor con los precios de la carta. `400` si el local no acepta esa forma de pedir o el pago en efectivo (ajustes del local) |
-| `PUT` | `/pedidos/{id}` | Cambia solo lo que se envía: el estado (ver [sección 5](#5-ciclo-de-vida-de-un-pedido)), el pago, la dirección o el teléfono. El total no se edita. **Empleados y administradores** |
-| `DELETE` | `/pedidos/{id}` | Elimina un pedido. **Empleados y administradores** |
+| `PUT` | `/pedidos/{id}` | Cambia solo lo que se envía: el paso (adelante a cualquiera de su tipo o uno atrás, ver [sección 5](#5-ciclo-de-vida-de-un-pedido)), el cobro en efectivo (cobrar o anular el cobro), la dirección o el teléfono. `400` con el motivo si el paso no es de su tipo, se vuelve más de uno, se pone `CANCELADO`, se toca el cobro de un pago con tarjeta o el pedido está cancelado. Volver un paso, cobrar y anular un cobro quedan en la auditoría. El total no se edita. **Empleados y administradores** |
+| `POST` | `/pedidos/{id}/cancelar` | Cancela con `{motivo, nota}` (`AGOTADO`, `CLIENTE_SE_HA_IDO`, `ERROR_AL_PEDIR` u `OTRO`; nota de hasta 140 caracteres) en cualquier paso antes de entregarlo. Devuelve el pago con tarjeta en Stripe; uno en efectivo ya cobrado queda `DEVUELTO` y la respuesta trae `aviso` («Devuelve 12,50 € en efectivo al cliente»), también si Stripe no lo ha podido devolver. `409` si ya está entregado o cancelado. En la auditoría. **Empleados y administradores** |
+| `GET` | `/pedidos/{id}/seguimiento?t=TOKEN` | El pedido para quien lo hizo, con el token de su enlace (o con su sesión), sin teléfono, dirección ni usuario. Sin token válido, `404`, como si no existiera. **Público** |
+| `POST` | `/pedidos/{id}/seguimiento/cancelar` | Quien hizo el pedido lo cancela con `{token}` (o con su sesión) mientras está `PENDIENTE` y dentro de los minutos de los ajustes (`cancelacionClienteMinutos`, 2 por defecto). `409` pasado ese tiempo, `404` sin token válido. En la auditoría. **Público** |
 | `GET` | `/pedidos/pendientes-efectivo` | Pedidos con pago en efectivo aún pendiente. **Empleados y administradores** |
-| `GET` | `/pedidos/mis-pedidos` | Seguimiento de los pedidos del usuario con sesión |
+| `GET` | `/pedidos/mis-pedidos` | Seguimiento de los pedidos del usuario con sesión, con el token de cada enlace y hasta cuándo puede cancelarlo (`cancelable_hasta`) |
+
+Los pedidos no se borran ni se editan por partes: no hay `DELETE /pedidos/{id}` ni escritura en `/detalles_pedidos`, y la antigua `/seguimientos` (que creaba pedidos con el precio que llegara) ya no existe. La respuesta al crear un pedido lleva `token_seguimiento` y `cancelable_hasta`.
 
 Con `metodo_pago` `TARJETA`, el pedido lleva `pago_id` (el pago ya cobrado en Stripe) y solo se crea si `VerificacionPago` lo da por bueno ([3.4.1](#341-pago-con-tarjeta--pagos)). El `estado_pago` que mande el cliente no cuenta nunca: en efectivo queda `PENDIENTE`.
 
@@ -184,7 +188,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 | :--- | :--- | :--- | :--- |
 | `GET` | `/auditoria?desde&hasta&usuario&accion&resultado&pagina&tamano` | Admin | Entradas del rango (por defecto, los últimos 7 días), de la más reciente a la más antigua, 50 por página (como mucho 100). `usuario` busca una parte del nombre sin distinguir mayúsculas |
 
-### 3.5.3. Administración · `/usuarios`, `/roles`, `/detalles_pedidos`, `/seguimientos`
+### 3.5.3. Administración · `/usuarios`, `/roles`, `/detalles_pedidos`
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -193,8 +197,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 | `DELETE` | `/usuarios/{id}` | Admin | Baja de un usuario y de su foto |
 | `DELETE` | `/usuarios/{id}/dos-factores` | Admin | Restablece la verificación en dos pasos de un empleado que ha perdido el móvil: la tendrá que configurar de nuevo |
 | `GET` | `/roles/` | Admin | Roles disponibles |
-| `GET` / `POST` / `PUT` / `DELETE` | `/detalles_pedidos/...` | Empleado o admin | Líneas de los pedidos, también por pedido (`/detalles_pedidos/pedido/{pedidoId}`) |
-| `GET` / `POST` / `PUT` / `DELETE` | `/seguimientos/...` | Empleado o admin | Pedidos para el seguimiento, también por usuario (`/seguimientos/usuario/{usuarioId}`) |
+| `GET` | `/detalles_pedidos/...` | Empleado o admin | Líneas de los pedidos, solo de lectura, también por pedido (`/detalles_pedidos/pedido/{pedidoId}`) |
 
 ### 3.6. Subida de imágenes (productos y perfiles)
 
@@ -259,7 +262,14 @@ stateDiagram-v2
     DE_CAMINO --> SERVIDO
     LISTO_PARA_RECOGER --> SERVIDO
     SERVIDO --> [*]
+    PENDIENTE --> CANCELADO: con motivo
+    PREPARADO --> CANCELADO
+    DE_CAMINO --> CANCELADO
+    LISTO_PARA_RECOGER --> CANCELADO
+    CANCELADO --> [*]
 ```
+
+Los pasos los comprueba el servidor (`PasosPedido`): se avanza a cualquiera de los siguientes de su tipo (un camarero puede servir sin marcar Preparado) y se vuelve uno atrás, que queda en la auditoría. `CANCELADO` solo se alcanza con `POST /pedidos/{id}/cancelar` (personal, en cualquier paso antes de entregarlo) o `/seguimiento/cancelar` (el cliente, mientras está `PENDIENTE` y en los primeros minutos), y de ahí no se sale.
 
 El **pago** sigue un flujo independiente (`estado_pago`):
 
@@ -268,6 +278,8 @@ stateDiagram-v2
     [*] --> PENDIENTE
     PENDIENTE --> COMPLETADO: cobro confirmado
     PENDIENTE --> RECHAZADO: pago fallido
+    COMPLETADO --> PENDIENTE: cobro en efectivo anulado
+    COMPLETADO --> DEVUELTO: pedido cancelado
 ```
 
 Los pagos en efectivo quedan `PENDIENTE` hasta que un empleado los registra (`/pedidos/pendientes-efectivo`) y alimentan el cuadre de `/caja/cerrar`. Los pagos con tarjeta nacen `COMPLETADO`, porque el pedido solo se crea cuando Stripe ha cobrado (ver [3.4.1](#341-pago-con-tarjeta--pagos)).

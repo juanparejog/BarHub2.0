@@ -130,13 +130,6 @@
                     <i [routerLink]="['/admin/editar-pedido', pedido.id]"
                       class="bi bi-pencil-fill action-icon edit"
                     title="Editar"></i>
-                    <button type="button"
-                      class="btn btn-link p-0 border-0 bg-transparent text-decoration-none"
-                      (click)="confirmarBorrado(pedido)"
-                      title="Eliminar"
-                      aria-label="Eliminar">
-                      <i class="bi bi-trash3-fill action-icon delete"></i>
-                    </button>
                   </td>
                 </tr>
               }
@@ -158,30 +151,3 @@
     </div>
   </div>
 }
-
-<!-- Modal de Confirmación de Borrado (Bootstrap Native) -->
-<div class="modal fade" id="modalBorrarPedido" tabindex="-1" aria-hidden="true" #modalBorrar>
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header border-0 pb-0">
-        <h5 class="modal-title fw-bold text-danger">
-          <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirmar Eliminación
-        </h5>
-        <button type="button" class="btn-close" (click)="cerrarModal()"></button>
-      </div>
-      <div class="modal-body py-3">
-        @if (pedidoAEliminar) {
-          <p class="mb-0">
-            ¿Está seguro de que desea eliminar el pedido #<strong>{{ pedidoAEliminar.id }}</strong> del usuario
-            <strong>{{ pedidoAEliminar.usuario?.username || 'Desconocido' }}</strong> por un total de
-            <strong>{{ pedidoAEliminar.total | currency:'EUR':'symbol':'1.2-2' }}</strong>?
-          </p>
-        }
-      </div>
-      <div class="modal-footer border-0 pt-0">
-        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-        <button type="button" class="btn btn-danger" (click)="ejecutarBorrado()">Eliminar Pedido</button>
-      </div>
-    </div>
-  </div>
-</div>

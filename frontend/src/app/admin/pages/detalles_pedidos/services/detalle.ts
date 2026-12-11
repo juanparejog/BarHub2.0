@@ -4,6 +4,7 @@ import { Observable } from "rxjs";
 import { environment } from "src/environments/environment";
 import { DetallesPedido } from "../interface/detalle";
 
+/** Líneas de pedido, solo de lectura: se crean con su pedido y no se cambian ni se borran. */
 @Injectable({ providedIn: 'root' })
 export class DetallesService {
   private readonly URL_DETALLES = `${environment.urlBackendSpring}/detalles_pedidos/`;
@@ -22,23 +23,8 @@ export class DetallesService {
     return this.httpClient.get<DetallesPedido[]>(this.URL_DETALLES, { headers: this.getHeaders() });
   }
 
-  post(detalle: DetallesPedido): Observable<DetallesPedido> {
-    return this.httpClient.post<DetallesPedido>(this.URL_DETALLES, detalle, { headers: this.getHeaders() });
-  }
-
   getId(id: string | number): Observable<DetallesPedido> {
     return this.httpClient.get<DetallesPedido>(`${this.URL_DETALLES}${id}`, { headers: this.getHeaders() });
-  }
-
-  put(detalle: DetallesPedido): Observable<DetallesPedido> {
-    return this.httpClient.put<DetallesPedido>(`${this.URL_DETALLES}${detalle.id}`, detalle, { headers: this.getHeaders() });
-  }
-
-  del(id: number): Observable<string> {
-    return this.httpClient.delete(`${this.URL_DETALLES}${id}`, { 
-      headers: this.getHeaders(),
-      responseType: 'text' 
-    });
   }
 
   getByPedidoId(idPedido: number): Observable<DetallesPedido[]> {

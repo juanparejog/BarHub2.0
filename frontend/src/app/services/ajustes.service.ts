@@ -29,6 +29,8 @@ export interface AjustesLocal {
   domicilioMinimo?: number | null;
   /** Si un pedido a domicilio tiene que llevar algo que no sea bebida. */
   domicilioExigeComida?: boolean;
+  /** Minutos que tiene el cliente para cancelar su pedido mientras está pendiente; 0, solo el personal. */
+  cancelacionClienteMinutos?: number;
   pagoEfectivo: boolean;
   cajaActiva: boolean;
   pantallaCocina: boolean;

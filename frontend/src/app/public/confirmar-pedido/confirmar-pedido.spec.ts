@@ -28,7 +28,6 @@ describe('ConfirmarPedidoComponent', () => {
   function crear(configuracion: ConfiguracionPago): ConfirmarPedidoComponent {
     const componente = new ConfirmarPedidoComponent(
       { postCrearSeguro } as any,
-      { isLoggedIn: () => true } as any,
       { navigate: vi.fn().mockResolvedValue(true) } as any,
       {
         t: (clave: string) => clave, idioma: () => 'es', precio: (valor: number) => `${valor} €`,
@@ -132,6 +131,16 @@ describe('ConfirmarPedidoComponent', () => {
     ]);
     expect(aviso.acciones.map((a: any) => a.texto)).toEqual(['confirmar.exito.seguir', 'confirmar.volver']);
     expect(localStorage.getItem('pedidoTemporal')).toBeNull();
+  });
+
+  it('guarda en el navegador el enlace de seguimiento que devuelve el servidor', async () => {
+    postCrearSeguro.mockReturnValue(of({ id: 7, token_seguimiento: 'token-del-pedido-7' }));
+    const componente = crear({ tarjeta: false, clavePublica: null, pruebas: true });
+
+    await componente.finalizarPedido();
+
+    expect(JSON.parse(localStorage.getItem('barhub.misPedidos') ?? '[]').map((p: any) => [p.id, p.token]))
+      .toEqual([[7, 'token-del-pedido-7']]);
   });
 
   it('si Stripe rechaza la tarjeta no se crea el pedido y se ve su mensaje', async () => {

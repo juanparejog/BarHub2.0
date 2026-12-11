@@ -61,7 +61,7 @@
 </div>
 
 <ng-template #tarjeta let-pedido>
-  <article class="pedido-card" [ngClass]="'nivel-' + nivel(pedido)">
+  <article class="pedido-card" [ngClass]="'nivel-' + nivel(pedido)" [class.pedido-cancelado]="cancelado(pedido)">
     <!-- Cabecera: número, tipo, fecha, estado y total -->
     <div class="pedido-card-header">
       <div class="pedido-main-info">
@@ -80,7 +80,9 @@
       </div>
       <div class="pedido-price-info">
         <span class="estado-pill">
-          @if (nivel(pedido) < 4) {
+          @if (cancelado(pedido)) {
+            <i class="bi bi-x-circle" aria-hidden="true"></i>
+          } @else if (nivel(pedido) < 4) {
             <span class="estado-pill-punto" aria-hidden="true"></span>
           } @else {
             <i class="bi bi-check2" aria-hidden="true"></i>
@@ -92,6 +94,24 @@
       </div>
     </div>
 
+    <!-- Recién pedido: el cliente puede cancelarlo unos minutos, mientras el local lo permita -->
+    @if (puedeCancelar(pedido)) {
+      <div class="pedido-cancelable">
+        <span>{{ 'seguimiento.cancelar.hasta' | t: { hora: horaCancelable(pedido) } }}</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="cancelando === pedido.id"
+                (click)="pedirCancelacion(pedido)">
+          <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ 'seguimiento.cancelar.boton' | t }}
+        </button>
+      </div>
+    }
+
+    <!-- Cancelado: el motivo en lugar de los pasos -->
+    @if (cancelado(pedido)) {
+      <p class="pedido-cancelado-motivo">
+        <i class="bi bi-x-octagon me-1" aria-hidden="true"></i>
+        {{ 'seguimiento.cancelado' | t: { motivo: motivoCancelacion(pedido) } }}
+      </p>
+    } @else {
     <!-- Pasos del pedido, cada uno con su color -->
     <div class="pedido-status-tracker">
       <div class="tracker-step paso-recibido" [ngClass]="{
@@ -129,6 +149,7 @@
         <span class="step-label">{{ 'paso.entregado' | t }}</span>
       </div>
     </div>
+    }
 
     <!-- Productos del pedido -->
     <details class="pedido-accordion">

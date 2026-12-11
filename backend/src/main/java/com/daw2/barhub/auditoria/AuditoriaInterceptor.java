@@ -28,13 +28,16 @@ public class AuditoriaInterceptor implements HandlerInterceptor {
             return;
         }
         Auditar anotacion = metodo.getMethodAnnotation(Auditar.class);
-        if (anotacion == null) {
+        // Sin anotacion, la que haya pedido el propio endpoint con Auditoria.accion
+        AccionAuditoria accion = anotacion != null ? anotacion.value()
+                : request.getAttribute(Auditoria.ACCION) instanceof AccionAuditoria pedida ? pedida : null;
+        if (accion == null) {
             return;
         }
         try {
-            auditoria.registrar(anotacion.value(), request, response.getStatus(), ex);
+            auditoria.registrar(accion, request, response.getStatus(), ex);
         } catch (RuntimeException e) {
-            log.warn("No se pudo guardar la entrada de auditoria de {}", anotacion.value(), e);
+            log.warn("No se pudo guardar la entrada de auditoria de {}", accion, e);
         }
     }
 }

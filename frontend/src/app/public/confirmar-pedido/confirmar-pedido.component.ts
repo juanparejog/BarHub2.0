@@ -5,7 +5,6 @@ import type { Stripe, StripeCardElement, StripeElements } from '@stripe/stripe-j
 import { PedidoService } from '../../admin/pages/pedidos/services/pedido';
 import { type ConfiguracionPago, type LineaPago, PagoService } from './pago.service';
 import { AvisoService } from '../../shared/avisos/aviso.service';
-import { AuthService } from '../../auth/auth.service';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
 import { traducirIngrediente } from '../../shared/i18n/ingredientes';
@@ -13,6 +12,7 @@ import { type AjustesLocal, AjustesService } from '../../services/ajustes.servic
 import { cabeceraTicket, numeroTicket, pieTicket, tituloTicket } from './ticket';
 import { claseTipo } from '../../shared/estados';
 import { motivoDomicilio, textoMotivoDomicilio } from '../../shared/reglas-domicilio';
+import { guardarPedido } from '../seguimiento-pedidos/pedidos-guardados';
 
 export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
 
@@ -87,7 +87,6 @@ export class ConfirmarPedidoComponent implements OnInit {
 
   constructor(
     private readonly pedidoService: PedidoService,
-    private readonly authService: AuthService,
     private readonly router: Router,
     private readonly idiomas: IdiomaService,
     private readonly pagos: PagoService,
@@ -356,6 +355,10 @@ export class ConfirmarPedidoComponent implements OnInit {
         this.olvidarPagoPendiente();
 
         const idPedidoCreado = res.id || 1;
+        // El enlace de seguimiento, en este navegador: sin cuenta, así se sigue y se cancela
+        if (res.token_seguimiento) {
+          guardarPedido(Number(res.id), res.token_seguimiento);
+        }
         const total = this.calcularTotal();
         this.generarTicketPDF(idPedidoCreado);
         localStorage.removeItem('pedidoTemporal');
@@ -386,12 +389,11 @@ export class ConfirmarPedidoComponent implements OnInit {
   /** Pedido hecho: numero, total y, con sesion, el acceso a su seguimiento. Al cerrar, a la carta. */
   private mostrarPedidoHecho(id: number, conTarjeta: boolean, total: number): void {
     const irA = (ruta: string) => () => void this.router.navigate([ruta]);
-    const acciones = this.authService.isLoggedIn()
-      ? [
-          { texto: this.idiomas.t('confirmar.exito.seguir'), primaria: true, alPulsar: irA('/seguimiento-pedidos') },
-          { texto: this.idiomas.t('confirmar.volver'), alPulsar: irA('/carta') }
-        ]
-      : [{ texto: this.idiomas.t('confirmar.volver'), primaria: true, alPulsar: irA('/carta') }];
+    // Con o sin cuenta: sin ella, el seguimiento lee los pedidos guardados en este navegador
+    const acciones = [
+      { texto: this.idiomas.t('confirmar.exito.seguir'), primaria: true, alPulsar: irA('/seguimiento-pedidos') },
+      { texto: this.idiomas.t('confirmar.volver'), alPulsar: irA('/carta') }
+    ];
     this.avisos.exito({
       titulo: this.idiomas.t('confirmar.toast.exito'),
       mensaje: this.idiomas.t(conTarjeta ? 'confirmar.exito.tarjeta' : 'confirmar.exito.efectivo'),

@@ -7,7 +7,8 @@ import { Pedido } from '../interface/pedido';
 
 /** Edición de un pedido desde el panel, probada sobre la clase (sin pintar la plantilla). */
 describe('EditarPedidoComponent', () => {
-  const pedidoService = { getId: vi.fn(), put: vi.fn() };
+  const pedidoService = { getId: vi.fn(), put: vi.fn(), cancelar: vi.fn() };
+  const avisos = { error: vi.fn(), flotante: vi.fn() };
   const navigate = vi.fn().mockResolvedValue(true);
 
   const pedido = (cambios: Partial<Pedido> = {}): Pedido => ({
@@ -22,7 +23,8 @@ describe('EditarPedidoComponent', () => {
       { params: of({ id: 7 }) } as any,
       new FormBuilder(),
       { navigate } as any,
-      pedidoService as any
+      pedidoService as any,
+      avisos as any
     );
     pantalla.ngOnInit();
     return pantalla;
@@ -31,6 +33,8 @@ describe('EditarPedidoComponent', () => {
   beforeEach(() => {
     Object.values(pedidoService).forEach(f => f.mockReset());
     navigate.mockClear();
+    avisos.error.mockReset();
+    avisos.flotante.mockReset();
     pedidoService.put.mockReturnValue(of({}));
   });
 
@@ -69,5 +73,35 @@ describe('EditarPedidoComponent', () => {
     expect(pantalla.error).toBe('Pedido no encontrado.');
     expect(pantalla.guardando).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('ofrece solo los pasos de su tipo y el cobro en efectivo; con tarjeta el cobro no se toca', () => {
+    const conTarjeta = crear(pedido({ estado: 'DE_CAMINO', metodo_pago: 'TARJETA' }));
+    expect(conTarjeta.estados).toEqual(['PREPARADO', 'DE_CAMINO', 'SERVIDO']);
+    expect(conTarjeta.estadosPago).toEqual(['COMPLETADO']);
+
+    const enEfectivo = crear(pedido({ tipo_pedido: 'RECOGER', metodo_pago: 'efectivo', estado_pago: 'PENDIENTE' }));
+    expect(enEfectivo.estados).toEqual(['PENDIENTE', 'LISTO_PARA_RECOGER', 'SERVIDO']);
+    expect(enEfectivo.estadosPago).toEqual(['PENDIENTE', 'COMPLETADO']);
+  });
+
+  it('cancela con motivo, avisa del dinero que hay que devolver y un pedido cancelado ya no se edita', () => {
+    pedidoService.cancelar.mockReturnValue(of({ pedido: { id: 7 }, aviso: 'Devuelve 12,50 € en efectivo al cliente.' }));
+    const pantalla = crear(pedido());
+    expect(pantalla.cancelable).toBe(true);
+
+    pantalla.cancelar();
+    expect(pedidoService.cancelar).not.toHaveBeenCalled();
+
+    pantalla.motivoCancelacion = 'CLIENTE_SE_HA_IDO';
+    pantalla.notaCancelacion = ' no contestaba ';
+    pantalla.cancelar();
+    expect(pedidoService.cancelar).toHaveBeenCalledWith(7, 'CLIENTE_SE_HA_IDO', 'no contestaba');
+    expect(avisos.error).toHaveBeenCalledWith({ titulo: 'Pedido #7 cancelado', mensaje: 'Devuelve 12,50 € en efectivo al cliente.' });
+    expect(navigate).toHaveBeenCalledWith(['/admin/gestionar-pedidos']);
+
+    const cancelado = crear(pedido({ estado: 'CANCELADO', motivo_cancelacion: 'AGOTADO' }));
+    expect(cancelado.cancelable).toBe(false);
+    expect(cancelado.formulario.disabled).toBe(true);
   });
 });

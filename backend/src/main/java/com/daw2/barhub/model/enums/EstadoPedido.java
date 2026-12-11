@@ -8,7 +8,10 @@ public enum EstadoPedido {
     PREPARADO,
     DE_CAMINO,
     LISTO_PARA_RECOGER,
-    SERVIDO;
+    /** En mesa, servido; para recoger y a domicilio, entregado. */
+    SERVIDO,
+    /** Cancelado con su motivo (ver PasosPedido y PedidoService.cancelar). Ya no cambia. */
+    CANCELADO;
 
     @JsonCreator
     public static EstadoPedido fromString(String value) {

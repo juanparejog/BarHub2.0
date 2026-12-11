@@ -88,6 +88,7 @@ export class AjustesLocalComponent implements OnInit {
     pedidoDomicilio: [true],
     domicilioMinimo: ['', minimoValido],
     domicilioExigeComida: [false],
+    cancelacionClienteMinutos: [2, [Validators.required, Validators.min(0), Validators.max(10)]],
     pagoEfectivo: [true],
     cajaActiva: [true],
     pantallaCocina: [true],
@@ -248,6 +249,7 @@ export class AjustesLocalComponent implements OnInit {
     const valores = Object.fromEntries(Object.entries(a).map(([clave, valor]): [string, unknown] => [clave, valor ?? '']));
     valores['domicilioMinimo'] = a.domicilioMinimo == null ? '' : a.domicilioMinimo.toFixed(2).replace('.', ',');
     valores['domicilioExigeComida'] = !!a.domicilioExigeComida;
+    valores['cancelacionClienteMinutos'] = a.cancelacionClienteMinutos ?? 2;
     return valores as ValoresFormulario;
   }
 

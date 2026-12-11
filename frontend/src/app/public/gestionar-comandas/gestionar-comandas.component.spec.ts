@@ -7,6 +7,9 @@ import { GestionarComandasComponent } from './gestionar-comandas.component';
 describe('GestionarComandasComponent', () => {
   const sonar = vi.fn();
   const detectChanges = vi.fn();
+  const cancelar = vi.fn();
+  const flotante = vi.fn();
+  const errorAviso = vi.fn();
   let avisos: Subject<void>;
   let respuestas: any[][];
 
@@ -19,12 +22,12 @@ describe('GestionarComandasComponent', () => {
   function crear() {
     return new GestionarComandasComponent(
       { getByPedidoId: () => of([]) } as any,
-      { get: () => of(respuestas.shift() ?? []) } as any,
+      { get: () => of(respuestas.shift() ?? []), cancelar } as any,
       { get: () => of(productos) } as any,
       { recargas: () => avisos } as any,
       { sonar, activado: true } as any,
       { detectChanges, markForCheck: vi.fn() } as any,
-      { flotante: vi.fn() } as any,
+      { flotante, error: errorAviso } as any,
       { cargar: vi.fn(), ajustes: () => null } as any
     );
   }
@@ -37,6 +40,9 @@ describe('GestionarComandasComponent', () => {
   beforeEach(() => {
     sonar.mockReset();
     detectChanges.mockReset();
+    cancelar.mockReset();
+    flotante.mockReset();
+    errorAviso.mockReset();
     avisos = new Subject<void>();
     respuestas = [];
   });
@@ -109,5 +115,40 @@ describe('GestionarComandasComponent', () => {
     window.dispatchEvent(new Event('afterprint'));
     expect(document.body.classList.contains('imprimiendo-comanda')).toBe(false);
     expect(pantalla.comandaImpresa).toBeNull();
+  });
+
+  it('cancela con motivo y, si hay efectivo que devolver, lo deja a la vista', () => {
+    respuestas = [[pedido(4)]];
+    const pantalla = crear();
+    pantalla.ngOnInit();
+    avisos.next();
+    const comanda = pantalla.pedidos[0];
+
+    pantalla.abrirCancelacion(comanda);
+    expect(pantalla.cancelacionDe(comanda)).not.toBeNull();
+    pantalla.confirmarCancelacion(comanda);
+    expect(cancelar).not.toHaveBeenCalled();
+
+    cancelar.mockReturnValue(of({ pedido: { id: 4, estado: 'CANCELADO' }, aviso: 'Devuelve 5,00 € en efectivo al cliente.' }));
+    pantalla.cancelacion!.motivo = 'AGOTADO';
+    pantalla.cancelacion!.nota = '  sin croquetas ';
+    pantalla.confirmarCancelacion(comanda);
+
+    expect(cancelar).toHaveBeenCalledWith(4, 'AGOTADO', 'sin croquetas');
+    expect(pantalla.pedidos).toEqual([]);
+    expect(pantalla.cancelacion).toBeNull();
+    expect(errorAviso).toHaveBeenCalledWith({ titulo: 'Pedido #4 cancelado', mensaje: 'Devuelve 5,00 € en efectivo al cliente.' });
+  });
+
+  it('avisa cuando una comanda en pantalla llega cancelada por el cliente', () => {
+    respuestas = [[pedido(1)], [{ ...pedido(1), estado: 'cancelado', motivo_cancelacion: 'CANCELADO_POR_EL_CLIENTE' }]];
+    const pantalla = crear();
+    pantalla.ngOnInit();
+    avisos.next();
+    avisos.next();
+
+    expect(flotante).toHaveBeenCalledWith('Pedido #1 cancelado: Cancelado por el cliente', 'error', 8000);
+    expect(pantalla.pedidos).toEqual([]);
+    expect(sonar).toHaveBeenCalledTimes(1);
   });
 });

@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from 'src/app/auth/auth.service';
 import { ThemeService } from 'src/app/services/theme.service';
 import { TurnoService } from 'src/app/services/turno.service';
+import { pedidosGuardados } from 'src/app/public/seguimiento-pedidos/pedidos-guardados';
 
 @Component({
     selector: 'app-menu',
@@ -97,6 +98,11 @@ export class MenuComponent implements OnInit {
 
   get isEmple(): boolean {
     return this.authService.hasRole(['ROLE_EMPLEADO', 'ROLE_ADMIN']);
+  }
+
+  /** Sin cuenta, «Mis pedidos» sale si se ha pedido desde este navegador en el último día. */
+  get conPedidosGuardados(): boolean {
+    return !this.sesionIniciada && pedidosGuardados().length > 0;
   }
 
   get isCliente(): boolean {

@@ -7,7 +7,6 @@ import { BienvenidaComponent } from './pages/bienvenida/bienvenida.component';
 
 // Rutas Mesas
 import { GestionarDetalleComponent } from './pages/detalles_pedidos/gestionar-detalles/gestionar-detalle.component';
-import { EditarDetalleComponent } from './pages/detalles_pedidos/editar-detalles/editar-detalles.component';
 import { VerDetalleComponent } from './pages/detalles_pedidos/ver-detalle/ver-detalle.component';
 
 // Rutas Mesas
@@ -45,8 +44,6 @@ const routes: Routes = [
       { path: '', component: BienvenidaComponent },
 
       // Detalles de los pedidos
-      { path: 'crear-detalle', component: EditarDetalleComponent },
-      { path: 'editar-detalle/:id', component: EditarDetalleComponent },
       { path: 'gestionar-detalles', component: GestionarDetalleComponent },
       { path: 'ver-detalle/:id', component: VerDetalleComponent },
 

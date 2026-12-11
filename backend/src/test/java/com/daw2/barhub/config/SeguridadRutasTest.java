@@ -59,6 +59,9 @@ class SeguridadRutasTest {
         // Pago con tarjeta: como los pedidos, tambien sin cuenta
         assertPermitido(get("/pagos/configuracion"));
         assertPermitido(post("/pagos/intento").contentType(MediaType.APPLICATION_JSON).content("{}"));
+        // Seguimiento y cancelacion por el enlace del pedido: el token lo comprueba el controlador
+        assertPermitido(get("/pedidos/1/seguimiento"));
+        assertPermitido(post("/pedidos/1/seguimiento/cancelar").contentType(MediaType.APPLICATION_JSON).content("{}"));
     }
 
     // ---------- cliente: no puede escalar privilegios ----------
@@ -79,6 +82,7 @@ class SeguridadRutasTest {
         mvc.perform(get("/caja/actual")).andExpect(status().isForbidden());
         mvc.perform(get("/pedidos")).andExpect(status().isForbidden());
         mvc.perform(get("/detalles_pedidos/1")).andExpect(status().isForbidden());
+        // La antigua gestion de /seguimientos ya no existe: cualquier ruta sin declarar se deniega
         mvc.perform(get("/seguimientos/1")).andExpect(status().isForbidden());
     }
 

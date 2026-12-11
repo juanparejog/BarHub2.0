@@ -4,14 +4,12 @@ import com.daw2.barhub.model.entity.DetallePedido;
 
 import java.util.List;
 
+/**
+ * Lineas de pedido, solo de lectura: se crean con su pedido, con el precio de la carta, y ya no se
+ * cambian (para corregir un pedido se cancela y se hace otro).
+ */
 public interface DetallePedidoService {
-    DetallePedido save(DetallePedido entity);
-
     List<DetallePedido> findAll();
 
     DetallePedido findById(long id);
-
-    void delete(long id);
-
-    DetallePedido update(long id, DetallePedido entity);
 }

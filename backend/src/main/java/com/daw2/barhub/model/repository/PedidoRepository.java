@@ -1,6 +1,7 @@
 package com.daw2.barhub.model.repository;
 
 import com.daw2.barhub.model.enums.EstadoPago;
+import com.daw2.barhub.model.enums.EstadoPedido;
 import com.daw2.barhub.model.entity.Pedido;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -35,9 +36,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT p FROM Pedido p WHERE LOWER(p.metodoPago) = 'efectivo' AND p.estadoPago = 'PENDIENTE'")
     List<Pedido> findPedidosPendientesEfectivo();
 
-    // Consulta para la vista de cobro en caja en efectivo
+    // Consulta para la vista de cobro en efectivo: sin los cancelados
     @EntityGraph(attributePaths = {"detalles", "detalles.producto"})
-    List<Pedido> findByMetodoPagoIgnoreCaseAndEstadoPago(String metodoPago, EstadoPago estadoPago);
+    List<Pedido> findByMetodoPagoIgnoreCaseAndEstadoPagoAndEstadoNot(String metodoPago, EstadoPago estadoPago,
+                                                                     EstadoPedido estado);
 
     // Por la hora del cobro; los pedidos cobrados antes de existir pagado_en, por la del pedido
     @Query("SELECT COALESCE(SUM(p.precioTotal), 0) FROM Pedido p " +

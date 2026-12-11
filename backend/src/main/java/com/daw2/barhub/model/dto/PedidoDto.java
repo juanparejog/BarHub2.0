@@ -3,6 +3,7 @@ package com.daw2.barhub.model.dto;
 import com.daw2.barhub.auth.models.User;
 import com.daw2.barhub.model.enums.EstadoPago;
 import com.daw2.barhub.model.enums.EstadoPedido;
+import com.daw2.barhub.model.enums.MotivoCancelacion;
 import com.daw2.barhub.model.enums.TipoPedido;
 import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.entity.Pedido;
@@ -73,6 +74,25 @@ public class PedidoDto {
 
     private List<DetallePedidoDto> detalles = new ArrayList<>();
 
+    // ---------- solo de salida: lo que llegue en una peticion se ignora ----------
+
+    @JsonProperty(value = "motivo_cancelacion", access = JsonProperty.Access.READ_ONLY)
+    private MotivoCancelacion motivoCancelacion;
+
+    @JsonProperty(value = "nota_cancelacion", access = JsonProperty.Access.READ_ONLY)
+    private String notaCancelacion;
+
+    @JsonProperty(value = "cancelado_en", access = JsonProperty.Access.READ_ONLY)
+    private LocalDateTime canceladoEn;
+
+    /** Hasta cuando puede cancelarlo el cliente; null si ya no puede. Solo para quien hizo el pedido. */
+    @JsonProperty(value = "cancelable_hasta", access = JsonProperty.Access.READ_ONLY)
+    private LocalDateTime cancelableHasta;
+
+    /** Token del enlace de seguimiento. Solo en la respuesta de crear el pedido y en «mis pedidos». */
+    @JsonProperty(value = "token_seguimiento", access = JsonProperty.Access.READ_ONLY)
+    private String tokenSeguimiento;
+
     public static PedidoDto from(Pedido pedido) {
         if (pedido == null) {
             return null;
@@ -97,6 +117,9 @@ public class PedidoDto {
         dto.setEstadoPago(pedido.getEstadoPago());
         dto.setPrecioTotal(pedido.getPrecioTotal());
         dto.setMetodoPago(pedido.getMetodoPago());
+        dto.setMotivoCancelacion(pedido.getMotivoCancelacion());
+        dto.setNotaCancelacion(pedido.getNotaCancelacion());
+        dto.setCanceladoEn(pedido.getCanceladoEn());
 
         if (pedido.getDetalles() != null && !pedido.getDetalles().isEmpty()) {
             dto.setDetalles(DetallePedidoDto.from(pedido.getDetalles()));

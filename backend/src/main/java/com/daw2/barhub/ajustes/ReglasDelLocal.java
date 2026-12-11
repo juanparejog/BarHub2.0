@@ -62,6 +62,12 @@ public class ReglasDelLocal {
         }
     }
 
+    /** Minutos que tiene el cliente para cancelar su pedido mientras esta Pendiente (0: no puede). */
+    public int minutosCancelacionCliente() {
+        Integer minutos = ajustes.obtener().cancelacionClienteMinutos();
+        return minutos == null ? 0 : minutos;
+    }
+
     /** 10,00 €, como se escribe en España. */
     private static String euros(BigDecimal importe) {
         return String.format(Locale.forLanguageTag("es-ES"), "%.2f €", importe);

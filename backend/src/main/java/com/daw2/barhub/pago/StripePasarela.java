@@ -122,13 +122,15 @@ public class StripePasarela implements PasarelaPago {
     }
 
     @Override
-    public void devolver(String id) {
+    public boolean devolver(String id) {
         try {
             Refund.create(RefundCreateParams.builder().setPaymentIntent(id).build(), opciones());
             log.info("Pago {} devuelto", id);
+            return true;
         } catch (StripeException e) {
-            // Cobrado y sin pedido: hay que devolverlo a mano desde el panel de Stripe
+            // Hay que devolverlo a mano desde el panel de Stripe
             log.error("No se pudo devolver el pago {}: {}", id, e.getMessage());
+            return false;
         }
     }
 

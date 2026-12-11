@@ -187,23 +187,6 @@ class CargaPerezosaIntegrationTest {
                 .andExpect(jsonPath("$.detalles.length()").value(1));
     }
 
-    @Test
-    void seguimientoPorIdIncluyeLosDetalles() throws Exception {
-        mvc.perform(get("/seguimientos/{id}", idPedido).with(comoEmpleado()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.detalles.length()").value(1));
-    }
-
-    @Test
-    void actualizarSeguimientoDevuelveElPedidoComoDto() throws Exception {
-        mvc.perform(put("/seguimientos/{id}", idPedido).with(comoEmpleado())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"estado\":\"PREPARADO\",\"precioTotal\":5.00}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado").value("PREPARADO"))
-                .andExpect(jsonPath("$.detalles[0].producto_nombre").value(PRODUCTO));
-    }
-
     // ---------- usuarios (roles perezosos) ----------
 
     @Test

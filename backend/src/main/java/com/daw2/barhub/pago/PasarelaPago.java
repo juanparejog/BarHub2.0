@@ -24,8 +24,8 @@ public interface PasarelaPago {
     /** El pago tal como lo tiene la pasarela; vacio si no existe. */
     Optional<Consulta> consultar(String id);
 
-    /** Devuelve el importe entero de un pago ya cobrado. */
-    void devolver(String id);
+    /** Devuelve el importe entero de un pago ya cobrado; false si la pasarela no lo ha aceptado. */
+    boolean devolver(String id);
 
     record Intento(String id, String secretoCliente) {
     }

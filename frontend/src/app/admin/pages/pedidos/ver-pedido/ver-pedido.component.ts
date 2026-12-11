@@ -6,7 +6,7 @@ import { MesaService } from "../../mesas/services/mesa";
 import { Pedido } from '../interface/pedido';
 import { PedidoService } from '../services/pedido';
 import {
-  ICONO_TIPO, claseEstado, claseEstadoPago, claseTipo, nombreEstado, nombreEstadoPago, tipoDePedido
+  ICONO_TIPO, nombreMotivo, claseEstado, claseEstadoPago, claseTipo, nombreEstado, nombreEstadoPago, tipoDePedido
 } from 'src/app/shared/estados';
 
 @Component({
@@ -27,6 +27,7 @@ export class VerPedidoComponent implements OnInit {
   readonly tipoDePedido = tipoDePedido;
   readonly claseTipo = claseTipo;
   readonly ICONO_TIPO = ICONO_TIPO;
+  readonly nombreMotivo = nombreMotivo;
 
   constructor(
     private readonly pedidoService: PedidoService,

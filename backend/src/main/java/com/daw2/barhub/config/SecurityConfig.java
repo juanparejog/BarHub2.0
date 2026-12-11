@@ -98,10 +98,12 @@ public class SecurityConfig {
                         // Pago con tarjeta: como los pedidos, tambien sin cuenta. El pago se comprueba al crear el pedido
                         .requestMatchers(HttpMethod.GET, "/pagos/configuracion").permitAll()
                         .requestMatchers(HttpMethod.POST, "/pagos/intento").permitAll()
+                        // Seguimiento de un pedido por su enlace, sin cuenta: el token del enlace lo comprueba el controlador
+                        .requestMatchers(HttpMethod.GET, "/pedidos/{id:\\d+}/seguimiento").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/pedidos/{id:\\d+}/seguimiento/cancelar").permitAll()
 
                         // --- GESTIÓN DE PEDIDOS Y COMANDAS PARA EMPLEADOS / ADMINS ---
                         .requestMatchers(HttpMethod.GET, "/pedidos/mis-pedidos").hasAnyRole(ROL_CLIENTE, ROL_EMPLEADO, ROL_ADMIN)
-                        .requestMatchers("/seguimientos/**").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
                         .requestMatchers("/pedidos/**", "/detalles_pedidos/**", "/caja/**").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
 
                         // --- REGISTRO DE JORNADA: cada empleado su turno; el listado completo, solo admins ---
