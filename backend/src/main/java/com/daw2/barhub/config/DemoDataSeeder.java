@@ -22,7 +22,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Datos de demostracion (productos con sus traducciones y alergenos, mesas y un administrador).
+ * Datos de demostracion (productos con sus traducciones, alergenos e ingredientes, mesas con su plano,
+ * proveedores y un administrador).
  * Solo se ejecuta con APP_SEED_DEMO=true. La contrasena del administrador sale de
  * APP_SEED_ADMIN_PASSWORD: no hay ninguna contrasena en el codigo ni en el repositorio.
  */
@@ -62,6 +63,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         traducirCatalogo();
         declararAlergenos();
         ponerIngredientes();
+        ponerProveedores();
         crearAdministrador();
     }
 
@@ -113,6 +115,23 @@ public class DemoDataSeeder implements CommandLineRunner {
             ScriptUtils.executeSqlScript(conexion, new ClassPathResource("demo/demo-ingredientes.sql"));
         }
         log.info("Datos de demostracion: ingredientes de la carta cargados.");
+    }
+
+    /**
+     * Tres proveedores de ejemplo con sus ingredientes y algunas bebidas con unidades, para que la
+     * pantalla de proveedores y la lista de la compra no salgan vacias al encender «Ingredientes y
+     * proveedores». Va despues de los ingredientes, que reparte entre ellos, y solo si aun no hay
+     * ningun proveedor: los que el bar haya dado de alta no se tocan.
+     */
+    private void ponerProveedores() throws Exception {
+        Integer proveedores = jdbc.queryForObject("SELECT COUNT(*) FROM proveedores", Integer.class);
+        if (proveedores != null && proveedores > 0) {
+            return;
+        }
+        try (Connection conexion = dataSource.getConnection()) {
+            ScriptUtils.executeSqlScript(conexion, new ClassPathResource("demo/demo-proveedores.sql"));
+        }
+        log.info("Datos de demostracion: proveedores cargados.");
     }
 
     private void crearAdministrador() {

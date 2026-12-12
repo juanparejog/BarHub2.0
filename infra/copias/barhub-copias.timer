@@ -1,0 +1,12 @@
+# Lanza barhub-copias.service cada dia a las 04:30 (hora del servidor), cuando el bar esta cerrado.
+# Persistent: si el servidor estaba apagado a esa hora, la copia se hace al arrancar.
+[Unit]
+Description=Copia de seguridad diaria de BarHub
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

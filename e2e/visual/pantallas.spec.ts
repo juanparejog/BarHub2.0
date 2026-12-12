@@ -53,6 +53,23 @@ async function capturar(page: Page, ruta: string, prefijo: string): Promise<void
   });
 }
 
+/**
+ * El menú del móvil abierto, y con el desplegable de «Admin» si se pasa: así la comparación cubre
+ * también sus estilos, que con el menú cerrado no se ven.
+ */
+async function capturarMenu(page: Page, nombreCaptura: string, desplegable?: string): Promise<void> {
+  await page.goto('/home');
+  await page.waitForLoadState('load');
+  await page.locator('.navbar-toggler').click();
+  await expect(page.locator('.navbar-collapse.show')).toBeVisible();
+  if (desplegable) {
+    await page.locator(desplegable).click();
+    await expect(page.locator(`${desplegable} + .dropdown-menu`)).toBeVisible();
+  }
+  await page.waitForTimeout(500);
+  await expect.soft(page, nombreCaptura).toHaveScreenshot(`${nombreCaptura}.png`, { timeout: 30_000 });
+}
+
 for (const tema of ['claro', 'oscuro'] as const) {
   for (const [vista, tamano] of Object.entries(VISTAS)) {
     test(`pantallas en tema ${tema}, ${vista}`, async ({ page }) => {
@@ -64,9 +81,15 @@ for (const tema of ['claro', 'oscuro'] as const) {
       for (const ruta of PUBLICAS) {
         await capturar(page, ruta, prefijo);
       }
+      if (vista === 'movil') {
+        await capturarMenu(page, `${prefijo}-menu`);
+      }
       await iniciarSesion(page, ADMIN.usuario, ADMIN.clave);
       for (const ruta of PERSONAL) {
         await capturar(page, ruta, prefijo);
+      }
+      if (vista === 'movil') {
+        await capturarMenu(page, `${prefijo}-menu-admin`, '.admin-toggle');
       }
     });
   }

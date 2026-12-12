@@ -197,6 +197,7 @@ Las comandas, las mesas, los pagos en efectivo y el seguimiento del cliente se a
 | :--- | :--- |
 | `crud-styles.css` | Estilos compartidos del área de administración |
 | Estilos por componente | Hojas específicas de cada vista |
+| Sin `!important` | `styles.css` (con `crud-styles.css`) se carga **antes** que Bootstrap, así que a igual peso gana Bootstrap. Para ganarle sin `!important`: en una hoja de componente, el atributo que añade Angular ya da peso de sobra; en las globales, `html` delante del selector (`html .search-input`); y contra una utilidad de Bootstrap, que ya lleva `!important` (`border`, `border-top`…), se cambia la variable que lee (`--bs-border-color`). Solo quedan los de la comanda impresa y los del movimiento reducido, que tienen que ganar a todo. Un cambio de CSS se comprueba con `e2e/visual` |
 | `theme.service.ts` | Modo claro u oscuro. La primera visita siempre en claro; lo que elija el visitante se guarda en el navegador |
 | `assets/` | Imágenes corporativas y de fondo |
 | Fuentes | Inter (texto) y Merriweather (títulos), variables, y los iconos de Material, desde npm (`@fontsource-variable/*`, `material-icons`) en los `styles` de `angular.json`: se sirven con la web, sin Google Fonts (CSP `font-src 'self'`). En el CSS se usan con `var(--fuente-texto)` y `var(--fuente-titulos)` |

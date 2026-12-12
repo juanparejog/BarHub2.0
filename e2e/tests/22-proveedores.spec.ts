@@ -1,7 +1,7 @@
 import { test, expect, ADMIN, iniciarSesion } from './fixtures';
 
 interface Proveedor { id: number; nombre: string }
-interface Stock { id: number; nombre: string; unidades: number | null; minimo: number | null; agotado: boolean }
+interface Stock { id: number; nombre: string; unidades: number | null; minimo: number | null; agotado: boolean; proveedorId: number | null }
 interface Ingrediente { id: number; nombre: string; estado: string; proveedorId: number | null }
 
 const NOMBRE = 'Bebidas E2E';
@@ -11,8 +11,9 @@ const NOMBRE = 'Bebidas E2E';
  * **Proveedores** y se lo asigna a un producto en **Stock**; con el producto bajo mínimo y la cebolla
  * quedando poco, la lista de la compra los junta en el pedido a ese proveedor, con el enlace de
  * WhatsApp y el de correo ya escritos, y «Recibido» suma las unidades y deja la cebolla disponible.
- * Usa un producto con unidades y la cebolla de los datos de demostración. El producto, la cebolla y
- * los ajustes se dejan como estaban y el proveedor se borra, aunque algo falle.
+ * Usa un producto con unidades y la cebolla de los datos de demostración. El producto, la cebolla (con
+ * su proveedor de demostración) y los ajustes se dejan como estaban y el proveedor se borra, aunque
+ * algo falle.
  */
 test('la lista de la compra junta lo que falta por proveedor y «Recibido» lo repone', async ({ page, request }) => {
   await iniciarSesion(page, ADMIN.usuario, ADMIN.clave);
@@ -76,7 +77,7 @@ test('la lista de la compra junta lo que falta por proveedor y «Recibido» lo r
     await page.getByRole('searchbox', { name: 'Buscar producto' }).fill(producto.nombre);
     await page.getByLabel(`Proveedor de ${producto.nombre}`).selectOption({ label: NOMBRE });
     await expect.poll(async () => ((await (await request.get('/api/stock', { headers: personal })).json()) as
-      (Stock & { proveedorId: number | null })[]).find(p => p.id === producto.id)?.proveedorId).toBe(proveedorId);
+      Stock[]).find(p => p.id === producto.id)?.proveedorId).toBe(proveedorId);
     expect((await request.put(`/api/ingredientes/${cebolla!.id}/proveedor`, {
       headers: personal, data: { proveedorId },
     })).ok()).toBe(true);
@@ -114,7 +115,7 @@ test('la lista de la compra junta lo que falta por proveedor y «Recibido» lo r
     expect((await request.get('/api/proveedores/lista-compra')).status()).toBe(401);
   } finally {
     if (cebolla) {
-      await request.put(`/api/ingredientes/${cebolla.id}/proveedor`, { headers: personal, data: { proveedorId: null } });
+      await request.put(`/api/ingredientes/${cebolla.id}/proveedor`, { headers: personal, data: { proveedorId: cebolla.proveedorId } });
       const vuelta = await request.put(`/api/ingredientes/${cebolla.id}/estado`, {
         headers: personal, data: { estado: cebolla.estado },
       });
@@ -125,6 +126,7 @@ test('la lista de la compra junta lo que falta por proveedor y «Recibido» lo r
         headers: personal, data: { unidades: producto.unidades, minimo: producto.minimo, agotado: producto.agotado },
       });
       expect(vuelta.ok(), 'dejar el producto como estaba').toBe(true);
+      await request.put(`/api/stock/${producto.id}/proveedor`, { headers: personal, data: { proveedorId: producto.proveedorId } });
     }
     if (proveedorId !== undefined) {
       expect((await request.delete(`/api/proveedores/${proveedorId}`, { headers: personal })).ok(), 'borrar el proveedor').toBe(true);

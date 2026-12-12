@@ -10,6 +10,7 @@ Ficheros para levantar BarHub con Docker Compose, en local o en un servidor. La 
 | `caddy/Caddyfile` | Proxy inverso: `/api` al backend, imágenes subidas, HTTPS automático, cabeceras de seguridad y CSP |
 | `mysql/docker-compose.yml` | MariaDB suelta en `127.0.0.1:3306`, para desarrollar el backend fuera de Docker Compose |
 | `duckdns/logrotate.conf` | Rotación de los logs de DuckDNS |
+| `copias/` | Copias de seguridad de la base de datos y de las imágenes subidas (`copias.sh hacer`, `comprobar` y `restaurar`) y su temporizador diario de systemd ([README](copias/README.md)) |
 
 ```bash
 cd infra/docker

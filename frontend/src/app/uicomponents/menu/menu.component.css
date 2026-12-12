@@ -48,12 +48,14 @@
   transform: scale(1.06);
 }
 
-/* Enlaces del menú principal */
+/* Enlaces del menú principal. Sin !important: con el atributo que Angular añade a cada parte del
+   selector, .main-nav-links .nav-link pesa más que las reglas de Bootstrap para la barra
+   (.navbar-expand-lg .navbar-nav .nav-link) aunque bootstrap.min.css se cargue después */
 .main-nav-links .nav-link {
-  color: #e2e8f0 !important;
+  color: #e2e8f0;
   font-weight: 500;
   font-size: 0.98rem;
-  padding: 8px 14px !important;
+  padding: 8px 14px;
   position: relative;
   transition: color 0.3s ease, transform 0.2s ease;
 }
@@ -73,7 +75,7 @@
 
 .main-nav-links .nav-link:hover,
 .main-nav-links .nav-link.active {
-  color: #ffffff !important;
+  color: #ffffff;
 }
 
 .main-nav-links .nav-link.active {
@@ -98,14 +100,14 @@
 
 /* Botones de Autenticación */
 .btn-login {
-  color: #e2e8f0 !important;
+  color: #e2e8f0;
   font-weight: 500;
-  padding: 6px 12px !important;
+  padding: 6px 12px;
   transition: color 0.3s ease;
 }
 
 .btn-login:hover {
-  color: #ffffff !important;
+  color: #ffffff;
 }
 
 .custom-btn-register {
@@ -126,12 +128,16 @@
   background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
 }
 
-/* Menú de usuario (Dropdown) */
+/* Menú de usuario (Dropdown). El color y el relleno, solo en el del usuario (.user-menu): el de
+   «Admin» también lleva esta clase, pero va como los demás enlaces del menú */
 .user-dropdown-toggle {
-  color: #ffffff !important;
-  padding: 4px 8px !important;
   border-radius: 20px;
   transition: background-color 0.2s ease;
+}
+
+.user-menu .user-dropdown-toggle {
+  color: #ffffff;
+  padding: 4px 8px;
 }
 
 .user-dropdown-toggle:hover,
@@ -168,7 +174,7 @@
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
   padding: 8px 0;
-  margin-top: 10px !important;
+  margin-top: 10px;
 
   /* Animación de entrada */
   animation: dropdownFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -250,7 +256,7 @@
   }
 
   .main-nav-links .nav-link {
-    padding: 10px 12px !important;
+    padding: 10px 12px;
     border-radius: 6px;
   }
 
@@ -333,7 +339,7 @@
    abrir. En el menú del móvil, alineado a la izquierda como los demás.
    ========================================================================== */
 .main-nav-links .admin-toggle {
-  justify-content: flex-start !important;
+  justify-content: flex-start;
 }
 
 .main-nav-links .nav-link.admin-toggle::after,
@@ -362,7 +368,7 @@
 
 @media (max-width: 991.98px) {
   .main-nav-links .admin-toggle {
-    padding: 10px 12px !important;
+    padding: 10px 12px;
     border-radius: 6px;
   }
 
@@ -373,9 +379,63 @@
   }
 
   .main-nav-links .custom-dropdown {
-    margin-top: 4px !important;
+    margin-top: 4px;
     background: rgba(255, 255, 255, 0.04);
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   MÓVIL (hasta 768 px). Antes estaba en styles.css con !important para ganar a
+   Bootstrap y a este fichero; aquí, con el atributo de Angular, ya pesa más.
+   La barra no se compacta al desplazar y el desplegable aparece sin moverse.
+   ========================================================================== */
+@media (max-width: 768px) {
+  .custom-navbar,
+  .custom-navbar.desplazada {
+    padding: 8px 16px;
+  }
+
+  .navbar-container {
+    margin: 0;
+    padding: 0;
+  }
+
+  .navbar-collapse {
+    width: 100%;
+  }
+
+  .navbar-nav {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .nav-link {
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .btn-login {
+    border-radius: 6px;
+  }
+
+  .btn-login:hover,
+  .btn-login:active {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .custom-dropdown {
+    width: 100%;
+    animation-name: dropdownAparece;
+  }
+}
+
+@keyframes dropdownAparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

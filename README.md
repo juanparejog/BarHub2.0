@@ -298,7 +298,7 @@ Versión publicada: **2.1.0** (29 de noviembre de 2026). Las tareas están orden
 
 ### Hoja de ruta
 
-**v2.2: sin servidor** (detalle en el [CHANGELOG](CHANGELOG.md), en «Sin publicar»)
+**v2.2: la lógica del bar y el despliegue** (detalle en el [CHANGELOG](CHANGELOG.md), en «Sin publicar»)
 
 | Prioridad | Tarea | Estado |
 | :-: | :--- | :--- |
@@ -309,15 +309,21 @@ Versión publicada: **2.1.0** (29 de noviembre de 2026). Las tareas están orden
 | — | Comanda con el formato del ticket de cada bar (nombre del local, mismo número, dirección y teléfono del cliente) y con si está cobrada | Hecho |
 | — | Ingredientes de cada producto (el bar marca cuáles se pueden quitar), ficha del producto con casillas para quitarlos y una nota; la comanda y el ticket lo dicen | Hecho |
 | — | Colores con transparencia sacados de los colores del local (`color-mix` sobre `--brand-blue` y `--brand-accent`) | Hecho |
-| — | `!important` de las pantallas (componentes) quitados, comprobado con la comparación visual de `e2e/visual` | Hecho |
-| — | `!important` que quedan: menú en móvil (global y del menú) y estilos comunes del panel, que pisan a Bootstrap porque se cargan antes que él | Pendiente |
+| — | Pedidos que se cancelan con motivo (ya no se borran), pasos por tipo comprobados en el servidor y seguimiento sin cuenta | Hecho |
+| — | Cuenta de cada mesa: Ocupada automática, reservas con nota, cobro por comensal, mover y cerrar la mesa | Hecho |
+| — | Funciones que cada local enciende o apaga, comprobadas también en el servidor | Hecho |
+| — | Stock de productos, catálogo de ingredientes con agotados, y proveedores con la lista de la compra por WhatsApp o correo | Hecho |
+| — | Ajustes de pedidos: pausa, horario, tiempo estimado y zona de reparto por código postal | Hecho |
+| — | Mapa de mesas: número de mesa, editor del plano por zonas y sala en plano para el camarero | Hecho |
+| — | `!important` quitados de las pantallas, del menú en móvil y de los estilos comunes del panel (quedan solo los de impresión y movimiento reducido), comprobado con la comparación visual de `e2e/visual` | Hecho |
+| — | Script de copias de seguridad (base de datos e imágenes subidas) con envío fuera del servidor, temporizador diario y restauración probada (`infra/copias`) | Hecho |
+| 19 | Despliegue en VPS con HTTPS, bastionado, copias de seguridad programadas y demo pública | En curso |
 | — | Facturación conforme a VeriFactu | Antes de vender la caja y los tickets |
 
 **Cuando haya servidor**
 
 | Prioridad | Tarea | Objetivo |
 | :-: | :--- | :--- |
-| 19 | Despliegue en VPS con HTTPS, bastionado y copias de seguridad | Aplicación accesible en producción |
 | 20 | SOC en producción | Monitorización real |
 | 21 | Stripe real | Último paso, tras validar todo en pruebas |
 
@@ -326,7 +332,7 @@ Versión publicada: **2.1.0** (29 de noviembre de 2026). Las tareas están orden
 | Versión o momento | Tarea |
 | :--- | :--- |
 | Con demo en producción | RGPD, cliente piloto y precio |
-| Aparcado | Control de stock y analítica adicional |
+| Aparcado | Analítica adicional |
 
 ---
 

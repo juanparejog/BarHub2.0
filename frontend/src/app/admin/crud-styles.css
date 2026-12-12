@@ -290,11 +290,13 @@
   .cat-plato { background-color: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
   .cat-postre { background-color: #fce7f3; color: #9d174d; border: 1px solid #fbcfe8; }
   
-  .crud-table img, 
-  .product-thumbnail {
-    width: 50px !important;
-    height: 50px !important;
-    object-fit: cover !important;
+  /* Los estilos comunes del panel se cargan antes que Bootstrap: html delante les da el peso que
+     necesitan para ganarle sin !important */
+  html .crud-table img,
+  html .product-thumbnail {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
     border-radius: 8px;
     border: 1px solid #e2e8f0;
     display: block;
@@ -372,19 +374,19 @@
     pointer-events: none;
   }
   
-  .search-input {
-    padding-left: 2.4rem !important;
-    padding-right: 2.4rem !important;
-    border-radius: 8px !important;
-    border: 1px solid #cbd5e1 !important;
-    font-size: 0.875rem !important;
-    height: 40px !important;
-    box-shadow: none !important;
+  html .search-input {
+    padding-left: 2.4rem;
+    padding-right: 2.4rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.875rem;
+    height: 40px;
+    box-shadow: none;
   }
   
-  .search-input:focus {
-    border-color: #4f46e5 !important;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15) !important;
+  html .search-input:focus {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
   }
   
   .btn-clear-search {
@@ -406,12 +408,12 @@
     color: #475569;
   }
   
-  .img-thumbnail-crud {
-    width: 45px !important;
-    height: 45px !important;
-    object-fit: cover !important;
-    border-radius: 8px !important;
-    border: 1px solid #e2e8f0 !important;
+  html .img-thumbnail-crud {
+    width: 45px;
+    height: 45px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
     background-color: #ffffff;
   }
   
@@ -582,13 +584,18 @@
   }
   
   body.dark-theme .search-input {
-    background-color: #1e293b !important;
-    color: #f8fafc !important;
-    border-color: #334155 !important;
+    background-color: #1e293b;
+    color: #f8fafc;
+  }
+
+  /* Pesa mas que html .search-input:focus: con el foco, el borde sigue siendo este. Un campo con error
+     (is-invalid, en el perfil) se queda con el borde rojo de Bootstrap */
+  body.dark-theme .search-input:not(.is-invalid) {
+    border-color: #334155;
   }
   
   body.dark-theme .search-input::placeholder {
-    color: #94a3b8 !important;
+    color: #94a3b8;
   }
   
   body.dark-theme .search-icon,
@@ -601,8 +608,8 @@
   }
   
   body.dark-theme .img-thumbnail-crud {
-    border-color: #334155 !important;
-    background-color: #1e293b !important;
+    border-color: #334155;
+    background-color: #1e293b;
   }
   
   body.dark-theme .sortable-th:hover {
@@ -622,54 +629,6 @@
     --bs-border-color: #334155;
     color: #f8fafc;
   }
-/* ==========================================================================
-   ESTILOS DIRECTOS PARA INPUT DE TIPO FILE (Sin :has y sin tocar HTML)
-   ========================================================================== */
-
-   input[type="file"] {
-    border: 2px dashed #cbd5e1 !important;
-    background-color: #f8fafc !important;
-    border-radius: 12px !important;
-    padding: 1.5rem !important;
-    width: 100% !important;
-    cursor: pointer !important;
-    display: block !important;
-    color: #475569 !important;
-    font-size: 0.875rem !important;
-  }
-  
-  input[type="file"]:hover {
-    border-color: #4f46e5 !important;
-    background-color: #f1f5f9 !important;
-  }
-  
-  
-  /* ==========================================================================
-     MODO OSCURO PARA EL INPUT FILE
-     ========================================================================== */
-  
-  body.dark-theme input[type="file"] {
-    background-color: #0f172a !important;
-    border-color: #334155 !important;
-    color: #94a3b8 !important;
-  }
-  
-  body.dark-theme input[type="file"]:hover {
-    border-color: #818cf8 !important;
-    background-color: #1e293b !important;
-  }
-
-  .dropzone-container {
-    background-color: #f8f9fa;
-    border-color: #dee2e6 !important;
-    transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
-  }
-  
-  .dropzone-container:hover, .dropzone-container.border-primary {
-    background-color: #f1f3f5;
-    border-color: #0d6efd !important;
-  }
-  
   .cursor-pointer {
     cursor: pointer;
   }
@@ -861,8 +820,10 @@ body.dark-theme .action-icon.delete:hover {
   color: #ffffff;
 }
 
+/* border-top es una utilidad de Bootstrap con !important: se cambia la variable que lee */
 body.dark-theme app-paginador.border-top {
-  border-color: #334155 !important;
+  --bs-border-color: #334155;
+  border-color: #334155;
 }
 
 @media (prefers-reduced-motion: reduce) {

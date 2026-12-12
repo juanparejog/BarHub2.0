@@ -1,0 +1,14 @@
+# Copia de seguridad diaria de BarHub. Se instala con el temporizador barhub-copias.timer (ver README.md).
+# Cambia la ruta de ExecStart si el repositorio no esta en /home/barhubadmin/BarHub2.0.
+[Unit]
+Description=Copia de seguridad de BarHub (base de datos e imagenes subidas)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# COPIAS_REMOTO, COPIAS_DIAS... (opcional; si no existe el fichero, valen los de serie)
+EnvironmentFile=-/etc/barhub-copias.env
+ExecStart=/home/barhubadmin/BarHub2.0/infra/copias/copias.sh hacer
+Nice=10
+IOSchedulingClass=idle

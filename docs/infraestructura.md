@@ -16,7 +16,8 @@ Procedimiento de despliegue de la arquitectura multi-contenedor de **BarHub 2.0*
 10. [Pruebas de aceptación](#10-pruebas-de-aceptación)
 11. [CI/CD con GitHub Actions](#11-cicd-con-github-actions)
 12. [SOC y monitorización](#12-soc-y-monitorización)
-13. [Mejoras recomendadas](#13-mejoras-recomendadas)
+13. [Copias de seguridad](#13-copias-de-seguridad)
+14. [Mejoras recomendadas](#14-mejoras-recomendadas)
 
 ---
 
@@ -71,6 +72,7 @@ BarHub2.0/
 │   │   └── Caddyfile            Enrutamiento y proxy inverso
 │   ├── mysql/                   MariaDB suelta, para desarrollar el backend fuera de Docker Compose
 │   ├── duckdns/                 Rotación de los logs de DuckDNS
+│   ├── copias/                  Copias de seguridad: copias.sh y su temporizador de systemd
 │   └── README.md                Guía de despliegue
 └── seguridad/
     ├── hardening/               Script de bastionado del sistema
@@ -216,7 +218,7 @@ APP_SEED_ADMIN_PASSWORD=
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_STARTTLS`, `APP_CORREO_REMITENTE` | Solo producción. SMTP real para los correos de la aplicación (confirmación, recuperación, cambio de correo y avisos). Sin ellas, los correos van a Mailpit (`http://localhost:8025`) |
 | `CSP_CABECERA` | Opcional. `Content-Security-Policy-Report-Only` deja la CSP solo en modo aviso, para probar un cambio sin romper nada |
 | `SOC_*` | Solo con el perfil `soc`: usuario y contraseña de Grafana, SMTP y destinatario de las alertas y, opcionalmente, Telegram ([`seguridad/soc/README.md`](../seguridad/soc/README.md)) |
-| `APP_SEED_DEMO` | `true` carga 19 productos y 10 mesas de ejemplo si la base de datos está vacía |
+| `APP_SEED_DEMO` | `true` carga 19 productos, 10 mesas con su plano y 3 proveedores de ejemplo si la base de datos está vacía |
 | `APP_SEED_ADMIN_USERNAME` / `APP_SEED_ADMIN_PASSWORD` | Administrador inicial (solo con `APP_SEED_DEMO=true` y si no existe ninguno). La contraseña debe tener al menos 8 caracteres |
 
 > `.env` **nunca** se sube a Git: está en `.gitignore`. Usa contraseñas largas y únicas, genera los secretos con `openssl rand -base64 32` y trata el token de DuckDNS y la clave de Stripe como credenciales.
@@ -265,7 +267,7 @@ Debe verse la emisión automática del certificado para el dominio.
 
 **Modo demostración (opcional)**
 
-Con `APP_SEED_DEMO=true` y una `APP_SEED_ADMIN_PASSWORD` en el `.env`, el primer arranque con la base de datos vacía carga el catálogo de ejemplo y crea el usuario administrador. En arranques posteriores no duplica nada. Es lo que usa un revisor para ver la aplicación con datos sin preparar nada más.
+Con `APP_SEED_DEMO=true` y una `APP_SEED_ADMIN_PASSWORD` en el `.env`, el primer arranque con la base de datos vacía carga el catálogo de ejemplo (productos con sus traducciones, alérgenos e ingredientes, mesas con un plano de Sala y Terraza, y tres proveedores con algunas bebidas con unidades) y crea el usuario administrador. Las funciones que se encienden en los ajustes (stock, ingredientes y proveedores, mapa de mesas) siguen apagadas: así se ve cómo empieza un bar nuevo. En arranques posteriores no duplica nada. Es lo que usa un revisor para ver la aplicación con datos sin preparar nada más.
 
 **Operaciones habituales**
 
@@ -276,6 +278,7 @@ Con `APP_SEED_DEMO=true` y una `APP_SEED_ADMIN_PASSWORD` en el `.env`, el primer
 | Actualizar tras un `git pull` | `docker compose up -d --build` |
 | Parar todo | `docker compose down` |
 | Parar y borrar datos | `docker compose down -v` (elimina los volúmenes) |
+| Copia de seguridad ahora | `sudo infra/copias/copias.sh hacer` ([sección 13](#13-copias-de-seguridad)) |
 
 ## 8. Contenedores y proxy (Docker y Caddy)
 
@@ -356,7 +359,7 @@ docker compose restart backend
 
 La comprobación está en [evidencias/tls-mariadb-2026-11-20.md](evidencias/tls-mariadb-2026-11-20.md).
 
-> Lo que aún se endurecerá (`no-new-privileges` y `cap_drop` en los contenedores de la aplicación, que hoy solo llevan los del SOC) está en la [sección 13](#13-mejoras-recomendadas).
+> Lo que aún se endurecerá (`no-new-privileges` y `cap_drop` en los contenedores de la aplicación, que hoy solo llevan los del SOC) está en la [sección 14](#14-mejoras-recomendadas).
 
 ### 8.3. Caddy
 
@@ -489,7 +492,7 @@ flowchart LR
 
 ## 12. SOC y monitorización
 
-El servidor combina **monitorización de disponibilidad**, **auditoría del sistema**, **control de integridad**, **filtrado de red** y un **SOC automático** para la aplicación: los logs de Caddy y del backend se recogen, se guardan 30 días y se vigilan con reglas de alerta que avisan por correo (y por Telegram, si se configura). La respuesta sigue siendo manual: el SOC detecta y avisa, no bloquea IP por su cuenta (eso lo hace ya el backend en el login, y Fail2Ban sigue en la [sección 13](#13-mejoras-recomendadas)).
+El servidor combina **monitorización de disponibilidad**, **auditoría del sistema**, **control de integridad**, **filtrado de red** y un **SOC automático** para la aplicación: los logs de Caddy y del backend se recogen, se guardan 30 días y se vigilan con reglas de alerta que avisan por correo (y por Telegram, si se configura). La respuesta sigue siendo manual: el SOC detecta y avisa, no bloquea IP por su cuenta (eso lo hace ya el backend en el login, y Fail2Ban sigue en la [sección 14](#14-mejoras-recomendadas)).
 
 ```mermaid
 flowchart TB
@@ -559,23 +562,34 @@ Los logs de Caddy y del backend los vigila el SOC de [`seguridad/soc/`](../segur
 1. **Detección:** alerta del SOC (correo o Telegram), de Uptime Kuma, de `auditd`/`aide` o aviso del personal.
 2. **Contención:** aislar el contenedor, bloquear la IP con `iptables` o revocar credenciales.
 3. **Análisis:** panel del SOC y consultas en Grafana (Caddy y backend), *Admin → Auditoría* para el usuario, y la línea temporal de `auditd` para el sistema.
-4. **Recuperación:** restaurar desde copia de seguridad o desde la imagen anterior de Docker Hub.
+4. **Recuperación:** restaurar desde copia de seguridad ([sección 13](#13-copias-de-seguridad)) o desde la imagen anterior de Docker Hub.
 5. **Lecciones aprendidas:** documentar el incidente y actualizar [seguridad.md](seguridad.md).
 
-## 13. Mejoras recomendadas
+## 13. Copias de seguridad
+
+[`infra/copias/copias.sh`](../infra/copias/README.md) copia lo que no se puede regenerar: la base de datos (con `mariadb-dump --single-transaction`, sin parar la web) y las imágenes subidas. Comprueba que cada copia está entera, guarda 14 días en `/var/backups/barhub` y, con `COPIAS_REMOTO`, las envía por `rsync` sobre SSH fuera del servidor. Un temporizador de systemd la lanza cada día a las 04:30.
+
+```bash
+sudo cp infra/copias/barhub-copias.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now barhub-copias.timer
+sudo systemctl start barhub-copias.service && journalctl -u barhub-copias.service -n 20
+```
+
+`copias.sh comprobar` carga una copia en una MariaDB de usar y tirar y cuenta lo que tiene (restauración probada sin tocar la de producción) y `copias.sh restaurar` la vuelve a poner, con una copia previa del estado actual. El `.env` no va en la copia: se guarda aparte, porque sin el mismo `APP_TOTP_CLAVE` (o `JWT_SECRET`) la verificación en dos pasos no funcionaría tras restaurar. Detalle en [`infra/copias/README.md`](../infra/copias/README.md).
+
+## 14. Mejoras recomendadas
 
 Propuestas **aún no implementadas**, ordenadas por prioridad. Se irán marcando a medida que se apliquen.
 
 | Prioridad | Mejora | Motivo |
 | :---: | :--- | :--- |
-| Alta | Copias de seguridad de MariaDB (`mysqldump` programado), almacenadas fuera del servidor y con **restauración probada** | La caja y los pedidos son datos de negocio |
 | Media | Fail2Ban (SSH y logs de Caddy) | La detección y los avisos ya son automáticos (SOC); falta la respuesta: bloquear la IP en el cortafuegos |
 | Media | Límite de peticiones en la creación de pedidos y de intentos de pago (el login ya se bloquea por cuenta y por IP) | Abuso de la API |
 | Media | Endurecer los contenedores de la aplicación con `security_opt: [no-new-privileges:true]` y `cap_drop: [ALL]` donde sea posible, como ya llevan los del SOC | Reducir lo que puede hacer un contenedor comprometido |
 | Media | Pipeline del backend y `trivy image` sobre las imágenes finales, más `gitleaks` | Cobertura completa de CI y detección de secretos |
 | Baja | Quitar DuckDNS cuando el servidor tenga IP fija | Un servicio y una credencial menos |
 
-**Ya aplicadas:** Uptime Kuma, Mailpit y el SOC solo en `127.0.0.1` (por túnel SSH) y Uptime Kuma sin acceso a `docker.sock`; `healthcheck` en MariaDB y el backend espera a que esté sana (`condition: service_healthy`); SOC con alertas por correo y Telegram (perfil `soc`), `JWT_SECRET` y `STRIPE_SECRET_KEY` llegan al backend desde el entorno, las imágenes tienen la versión fijada, DuckDNS solo arranca con el perfil `prod` y Caddy envía las cabeceras de seguridad (HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y una CSP estricta).
+**Ya aplicadas:** copias de seguridad diarias de la base de datos y de las imágenes, fuera del servidor y con restauración probada ([sección 13](#13-copias-de-seguridad)); Uptime Kuma, Mailpit y el SOC solo en `127.0.0.1` (por túnel SSH) y Uptime Kuma sin acceso a `docker.sock`; `healthcheck` en MariaDB y el backend espera a que esté sana (`condition: service_healthy`); SOC con alertas por correo y Telegram (perfil `soc`), `JWT_SECRET` y `STRIPE_SECRET_KEY` llegan al backend desde el entorno, las imágenes tienen la versión fijada, DuckDNS solo arranca con el perfil `prod` y Caddy envía las cabeceras de seguridad (HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y una CSP estricta).
 
 **Cabeceras de seguridad que Caddy aplica** (el dominio sale de la variable `SITE_ADDRESS`; la CSP completa y su explicación están en `infra/caddy/Caddyfile` y en [seguridad.md](seguridad.md)):
 
