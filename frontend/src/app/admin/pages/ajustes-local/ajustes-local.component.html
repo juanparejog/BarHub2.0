@@ -223,6 +223,20 @@
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
+            <input id="aj-ingredientesProveedores" formControlName="ingredientesProveedores" class="form-check-input" type="checkbox"
+                   aria-describedby="aj-ingredientesProveedores-ayuda">
+            <label for="aj-ingredientesProveedores" class="form-check-label">Ingredientes y proveedores</label>
+          </div>
+          <div id="aj-ingredientesProveedores-ayuda" class="form-text ajustes-ayuda-casilla">
+            @if (formulario.controls.stockProductos.value) {
+              Cada ingrediente está disponible, queda poco o agotado. Si se agota uno que no se puede quitar, el producto sale agotado; si se puede quitar, se sirve sin él. Sin ella, los ingredientes son solo informativos.
+            } @else {
+              Necesita «Stock de productos».
+            }
+          </div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
             <input id="aj-carrusel" formControlName="carrusel" class="form-check-input" type="checkbox">
             <label for="aj-carrusel" class="form-check-label">Carrusel de fotos en la portada</label>
           </div>

@@ -131,6 +131,7 @@ export const EN: Record<Clave, string> = {
   'carta.ficha.cerrar': 'Close',
   'carta.ficha.ingredientes': 'Ingredients',
   'carta.ficha.quitarAyuda': 'Untick anything you would like left out.',
+  'carta.ficha.ingredienteAgotado': '{ingrediente} (sold out)',
   'carta.ficha.nota': 'Note for the kitchen (optional)',
   'carta.ficha.notaEjemplo': 'For example: rare',
   'carta.ficha.trazas': 'Leaving out an ingredient does not remove traces. If you have an allergy, please tell the staff.',

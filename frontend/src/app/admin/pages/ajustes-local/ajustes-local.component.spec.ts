@@ -221,4 +221,21 @@ describe('AjustesLocalComponent', () => {
     fixture.componentInstance.guardar();
     expect(guardar.mock.calls[0][0].stockProductos).toBe(true);
   });
+
+  it('los ingredientes necesitan el stock: sin él se apagan y no se pueden encender', () => {
+    leer.mockReturnValue(of(ajustesDePrueba({ stockProductos: true, ingredientesProveedores: true })));
+    guardar.mockImplementation((a: AjustesLocal) => of(a));
+    const fixture = crear();
+    const formulario = fixture.componentInstance.formulario;
+
+    expect(formulario.controls.ingredientesProveedores.value).toBe(true);
+    expect(formulario.controls.ingredientesProveedores.enabled).toBe(true);
+    formulario.controls.stockProductos.setValue(false);
+    expect(formulario.controls.ingredientesProveedores.value).toBe(false);
+    expect(formulario.controls.ingredientesProveedores.disabled).toBe(true);
+    fixture.componentInstance.guardar();
+    expect(guardar.mock.calls[0][0].ingredientesProveedores).toBe(false);
+    formulario.controls.stockProductos.setValue(true);
+    expect(formulario.controls.ingredientesProveedores.enabled).toBe(true);
+  });
 });

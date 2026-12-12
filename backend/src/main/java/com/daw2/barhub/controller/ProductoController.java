@@ -4,6 +4,7 @@ import com.daw2.barhub.imagenes.ImagenesSubidas;
 import com.daw2.barhub.model.dto.ErrorDto;
 import com.daw2.barhub.model.dto.ProductoDto;
 import com.daw2.barhub.model.entity.Producto;
+import com.daw2.barhub.service.IngredienteService;
 import com.daw2.barhub.service.StockService;
 import com.daw2.barhub.service.impl.ProductoServiceImpl;
 import jakarta.validation.Valid;
@@ -33,18 +34,30 @@ public class ProductoController {
     @Autowired
     private StockService stockService;
 
+    @Autowired
+    private IngredienteService ingredienteService;
+
     @Value("${app.upload.productos:../frontend/src/assets/images/productos/}")
     private String uploadDir;
 
     @GetMapping("/")
     public List<ProductoDto> index() {
-        return ProductoDto.from(productoService.findAll(), stockService.activo());
+        return ProductoDto.from(productoService.findAll(), stockService.activo(), stockService.ingredientesActivos());
     }
 
     /** Ids de lo agotado ahora, para que la carta abierta lo vaya marcando sin recargarlo todo. */
     @GetMapping("/agotados")
     public List<Long> agotados() {
         return stockService.sinExistencias();
+    }
+
+    /**
+     * Nombres (en espanol) de los ingredientes agotados, para que la carta abierta marque «Sin cebolla
+     * (agotada)» sin recargarlo todo. Vacia si el local no lleva los ingredientes.
+     */
+    @GetMapping("/ingredientes-agotados")
+    public List<String> ingredientesAgotados() {
+        return ingredienteService.agotados();
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -82,9 +95,7 @@ public class ProductoController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ErrorDto.from("Producto no encontrado"));
         }
-        ProductoDto dto = ProductoDto.from(producto);
-        dto.setAgotado(stockService.activo() && producto.sinExistencias());
-        return ResponseEntity.ok(dto);
+        return ResponseEntity.ok(ProductoDto.from(producto, stockService.activo(), stockService.ingredientesActivos()));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

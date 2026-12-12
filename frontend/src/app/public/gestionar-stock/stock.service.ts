@@ -16,8 +16,10 @@ export interface StockProducto {
   /** Con estas unidades o menos sale en «Bajo mínimo»; null, sin aviso. */
   minimo: number | null;
   bajoMinimo: boolean;
-  /** Si ahora no se puede pedir: agotado a mano o sin unidades. */
+  /** Si ahora no se puede pedir: agotado a mano, sin unidades o sin un ingrediente que no se puede quitar. */
   sinExistencias: boolean;
+  /** El ingrediente que no se puede quitar y se ha agotado (con «Ingredientes y proveedores»); si no, null. */
+  ingredienteAgotado?: string | null;
 }
 
 /** Lo que se guarda de un producto: unidades y mínimo (null: sin contar / sin aviso) y agotado a mano. */

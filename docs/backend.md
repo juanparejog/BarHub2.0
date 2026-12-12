@@ -132,6 +132,28 @@ Todas las rutas, **empleados y administradores**:
 
 Cada cambio de stock (pedido, cancelación o ajuste) manda el aviso `producto` por `/eventos/personal`.
 
+### 3.2.3. Ingredientes · `/ingredientes`
+
+Los ingredientes están en su propia tabla (`ingredientes`), un nombre una sola vez, y cada producto apunta a los suyos. Al guardar un producto, `IngredienteService.enCatalogo` busca cada ingrediente por su nombre (sin distinguir mayúsculas) y añade los nuevos; dos que acaben siendo el mismo dan `400`. Al arrancar, `EsquemaIngredientes` pasa al catálogo los nombres que las bases anteriores guardaban en `producto_ingredientes.nombre` y quita esa columna.
+
+Con la función **Ingredientes y proveedores** encendida (`Funcion.INGREDIENTES_PROVEEDORES`, apagada por defecto, que necesita **Stock de productos**), cada ingrediente está `DISPONIBLE`, `QUEDA_POCO` o `AGOTADO`:
+
+- **Uno agotado que no se puede quitar** agota sus productos: salen con `agotado` en la carta y en `/productos/agotados`, y el pedido se rechaza con «Tortilla» no se puede pedir ahora: se ha acabado «Patata».» (`400`; también antes de cobrar con tarjeta, en `StockService`).
+- **Uno agotado que se puede quitar** se quita solo: la línea se guarda con él en `sin` aunque el cliente no lo pida, y la comanda lo dice igual que si lo hubiera quitado.
+- **Queda poco** no cambia nada en la carta: es para acordarse de pedirlo.
+
+Apagada, los ingredientes son solo informativos: todo responde `409` con el motivo, los pedidos no miran su estado y el estado se guarda para cuando se encienda.
+
+| Método | Endpoint | Quién | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/ingredientes` | Personal | Todos por nombre, con `estado` y `productos` (los nombres de los productos que lo llevan) |
+| `PUT` | `/ingredientes/{id}/estado` | Personal | `{"estado": "AGOTADO"}`. Auditoría `INGREDIENTE_ESTADO_CAMBIADO` con el antes y el después |
+| `POST` | `/ingredientes` | Administradores | Añade uno (`{"nombre"}`, de 1 a 40 caracteres, sin comas); `400` si ya existe. Auditoría `INGREDIENTE_EDITADO` |
+| `PUT` | `/ingredientes/{id}` | Administradores | Lo renombra en el catálogo y, con él, en todos sus productos; `400` si el nombre ya es de otro. Auditoría `INGREDIENTE_EDITADO` |
+| `DELETE` | `/ingredientes/{id}` | Administradores | Lo borra si no lo lleva ningún producto (si no, `409`). Auditoría `INGREDIENTE_EDITADO` |
+
+Cada cambio manda el aviso `ingrediente` por `/eventos/personal`.
+
 ### 3.3. Productos · `/productos`
 
 El listado y la creación se sirven en `/productos/` (con barra final).
@@ -139,7 +161,8 @@ El listado y la creación se sirven en `/productos/` (con barra final).
 | Método | Endpoint | Descripción |
 | :--- | :--- | :--- |
 | `GET` | `/productos/`, `/productos/{id}` | Carta completa, o un producto, con su categoría (`BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE`) y `agotado` (solo con el stock encendido; las unidades no salen). Público |
-| `GET` | `/productos/agotados` | Ids de lo que ahora no se puede pedir (agotado a mano o sin unidades); vacía con el stock apagado. Público: la carta abierta lo pide cada 30 s |
+| `GET` | `/productos/agotados` | Ids de lo que ahora no se puede pedir (agotado a mano, sin unidades o, con los ingredientes encendidos, sin un ingrediente que no se puede quitar); vacía con el stock apagado. Público: la carta abierta lo pide cada 30 s |
+| `GET` | `/productos/ingredientes-agotados` | Nombres de los ingredientes agotados; vacía con los ingredientes apagados. Público: la carta abierta lo pide junto al anterior |
 | `POST` | `/productos/` | Crea un producto (datos y, opcionalmente, imagen). **Solo administradores** |
 | `PUT` | `/productos/{id}` | Actualiza un producto y, si se envía, su imagen. **Solo administradores** |
 | `DELETE` | `/productos/{id}` | Elimina un producto y su imagen. **Solo administradores** |
@@ -148,7 +171,7 @@ Cada producto puede llevar `nombrePt`, `nombreEn`, `descripcionPt` y `descripcio
 
 Cada producto lleva `alergenos`: la lista de los 14 de declaración obligatoria (`GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS`) que contiene, en ese orden, o `null` si el bar aún no los ha indicado. `[]` significa indicados y ninguno: no es lo mismo que `null`. Se guardan en `producto_alergenos` y en la columna `productos.alergenos_declarados`.
 
-Cada producto lleva también `ingredientes`: una lista de `{ "nombre", "quitable" }` en el orden de la carta (hasta 20, de hasta 40 caracteres, sin comas ni repetidos), escritos por el bar en español. Al pedir, cada línea puede llevar `sin` (los ingredientes que el cliente quita) y `nota` (hasta 100 caracteres). El servidor solo acepta quitar ingredientes quitables de ese producto (si no, `400`), los guarda con el nombre que les dio el bar y en su orden, y deja la nota en una sola línea; el precio no cambia.
+Cada producto lleva también `ingredientes`: una lista de `{ "nombre", "quitable" }` en el orden de la carta (hasta 20, de hasta 40 caracteres, sin comas ni repetidos), escritos por el bar en español y guardados en el catálogo de ingredientes (ver [3.2.3](#323-ingredientes--ingredientes)). Con los ingredientes encendidos, cada uno lleva además `agotado` (solo de lectura). Al pedir, cada línea puede llevar `sin` (los ingredientes que el cliente quita) y `nota` (hasta 100 caracteres). El servidor solo acepta quitar ingredientes quitables de ese producto (si no, `400`), los guarda con el nombre que les dio el bar y en su orden, y deja la nota en una sola línea; el precio no cambia.
 
 ### 3.4. Pedidos y comandas · `/pedidos`
 
@@ -209,7 +232,7 @@ Las imágenes del local se guardan en `app.upload.local` (`/data/uploads/local/`
 
 El servidor también los respeta (`ReglasDelLocal`), no solo la web: rechaza los pedidos de una forma que el local no acepta y en efectivo si solo acepta tarjeta (`400`), los pedidos a domicilio cuyos productos no llegan al mínimo o que son solo bebidas si el local lo pide (`400`, con los precios de la carta, no con los del navegador; y antes de cobrar, en el intento de pago), el registro de clientes sin cuentas de cliente (`403`) y abrir la caja si el local cobra con su TPV (`409`). Cerrar una caja abierta se deja siempre.
 
-**Funciones.** Las partes grandes de BarHub que el local enciende o apaga están en el enumerado `Funcion` (paquete `ajustes`): pantalla de cocina, caja de BarHub, cuentas de cliente, cuenta de la mesa por comensal y stock de productos. Cada una sabe su casilla de los ajustes, el motivo que se da cuando está apagada y, si la tiene, lo que necesita encendido: la cuenta por comensal necesita el pedido en mesa, y los ajustes no se guardan con una función encendida sin lo que necesita (`400`). `ReglasDelLocal.activa(funcion)` la consulta. Apagada, el servidor la rechaza: abrir la caja (`409`), registrarse (`403`), cobrar a un comensal (`409`) o la pantalla de stock (`409`); sin cuenta por comensal, además, el nombre del comensal de los pedidos en mesa no se guarda. La pantalla de cocina no tiene rutas propias en el servidor (lee y cambia los pedidos como el resto del personal): sin ella, la web no la abre y la sala enseña los pedidos en curso para avanzarlos. Apagar una función no borra sus datos.
+**Funciones.** Las partes grandes de BarHub que el local enciende o apaga están en el enumerado `Funcion` (paquete `ajustes`): pantalla de cocina, caja de BarHub, cuentas de cliente, cuenta de la mesa por comensal, stock de productos e ingredientes y proveedores. Cada una sabe su casilla de los ajustes, el motivo que se da cuando está apagada y, si la tiene, lo que necesita encendido: la cuenta por comensal necesita el pedido en mesa y los ingredientes, el stock de productos, y los ajustes no se guardan con una función encendida sin lo que necesita (`400`). `ReglasDelLocal.activa(funcion)` la consulta. Apagada, el servidor la rechaza: abrir la caja (`409`), registrarse (`403`), cobrar a un comensal (`409`) o la pantalla de stock (`409`); sin cuenta por comensal, además, el nombre del comensal de los pedidos en mesa no se guarda. La pantalla de cocina no tiene rutas propias en el servidor (lee y cambia los pedidos como el resto del personal): sin ella, la web no la abre y la sala enseña los pedidos en curso para avanzarlos. Apagar una función no borra sus datos.
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -253,7 +276,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/eventos/personal` | Empleados y administradores | Flujo `text/event-stream` con un aviso por cada cambio de un pedido, de sus líneas, de una mesa o del stock de un producto |
+| `GET` | `/eventos/personal` | Empleados y administradores | Flujo `text/event-stream` con un aviso por cada cambio de un pedido, de sus líneas, de una mesa, del stock de un producto o de un ingrediente |
 | `GET` | `/eventos/mis-pedidos` | Cualquier usuario con sesión | Solo los cambios de los pedidos de ese usuario |
 
 Ver [Actualización de datos](#6-actualización-de-datos).

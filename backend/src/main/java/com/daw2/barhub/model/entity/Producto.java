@@ -148,6 +148,25 @@ public class Producto {
         return agotado || (stock != null && stock <= 0);
     }
 
+    /**
+     * El primer ingrediente que no se puede quitar y esta agotado (el producto no se puede pedir), o
+     * null si no hay ninguno. Solo cuenta si el local lleva los ingredientes.
+     */
+    public String ingredienteAgotado() {
+        return (ingredientes == null ? List.<IngredienteProducto>of() : ingredientes).stream()
+                .filter(i -> !i.isQuitable() && i.agotado())
+                .map(IngredienteProducto::getNombre)
+                .findFirst().orElse(null);
+    }
+
+    /** Los ingredientes quitables que estan agotados, en su orden: el producto se sirve sin ellos. */
+    public List<String> quitablesAgotados() {
+        return (ingredientes == null ? List.<IngredienteProducto>of() : ingredientes).stream()
+                .filter(i -> i.isQuitable() && i.agotado())
+                .map(IngredienteProducto::getNombre)
+                .toList();
+    }
+
     @CreationTimestamp
     private Instant createdAt;
 

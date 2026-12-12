@@ -2,6 +2,8 @@
 export interface Ingrediente {
     nombre:   string,
     quitable: boolean,
+    /** Si ahora no queda (solo lo manda el servidor, con «Ingredientes y proveedores» encendido). */
+    agotado?: boolean,
 }
 
 export interface Producto {

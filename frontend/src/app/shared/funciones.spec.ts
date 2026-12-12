@@ -42,6 +42,13 @@ describe('funciones del local', () => {
     expect(funcionActiva({ stockProductos: true } as any, 'stockProductos')).toBe(true);
   });
 
+  it('los ingredientes empiezan apagados y sin el stock no cuentan', () => {
+    expect(funcionActiva(null, 'ingredientesProveedores')).toBe(false);
+    expect(funcionActiva({ stockProductos: true } as any, 'ingredientesProveedores')).toBe(false);
+    expect(funcionActiva({ ingredientesProveedores: true } as any, 'ingredientesProveedores')).toBe(false);
+    expect(funcionActiva({ stockProductos: true, ingredientesProveedores: true } as any, 'ingredientesProveedores')).toBe(true);
+  });
+
   it('con el stock apagado la pantalla de stock no abre', async () => {
     const resultado = abrir(of({ cajaActiva: true }), 'stockProductos') as Observable<unknown>;
     expect(await firstValueFrom(resultado)).toBeInstanceOf(UrlTree);

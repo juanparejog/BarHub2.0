@@ -136,6 +136,7 @@ export const ES = {
   'carta.ficha.cerrar': 'Cerrar',
   'carta.ficha.ingredientes': 'Ingredientes',
   'carta.ficha.quitarAyuda': 'Desmarca lo que no quieras que lleve.',
+  'carta.ficha.ingredienteAgotado': '{ingrediente} (agotado)',
   'carta.ficha.nota': 'Nota para la cocina (opcional)',
   'carta.ficha.notaEjemplo': 'Por ejemplo: poco hecho',
   'carta.ficha.trazas': 'Quitar un ingrediente no evita las trazas. Si tienes una alergia, díselo al personal.',

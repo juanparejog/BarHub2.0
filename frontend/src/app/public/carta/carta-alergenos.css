@@ -285,3 +285,8 @@
   align-items: center;
   color: var(--bs-secondary-color);
 }
+
+.ingrediente-agotado {
+  text-decoration: line-through;
+  color: var(--bs-secondary-color);
+}

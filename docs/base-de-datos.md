@@ -33,6 +33,7 @@ erDiagram
     productos ||--o{ detalles_pedidos : "aparece en"
     productos ||--o{ producto_alergenos : lleva
     productos ||--o{ producto_ingredientes : tiene
+    ingredientes ||--o{ producto_ingredientes : "aparece en"
     users ||--o{ caja : "abre / cierra"
     users ||--o{ turnos : trabaja
     users ||--o{ sesiones : abre
@@ -122,7 +123,9 @@ La abre el primer pedido en una mesa libre y la cierra el personal cuando todo e
 
 `producto_alergenos` (`producto_id`, `alergeno` `varchar(30)`) guarda los alérgenos de cada producto, de los 14 de declaración obligatoria del Reglamento (UE) 1169/2011. Una lista vacía con `alergenos_declarados = 1` significa que no lleva ninguno.
 
-`producto_ingredientes` (`producto_id`, `orden`, `nombre` `varchar(40)`, `quitable` `bit`) guarda los ingredientes de cada producto en el orden en que salen en la carta, escritos por el bar en español. Si `quitable = 1`, el cliente puede pedir el producto sin ese ingrediente; los demás solo se muestran como información.
+`ingredientes` es el catálogo de ingredientes del local: `id`, `nombre` (`varchar(40)`, único, en español), `estado` (`varchar(20)`: `DISPONIBLE`, `QUEDA_POCO` o `AGOTADO`; solo cuenta con la función «Ingredientes y proveedores») y `created_at`, `updated_at`. Cada nombre está una vez: la cebolla de la tortilla y la del gazpacho son la misma fila.
+
+`producto_ingredientes` (`producto_id`, `orden`, `ingrediente_id` → `ingredientes`, `quitable` `bit`) guarda los ingredientes de cada producto en el orden en que salen en la carta. Si `quitable = 1`, el cliente puede pedir el producto sin ese ingrediente; los demás solo se muestran como información. Antes del catálogo guardaba el nombre en `producto_ingredientes.nombre`: al arrancar, `EsquemaIngredientes` pasa esos nombres al catálogo (sin repetir, sin distinguir mayúsculas) y quita la columna.
 
 ### `pedidos` · Pedidos y comandas
 
@@ -210,6 +213,7 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `caja_activa` | `bit` | Con `0`, el bar cobra con su TPV y BarHub no muestra la caja |
 | `pantalla_cocina` | `bit` | Pantalla de comandas en cocina o barra |
 | `cuentas_cliente` | `bit` | Con `0`, los clientes piden sin cuenta |
+| `ingredientes_proveedores` | `bit` | Catálogo de ingredientes con sus agotados (`0` por defecto; necesita `stock_productos`). Con `0`, los ingredientes son solo informativos |
 | `color_principal`, `color_acento` | `varchar(7)` | `#rrggbb`, o `null` para los colores de serie |
 | `titular`, `nif` | `varchar(120)`, `varchar(9)` | Para el aviso legal de la web del bar |
 | `logo`, `foto_carrusel1`, `foto_carrusel2`, `foto_carrusel3`, `foto_interior` | `varchar(120)` | Nombre del fichero de cada imagen del local en `uploads_local`; `null` para usar la de demostración |
@@ -283,6 +287,7 @@ Ninguna guarda un secreto en claro: de los tokens y los códigos solo se guarda 
 | `pedidos` ↔ `productos` | N:M | Resuelta con `detalles_pedidos` |
 | `productos` → `producto_alergenos` | 1:N | Alérgenos de cada producto |
 | `productos` → `producto_ingredientes` | 1:N | Ingredientes de cada producto, en orden |
+| `ingredientes` → `producto_ingredientes` | 1:N | Los productos que llevan cada ingrediente del catálogo |
 | `users` → `caja` | 1:N | Quién abre y quién cierra cada caja |
 | `users` → `turnos`, `sesiones`, `tokens_correo`, `codigos_recuperacion` | 1:N | Por `id_user`, sin clave foránea |
 | `users` → `segundo_factor` | 1:1 | Por `id_user`, sin clave foránea |
@@ -296,6 +301,7 @@ Se guardan con su nombre (`@Enumerated(EnumType.STRING)`), salvo `users.tipo_viv
 | `roles.name` | `ROLE_ADMIN`, `ROLE_EMPLEADO`, `ROLE_CLIENTE`, `ROLE_USER` |
 | `mesas.estado` | `DISPONIBLE`, `RESERVADA` (`OCUPADA` existe en la API, calculado por la cuenta) |
 | `productos.tipo_producto` | `BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE` |
+| `ingredientes.estado` | `DISPONIBLE`, `QUEDA_POCO`, `AGOTADO` |
 | `producto_alergenos.alergeno` | `GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS` |
 | `pedidos.tipo_pedido` | `MESA`, `RECOGER`, `DOMICILIO` |
 | `pedidos.estado` | `PENDIENTE`, `PREPARADO`, `DE_CAMINO`, `LISTO_PARA_RECOGER`, `SERVIDO`, `CANCELADO` |

@@ -10,16 +10,24 @@ import { IdiomaService } from './i18n/idioma.service';
  * Desactivada, una función no sale en el menú, su ruta no abre ({@link funcionGuard}) y el servidor la
  * rechaza.
  */
-export type Funcion = 'pantallaCocina' | 'cajaActiva' | 'cuentasCliente' | 'cuentaPorComensal' | 'stockProductos';
+export type Funcion = 'pantallaCocina' | 'cajaActiva' | 'cuentasCliente' | 'cuentaPorComensal' | 'stockProductos'
+  | 'ingredientesProveedores';
 
-/** Las que empiezan apagadas: mientras los ajustes no dicen que sí, no están (el stock). */
-const APAGADAS_POR_DEFECTO: ReadonlySet<Funcion> = new Set<Funcion>(['stockProductos']);
+/** Las que empiezan apagadas: mientras los ajustes no dicen que sí, no están (el stock y los ingredientes). */
+const APAGADAS_POR_DEFECTO: ReadonlySet<Funcion> = new Set<Funcion>(['stockProductos', 'ingredientesProveedores']);
+
+/** Las que necesitan otra encendida (como en el servidor): sin ella, cuentan como apagadas. */
+const REQUISITOS: Readonly<Partial<Record<Funcion, Funcion>>> = { ingredientesProveedores: 'stockProductos' };
 
 /**
  * Si la función está activa. Mientras los ajustes no han llegado, sí (el servidor tiene la última
  * palabra), salvo las que empiezan apagadas, que solo lo están si los ajustes lo dicen.
  */
 export function funcionActiva(ajustes: AjustesLocal | null | undefined, funcion: Funcion): boolean {
+  const requisito = REQUISITOS[funcion];
+  if (requisito && !funcionActiva(ajustes, requisito)) {
+    return false;
+  }
   return APAGADAS_POR_DEFECTO.has(funcion) ? ajustes?.[funcion] === true : ajustes?.[funcion] !== false;
 }
 

@@ -35,6 +35,8 @@ export interface AjustesLocal {
   cuentaPorComensal?: boolean;
   /** Si el local lleva el stock de sus productos (unidades, «Agotado» y la pantalla de stock). */
   stockProductos?: boolean;
+  /** Si el local lleva el catálogo de ingredientes con sus agotados (necesita el stock de productos). */
+  ingredientesProveedores?: boolean;
   pagoEfectivo: boolean;
   cajaActiva: boolean;
   pantallaCocina: boolean;

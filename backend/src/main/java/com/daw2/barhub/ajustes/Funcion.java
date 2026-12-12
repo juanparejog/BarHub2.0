@@ -24,7 +24,10 @@ public enum Funcion {
             AjustesLocalDto::pedidoEnMesa, "Pedido en mesa con QR"),
     STOCK_PRODUCTOS("Stock de productos", AjustesLocalDto::stockProductos,
             "El stock de productos está desactivado en los ajustes del local: todo se puede pedir.",
-            null, null);
+            null, null),
+    INGREDIENTES_PROVEEDORES("Ingredientes y proveedores", AjustesLocalDto::ingredientesProveedores,
+            "Los ingredientes y proveedores están desactivados en los ajustes del local: los ingredientes son solo informativos.",
+            AjustesLocalDto::stockProductos, "Stock de productos");
 
     private final String nombre;
     private final Function<AjustesLocalDto, Boolean> casilla;

@@ -32,6 +32,11 @@ export class ProductoService {
     return this.httpClient.get<number[]>(`${this.URL_PRODUCTOS}agotados`);
   }
 
+  /** Nombres (en español) de los ingredientes agotados (vacía si el local no lleva los ingredientes). Pública. */
+  ingredientesAgotados(): Observable<string[]> {
+    return this.httpClient.get<string[]>(`${this.URL_PRODUCTOS}ingredientes-agotados`);
+  }
+
   /**
    * Se busca un producto con el id que se pasa por parámetros
    * @param id del producto que va a buscar

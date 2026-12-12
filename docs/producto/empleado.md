@@ -12,6 +12,7 @@ Esta guía describe las vistas operativas disponibles para el personal del estab
 6. [Flujo de trabajo recomendado](#6-flujo-de-trabajo-recomendado)
 7. [Desde el móvil](#7-desde-el-móvil)
 8. [Stock](#8-stock)
+9. [Ingredientes](#9-ingredientes)
 
 ---
 
@@ -55,6 +56,7 @@ La barra superior muestra las secciones habituales del cliente (**Inicio**, **Ca
 | **Comandas** | Gestión del estado de los pedidos en cocina y reparto |
 | **Caja** | Apertura, seguimiento y cierre del turno de caja |
 | **Stock** | Unidades y agotados de los productos (solo si el local lleva el stock) |
+| **Ingredientes** | Qué ingredientes quedan, quedan pocos o se han agotado (solo si el local lleva los ingredientes) |
 
 ## 2. Estado de las mesas
 
@@ -253,3 +255,14 @@ Si el local lleva el stock de sus productos (ajuste **Stock de productos**), el 
 - **Solo bajo mínimo o agotados** deja lo que hay que reponer; el número dice cuántos son.
 
 La lista se actualiza sola con cada pedido o ajuste de otro compañero. Cada cambio a mano queda en la auditoría con el antes y el después.
+
+## 9. Ingredientes
+
+Si el local lleva sus ingredientes (ajuste **Ingredientes y proveedores**), el menú enseña **Ingredientes**. Cada ingrediente sale una sola vez, con los productos que lo llevan, y está **Disponible**, **Queda poco** o **Agotado**: se marca con un toque, sin pesar nada.
+
+- **Agotado, si no se puede quitar** (la patata de la tortilla): sus productos salen agotados en la carta y no se pueden pedir. En **Stock** sale el producto agotado con «Sin patata».
+- **Agotado, si se puede quitar** (la cebolla): el producto se sigue pidiendo, pero sin ella. La ficha del cliente lo enseña tachado y la comanda dice «SIN CEBOLLA», igual que si el cliente la hubiera quitado.
+- **Queda poco** no cambia nada en la carta: sirve para acordarse de pedirlo.
+- **Solo queda poco o agotados** deja lo que hay que reponer; el número dice cuántos son.
+
+Los ingredientes nuevos se añaden solos al escribirlos en la ficha de un producto. El administrador también puede añadirlos aquí, renombrarlos (el nombre cambia en todos los productos) y borrar los que ya no lleva ningún producto. La lista se actualiza sola con los cambios de otro compañero, y cada cambio queda en la auditoría.

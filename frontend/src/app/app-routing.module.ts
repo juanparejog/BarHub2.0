@@ -5,6 +5,7 @@ import { RoleGuard } from './auth/role.guard';
 import { funcionGuard } from './shared/funciones';
 
 import { GestionarStockComponent } from './public/gestionar-stock/gestionar-stock.component';
+import { GestionarIngredientesComponent } from './public/gestionar-ingredientes/gestionar-ingredientes.component';
 import { CartaComponent } from './public/carta/carta.component';
 import { ContactoComponent } from './public/contacto/contacto.component';
 import { ConfirmarPedidoComponent } from './public/confirmar-pedido/confirmar-pedido.component';
@@ -86,6 +87,12 @@ const routes: Routes = [
     component: GestionarStockComponent,
     canActivate: [RoleGuard, funcionGuard],
     data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'stockProductos' }
+  },
+  {
+    path: 'empleado/ingredientes',
+    component: GestionarIngredientesComponent,
+    canActivate: [RoleGuard, funcionGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'ingredientesProveedores' }
   },
 
   // Comodín para URLs no encontradas

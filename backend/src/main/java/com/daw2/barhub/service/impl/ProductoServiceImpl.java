@@ -4,9 +4,11 @@ import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditoria;
 import com.daw2.barhub.model.entity.Producto;
 import com.daw2.barhub.model.repository.ProductoRepository;
+import com.daw2.barhub.service.IngredienteService;
 import com.daw2.barhub.service.ProductoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
@@ -18,9 +20,14 @@ public class ProductoServiceImpl implements ProductoService {
     @Autowired
     private ProductoRepository productoRepository;
 
+    @Autowired
+    private IngredienteService ingredienteService;
 
+    /** Sus ingredientes se buscan en el catalogo por su nombre (los nuevos se anaden). */
     @Override
+    @Transactional
     public Producto save(Producto entity) {
+        entity.indicarIngredientes(ingredienteService.enCatalogo(entity.getIngredientes()));
         return productoRepository.save(entity);
     }
 
@@ -43,6 +50,7 @@ public class ProductoServiceImpl implements ProductoService {
     }
 
     @Override
+    @Transactional
     public Producto update(long id, Producto entity) {
         Producto productoExistente = productoRepository.findById(id);
 
@@ -64,7 +72,7 @@ public class ProductoServiceImpl implements ProductoService {
             productoExistente.setImagen(entity.getImagen());
             productoExistente.setTipoProducto(entity.getTipoProducto());
             productoExistente.indicarAlergenos(entity.alergenosIndicados());
-            productoExistente.indicarIngredientes(entity.getIngredientes());
+            productoExistente.indicarIngredientes(ingredienteService.enCatalogo(entity.getIngredientes()));
             return productoRepository.save(productoExistente);
         } else {
             return null;

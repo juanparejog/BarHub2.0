@@ -462,12 +462,22 @@
               <ul class="list-unstyled mb-1 ficha-ingredientes">
                 @for (ingrediente of p.ingredientes; track ingrediente.nombre; let i = $index) {
                   <li>
-                    @if (ingrediente.quitable) {
+                    @if (ingrediente.quitable && ingredienteAgotado(ingrediente.nombre)) {
+                      <!-- Agotado: va quitado y no se puede volver a poner -->
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" [id]="'ingrediente-' + i" [checked]="false" disabled>
+                        <label class="form-check-label ingrediente-agotado" [for]="'ingrediente-' + i" data-testid="ingrediente-agotado">
+                          {{ 'carta.ficha.ingredienteAgotado' | t: { ingrediente: nombreIngrediente(ingrediente.nombre) } }}
+                        </label>
+                      </div>
+                    } @else if (ingrediente.quitable) {
                       <div class="form-check">
                         <input class="form-check-input" type="checkbox" [id]="'ingrediente-' + i"
                                [checked]="!quitados.has(ingrediente.nombre)" (change)="alternarIngrediente(ingrediente.nombre)">
                         <label class="form-check-label" [for]="'ingrediente-' + i">{{ nombreIngrediente(ingrediente.nombre) }}</label>
                       </div>
+                    } @else if (ingredienteAgotado(ingrediente.nombre)) {
+                      <span class="ingrediente-fijo ingrediente-agotado"><i class="bi bi-dot" aria-hidden="true"></i>{{ 'carta.ficha.ingredienteAgotado' | t: { ingrediente: nombreIngrediente(ingrediente.nombre) } }}</span>
                     } @else {
                       <span class="ingrediente-fijo"><i class="bi bi-dot" aria-hidden="true"></i>{{ nombreIngrediente(ingrediente.nombre) }}</span>
                     }

@@ -1,0 +1,16 @@
+.ingredientes-busqueda {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+.ingredientes-nuevo {
+  flex: 0 1 20rem;
+}
+
+tr.ingrediente-agotado td {
+  background-color: var(--bs-danger-bg-subtle);
+}
+
+tr.ingrediente-poco td {
+  background-color: var(--bs-warning-bg-subtle);
+}

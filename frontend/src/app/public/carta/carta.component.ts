@@ -1,6 +1,6 @@
 import { IMAGEN_PRODUCTO_POR_DEFECTO, ponerImagenPorDefecto } from '../../shared/imagen-por-defecto';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
-import { EMPTY, Subscription, catchError, switchMap, timer } from 'rxjs';
+import { EMPTY, Subscription, catchError, forkJoin, of, switchMap, timer } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../../auth/auth.service';
@@ -65,6 +65,11 @@ export class CartaComponent implements OnInit, OnDestroy {
   productos: Producto[] = [];
   /** Ids de lo agotado ahora (stock del local): sale en gris y no se puede añadir. */
   agotados = new Set<number>();
+  /**
+   * Nombres (en español) de los ingredientes agotados, si el local los lleva. Los quitables se quitan
+   * solos del pedido; los que no se pueden quitar ya agotan el producto (llega en {@link agotados}).
+   */
+  ingredientesAgotados = new Set<string>();
   private vigilancia: Subscription | null = null;
   productosSeleccionados: ProductoSeleccionado[] = [];
   
@@ -167,7 +172,20 @@ export class CartaComponent implements OnInit, OnDestroy {
     return (producto.ingredientes ?? []).some(i => i.quitable);
   }
 
+  /** Si este ingrediente se ha agotado: la ficha lo marca y, si es quitable, el producto va sin él. */
+  ingredienteAgotado(nombre: string): boolean {
+    return this.ingredientesAgotados.has(nombre);
+  }
+
+  /** Los quitables agotados, en el orden de la carta: toda línea de este producto va sin ellos. */
+  sinForzado(producto: Producto): string[] {
+    return (producto.ingredientes ?? []).filter(i => i.quitable && this.ingredienteAgotado(i.nombre)).map(i => i.nombre);
+  }
+
   alternarIngrediente(nombre: string): void {
+    if (this.ingredienteAgotado(nombre)) {
+      return;
+    }
     if (this.quitados.has(nombre)) {
       this.quitados.delete(nombre);
     } else {
@@ -189,8 +207,10 @@ export class CartaComponent implements OnInit, OnDestroy {
       this.showToastMessage(this.idiomas.t('carta.toast.antesDeAnadir', { falta: this.getMensajeAdvertencia() }), 'error');
       return;
     }
-    // En el orden de la carta, para que dos líneas iguales se junten
-    const sin = (producto.ingredientes ?? []).map(i => i.nombre).filter(nombre => this.quitados.has(nombre));
+    // En el orden de la carta, para que dos líneas iguales se junten; lo agotado va quitado siempre
+    const forzado = this.sinForzado(producto);
+    const sin = (producto.ingredientes ?? []).map(i => i.nombre)
+      .filter(nombre => this.quitados.has(nombre) || forzado.includes(nombre));
     const nota = this.notaProducto.replace(/\s+/g, ' ').trim().slice(0, NOTA_MAXIMA);
     this.sumarLinea(producto, sin, nota);
     this.cerrarProducto();
@@ -269,7 +289,7 @@ export class CartaComponent implements OnInit, OnDestroy {
         this.ajustes = ajustes;
         this.ajustarModalidad();
         if (funcionActiva(ajustes, 'stockProductos')) {
-          this.vigilarAgotados();
+          this.vigilarAgotados(funcionActiva(ajustes, 'ingredientesProveedores'));
         }
       },
       error: err => console.error('Error cargando los ajustes del local:', err)
@@ -286,6 +306,8 @@ export class CartaComponent implements OnInit, OnDestroy {
       next: data => {
         this.productos = data || [];
         this.agotados = new Set(this.productos.filter(p => p.agotado && p.id != null).map(p => p.id!));
+        this.ingredientesAgotados = new Set(this.productos
+          .flatMap(p => p.ingredientes ?? []).filter(i => i.agotado).map(i => i.nombre));
       },
       error: err => console.error('Error cargando productos:', err)
     });
@@ -511,15 +533,19 @@ export class CartaComponent implements OnInit, OnDestroy {
 
   /**
    * Con la carta abierta, lo que se agota (o vuelve) se marca solo: cada {@link REVISAR_AGOTADOS_MS} se
-   * piden los ids de lo agotado, una respuesta pequeña y pública. El servidor rechaza igualmente
-   * lo que no queda al pedir.
+   * piden los ids de lo agotado (y, si el local lleva los ingredientes, los ingredientes agotados), dos
+   * respuestas pequeñas y públicas. El servidor rechaza igualmente lo que no queda al pedir.
    */
-  private vigilarAgotados(): void {
+  private vigilarAgotados(conIngredientes: boolean): void {
     this.vigilancia?.unsubscribe();
     this.vigilancia = timer(REVISAR_AGOTADOS_MS, REVISAR_AGOTADOS_MS).pipe(
-      switchMap(() => this.productoService.agotados().pipe(catchError(() => EMPTY)))
-    ).subscribe(ids => {
-      this.agotados = new Set(ids);
+      switchMap(() => forkJoin({
+        productos: this.productoService.agotados(),
+        ingredientes: conIngredientes ? this.productoService.ingredientesAgotados() : of([] as string[])
+      }).pipe(catchError(() => EMPTY)))
+    ).subscribe(({ productos, ingredientes }) => {
+      this.agotados = new Set(productos);
+      this.ingredientesAgotados = new Set(ingredientes);
     });
   }
 
@@ -537,14 +563,16 @@ export class CartaComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // El + de la tarjeta añade el producto tal cual, sin quitar nada
-    this.sumarLinea(producto, [], '');
+    // El + de la tarjeta añade el producto tal cual, sin quitar nada (salvo lo agotado)
+    this.sumarLinea(producto, this.sinForzado(producto), '');
   }
 
   /** El - de la tarjeta quita primero de la línea sin cambios y, si no hay, de la última añadida. */
   onRemove(producto: Producto) {
     const lineas = this.productosSeleccionados.filter(i => i.producto.id === producto.id);
-    const linea = lineas.find(l => l.sin.length === 0 && !l.nota) ?? lineas.at(-1);
+    const forzado = this.sinForzado(producto);
+    const linea = lineas.find(l => !l.nota && l.sin.length === forzado.length && l.sin.every(n => forzado.includes(n)))
+      ?? lineas.at(-1);
     if (!linea) {
       return;
     }

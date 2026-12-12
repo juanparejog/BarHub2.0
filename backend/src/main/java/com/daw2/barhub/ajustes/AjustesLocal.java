@@ -96,6 +96,10 @@ public class AjustesLocal {
     @ColumnDefault("false")
     @Column(name = "stock_productos", nullable = false)
     private boolean stockProductos;
+    /** Si el local lleva el catalogo de ingredientes con sus agotados (necesita el stock de productos). */
+    @ColumnDefault("false")
+    @Column(name = "ingredientes_proveedores", nullable = false)
+    private boolean ingredientesProveedores;
 
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)

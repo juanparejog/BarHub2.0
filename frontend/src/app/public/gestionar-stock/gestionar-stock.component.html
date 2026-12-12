@@ -56,6 +56,9 @@
                     } @else if (p.bajoMinimo) {
                       <span class="badge text-bg-warning">Bajo mínimo</span>
                     }
+                    @if (p.ingredienteAgotado) {
+                      <span class="badge text-bg-light border" [attr.data-testid]="'stock-ingrediente-' + p.id">Sin {{ p.ingredienteAgotado }}</span>
+                    }
                   </div>
                 </td>
 

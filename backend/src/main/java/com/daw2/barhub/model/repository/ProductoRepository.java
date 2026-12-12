@@ -1,6 +1,7 @@
 package com.daw2.barhub.model.repository;
 
 import com.daw2.barhub.model.entity.Producto;
+import com.daw2.barhub.model.enums.EstadoIngrediente;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -38,4 +39,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     /** Los productos que no se pueden pedir ahora (agotados o sin unidades). */
     @Query("select p.id from Producto p where p.agotado = true or (p.stock is not null and p.stock <= 0) order by p.id")
     List<Long> idsSinExistencias();
+
+    /** Los productos con un ingrediente que no se puede quitar y esta en este estado (agotado). */
+    @Query("select distinct p.id from Producto p join p.ingredientes pi "
+            + "where pi.quitable = false and pi.ingrediente.estado = :estado order by p.id")
+    List<Long> idsConIngredienteFijoEn(@Param("estado") EstadoIngrediente estado);
 }

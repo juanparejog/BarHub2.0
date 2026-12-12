@@ -1,0 +1,112 @@
+<div class="crud-container">
+  <div class="crud-header mb-4">
+    <div>
+      <h1 class="crud-title">Ingredientes</h1>
+      <p class="text-muted small mb-0">
+        Si se agota un ingrediente que no se puede quitar, sus productos salen agotados en la carta. Si se puede quitar,
+        se sirven sin él y la comanda lo dice. «Queda poco» no cambia nada en la carta: es para acordarse de pedirlo.
+      </p>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 border-bottom">
+      <div class="ingredientes-busqueda">
+        <label for="ingredientes-buscar" class="visually-hidden">Buscar ingrediente</label>
+        <input id="ingredientes-buscar" type="search" class="form-control" placeholder="Buscar ingrediente o producto..."
+               [(ngModel)]="busqueda" autocomplete="off">
+      </div>
+      <div class="form-check form-switch mb-0">
+        <input id="ingredientes-por-pedir" class="form-check-input" type="checkbox" [(ngModel)]="soloPorPedir">
+        <label for="ingredientes-por-pedir" class="form-check-label">
+          Solo queda poco o agotados
+          <span class="badge rounded-pill text-bg-warning ms-1" data-testid="ingredientes-por-pedir">{{ porPedir }}</span>
+        </label>
+      </div>
+      @if (esAdmin) {
+        <form class="d-flex gap-2 ingredientes-nuevo" (ngSubmit)="crear()">
+          <label for="ingrediente-nuevo" class="visually-hidden">Nuevo ingrediente</label>
+          <input id="ingrediente-nuevo" name="nuevo" class="form-control" placeholder="Nuevo ingrediente"
+                 [(ngModel)]="nuevo" [maxlength]="maxNombre" autocomplete="off">
+          <button type="submit" class="btn btn-primary text-nowrap" [disabled]="guardando === 'nuevo'">Añadir</button>
+        </form>
+      }
+    </div>
+
+    @if (cargando) {
+      <div class="text-center py-5">
+        <output class="spinner-border text-primary"><span class="visually-hidden">Cargando...</span></output>
+      </div>
+    } @else if (!filtrados.length) {
+      <p class="text-muted p-4 mb-0" data-testid="ingredientes-vacio">
+        {{ soloPorPedir ? 'Nada queda poco ni está agotado.' : 'No hay ingredientes que coincidan. Se añaden solos al ponerlos en la ficha de un producto.' }}
+      </p>
+    } @else {
+      <div class="table-responsive">
+        <table class="crud-table mb-0">
+          <thead>
+            <tr>
+              <th class="ps-4">Ingrediente</th>
+              <th>Estado</th>
+              @if (esAdmin) {
+                <th class="text-end pe-4"><span class="visually-hidden">Acciones</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of filtrados; track i.id) {
+              <tr [attr.data-testid]="'ingrediente-' + i.id" [class.ingrediente-agotado]="i.estado === 'AGOTADO'"
+                  [class.ingrediente-poco]="i.estado === 'QUEDA_POCO'">
+                <td class="ps-4">
+                  @if (renombrando[i.id] !== undefined) {
+                    <label class="visually-hidden" [for]="'ingrediente-nombre-' + i.id">Nuevo nombre de {{ i.nombre }}</label>
+                    <input [id]="'ingrediente-nombre-' + i.id" class="form-control form-control-sm"
+                           [(ngModel)]="renombrando[i.id]" [maxlength]="maxNombre" (keydown.enter)="renombrar(i)">
+                  } @else {
+                    <div class="fw-semibold">{{ i.nombre }}</div>
+                  }
+                  <div class="small text-muted">
+                    {{ i.productos.length ? 'En ' + i.productos.join(', ') : 'Ningún producto lo lleva' }}
+                  </div>
+                </td>
+                <td>
+                  <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="'Estado de ' + i.nombre">
+                    @for (e of estados; track e.valor) {
+                      <button type="button" class="btn"
+                              [class.btn-success]="e.valor === 'DISPONIBLE' && i.estado === e.valor"
+                              [class.btn-warning]="e.valor === 'QUEDA_POCO' && i.estado === e.valor"
+                              [class.btn-danger]="e.valor === 'AGOTADO' && i.estado === e.valor"
+                              [class.btn-outline-secondary]="i.estado !== e.valor"
+                              [attr.aria-pressed]="i.estado === e.valor"
+                              [attr.data-testid]="'estado-' + i.id + '-' + e.valor"
+                              [disabled]="guardando === i.id" (click)="cambiarEstado(i, e.valor)">{{ e.texto }}</button>
+                    }
+                  </div>
+                </td>
+                @if (esAdmin) {
+                  <td class="text-end pe-4">
+                    @if (renombrando[i.id] !== undefined) {
+                      <div class="d-inline-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-primary" (click)="renombrar(i)" [disabled]="guardando === i.id">Guardar</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelarRenombrar(i)">Cancelar</button>
+                      </div>
+                    } @else {
+                      <div class="d-inline-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" (click)="empezarARenombrar(i)"
+                                [attr.aria-label]="'Renombrar ' + i.nombre">Renombrar</button>
+                        @if (!i.productos.length) {
+                          <button type="button" class="btn btn-sm btn-outline-danger" (click)="borrar(i)"
+                                  [disabled]="guardando === i.id" [attr.aria-label]="'Borrar ' + i.nombre">Borrar</button>
+                        }
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

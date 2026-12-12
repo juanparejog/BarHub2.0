@@ -284,22 +284,25 @@ public class PedidoServiceImpl implements PedidoService {
 
     /**
      * Los ingredientes que el cliente quita, con el nombre que les dio el bar y en su orden. Solo se
-     * puede quitar lo que el bar ha marcado como quitable; el precio no cambia.
+     * puede quitar lo que el bar ha marcado como quitable; el precio no cambia. Si el local lleva los
+     * ingredientes, los quitables agotados se quitan aunque el cliente no lo pida: la cocina lo ve en
+     * la comanda igual que si lo hubiera quitado el.
      */
-    private static String ingredientesQuitados(Producto producto, List<String> pedidos) {
-        if (pedidos == null || pedidos.isEmpty()) {
-            return null;
-        }
-        if (pedidos.size() > 20) {
+    private String ingredientesQuitados(Producto producto, List<String> pedidos) {
+        if (pedidos != null && pedidos.size() > 20) {
             throw new IllegalArgumentException("Linea de pedido no valida.");
+        }
+        List<String> agotados = stockService.ingredientesActivos() ? producto.quitablesAgotados() : List.of();
+        if ((pedidos == null || pedidos.isEmpty()) && agotados.isEmpty()) {
+            return null;
         }
         Map<String, String> quitables = (producto.getIngredientes() == null ? List.<IngredienteProducto>of()
                 : producto.getIngredientes()).stream()
                 .filter(IngredienteProducto::isQuitable)
                 .map(IngredienteProducto::getNombre)
                 .collect(Collectors.toMap(n -> n.toLowerCase(Locale.ROOT), Function.identity(), (a, b) -> a));
-        List<String> quitados = new ArrayList<>();
-        for (String pedido : pedidos) {
+        List<String> quitados = new ArrayList<>(agotados);
+        for (String pedido : pedidos == null ? List.<String>of() : pedidos) {
             String nombre = pedido == null ? null : quitables.get(pedido.strip().toLowerCase(Locale.ROOT));
             if (nombre == null) {
                 throw new IllegalArgumentException("No se puede quitar ese ingrediente de «" + producto.getNombre() + "».");

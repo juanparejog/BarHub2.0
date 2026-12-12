@@ -74,13 +74,35 @@ public class ProductoDto {
 
     /** Con el agotado segun el stock, si el local lo lleva. */
     public static List<ProductoDto> from(List<Producto> productos, boolean conStock) {
-        List<ProductoDto> dtos = from(productos);
-        if (conStock && productos != null) {
-            for (int i = 0; i < productos.size(); i++) {
-                dtos.get(i).setAgotado(productos.get(i).sinExistencias());
+        return from(productos, conStock, false);
+    }
+
+    /**
+     * Con el agotado segun el stock y, si el local lleva los ingredientes, segun sus ingredientes: uno
+     * que no se puede quitar agotado agota el producto, y cada ingrediente dice si esta agotado.
+     */
+    public static List<ProductoDto> from(List<Producto> productos, boolean conStock, boolean conIngredientes) {
+        List<ProductoDto> dtos = new ArrayList<>();
+        if (productos != null) {
+            for (Producto producto : productos) {
+                dtos.add(from(producto, conStock, conIngredientes));
             }
         }
         return dtos;
+    }
+
+    /** Un producto para la carta, con lo que tenga agotado (ver {@link #from(List, boolean, boolean)}). */
+    public static ProductoDto from(Producto producto, boolean conStock, boolean conIngredientes) {
+        ProductoDto dto = from(producto);
+        if (dto != null) {
+            dto.setAgotado(conStock && producto.sinExistencias()
+                    || conIngredientes && producto.ingredienteAgotado() != null);
+            if (conIngredientes && producto.getIngredientes() != null) {
+                dto.setIngredientes(producto.getIngredientes().stream()
+                        .map(i -> IngredienteDto.from(i, true)).toList());
+            }
+        }
+        return dto;
     }
 
     public static ProductoDto from(Producto producto) {

@@ -93,6 +93,7 @@ export class AjustesLocalComponent implements OnInit {
     cancelacionClienteMinutos: [2, [Validators.required, Validators.min(0), Validators.max(10)]],
     cuentaPorComensal: [true],
     stockProductos: [false],
+    ingredientesProveedores: [false],
     pagoEfectivo: [true],
     cajaActiva: [true],
     pantallaCocina: [true],
@@ -117,8 +118,11 @@ export class AjustesLocalComponent implements OnInit {
   errorCarga = '';
 
   ngOnInit(): void {
-    // La cuenta por comensal necesita los pedidos en mesa: sin ellos, apagada y sin poder encenderla
+    // La cuenta por comensal necesita los pedidos en mesa, y los ingredientes, el stock: sin ellos,
+    // apagadas y sin poder encenderlas
     this.formulario.controls.pedidoEnMesa.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.aplicarDependencias());
+    this.formulario.controls.stockProductos.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.aplicarDependencias());
     this.ajustesService.leer().subscribe({
       next: ajustes => {
@@ -218,12 +222,17 @@ export class AjustesLocalComponent implements OnInit {
 
   /** Las funciones que necesitan otra (como en el servidor): sin lo que necesitan, apagadas y bloqueadas. */
   aplicarDependencias(): void {
-    const comensal = this.formulario.controls.cuentaPorComensal;
-    if (this.formulario.controls.pedidoEnMesa.value) {
-      comensal.enable({ emitEvent: false });
+    this.depende(this.formulario.controls.cuentaPorComensal, this.formulario.controls.pedidoEnMesa.value);
+    this.depende(this.formulario.controls.ingredientesProveedores, this.formulario.controls.stockProductos.value);
+  }
+
+  /** Con lo que necesita encendido, se puede cambiar; sin ello, apagada y bloqueada. */
+  private depende(funcion: AbstractControl<boolean | null>, requisito: boolean | null): void {
+    if (requisito) {
+      funcion.enable({ emitEvent: false });
     } else {
-      comensal.setValue(false, { emitEvent: false });
-      comensal.disable({ emitEvent: false });
+      funcion.setValue(false, { emitEvent: false });
+      funcion.disable({ emitEvent: false });
     }
   }
 
@@ -271,6 +280,7 @@ export class AjustesLocalComponent implements OnInit {
     valores['cancelacionClienteMinutos'] = a.cancelacionClienteMinutos ?? 2;
     valores['cuentaPorComensal'] = a.cuentaPorComensal !== false;
     valores['stockProductos'] = a.stockProductos === true;
+    valores['ingredientesProveedores'] = a.ingredientesProveedores === true;
     return valores as ValoresFormulario;
   }
 

@@ -6,6 +6,7 @@ import com.daw2.barhub.auditoria.Auditoria;
 import com.daw2.barhub.model.entity.DetallePedido;
 import com.daw2.barhub.model.entity.Pedido;
 import com.daw2.barhub.model.entity.Producto;
+import com.daw2.barhub.model.enums.EstadoIngrediente;
 import com.daw2.barhub.model.repository.ExistenciasProducto;
 import com.daw2.barhub.model.repository.ProductoRepository;
 import com.daw2.barhub.tiemporeal.CambioEnTiempoReal;
@@ -19,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Stock de los productos, si el local lo lleva ({@link Funcion#STOCK_PRODUCTOS}). Cada producto puede
@@ -28,6 +30,9 @@ import java.util.Objects;
  * una sola sentencia en la base de datos ({@code stock >= cantidad}), asi que dos clientes no se llevan
  * la ultima a la vez. Vuelven al cancelarlo. Con la funcion apagada todo se puede pedir, no se descuenta
  * nada y los datos se guardan.
+ *
+ * <p>Si ademas lleva los ingredientes ({@link Funcion#INGREDIENTES_PROVEEDORES}), un producto con un
+ * ingrediente agotado que no se puede quitar tampoco se puede pedir (ver IngredienteService).
  */
 @Service
 public class StockService {
@@ -47,21 +52,24 @@ public class StockService {
         this.eventos = eventos;
     }
 
-    /** El stock de un producto como lo ve el personal. */
+    /**
+     * El stock de un producto como lo ve el personal.
+     *
+     * @param ingredienteAgotado el ingrediente que no se puede quitar y se ha agotado (el producto no se
+     *                           puede pedir por el), o null; solo si el local lleva los ingredientes
+     */
     public record StockDto(Long id, String nombre, String tipoProducto, String imagen, boolean agotado,
-                           Integer unidades, Integer minimo, boolean bajoMinimo, boolean sinExistencias) {
-
-        static StockDto from(Producto p) {
-            return from(p, p.getStock());
-        }
+                           Integer unidades, Integer minimo, boolean bajoMinimo, boolean sinExistencias,
+                           String ingredienteAgotado) {
 
         /** Con estas unidades en lugar de las que tenga el producto en memoria. */
-        static StockDto from(Producto p, Integer unidades) {
+        static StockDto from(Producto p, Integer unidades, boolean conIngredientes) {
             boolean bajo = unidades != null && p.getStockMinimo() != null && unidades <= p.getStockMinimo();
-            boolean sin = p.isAgotado() || (unidades != null && unidades <= 0);
+            String ingrediente = conIngredientes ? p.ingredienteAgotado() : null;
+            boolean sin = p.isAgotado() || (unidades != null && unidades <= 0) || ingrediente != null;
             return new StockDto(p.getId(), p.getNombre(),
                     p.getTipoProducto() == null ? null : p.getTipoProducto().name(), p.getImagen(),
-                    p.isAgotado(), unidades, p.getStockMinimo(), bajo, sin);
+                    p.isAgotado(), unidades, p.getStockMinimo(), bajo, sin, ingrediente);
         }
     }
 
@@ -76,6 +84,11 @@ public class StockService {
         return reglasDelLocal.stockActivo();
     }
 
+    /** Si ademas cuentan los ingredientes agotados (necesita el stock encendido). */
+    public boolean ingredientesActivos() {
+        return reglasDelLocal.ingredientesActivos();
+    }
+
     // ---------- pedidos ----------
 
     /**
@@ -87,6 +100,7 @@ public class StockService {
         if (!activo()) {
             return;
         }
+        comprobarIngredientes(pedido);
         for (Map.Entry<Long, Integer> linea : cantidades(pedido).entrySet()) {
             ExistenciasProducto hay = productos.existencias(linea.getKey())
                     .orElseThrow(() -> new IllegalArgumentException("Producto no valido."));
@@ -106,6 +120,7 @@ public class StockService {
         if (!activo()) {
             return false;
         }
+        comprobarIngredientes(pedido);
         for (Map.Entry<Long, Integer> linea : cantidades(pedido).entrySet()) {
             if (productos.descontarStock(linea.getKey(), linea.getValue()) == 0) {
                 ExistenciasProducto hay = productos.existencias(linea.getKey())
@@ -131,6 +146,23 @@ public class StockService {
         pedido.setStockDescontado(false);
     }
 
+    /**
+     * Que ningun producto del pedido lleve un ingrediente agotado que no se puede quitar. Los quitables
+     * agotados no paran el pedido: la linea ya va sin ellos.
+     */
+    private void comprobarIngredientes(Pedido pedido) {
+        if (!ingredientesActivos()) {
+            return;
+        }
+        for (DetallePedido linea : pedido.getDetalles()) {
+            String falta = linea.getProducto().ingredienteAgotado();
+            if (falta != null) {
+                throw new StockInsuficienteException("«" + linea.getProducto().getNombre()
+                        + "» no se puede pedir ahora: se ha acabado «" + falta + "».");
+            }
+        }
+    }
+
     /** «Solo quedan 2 de Coca-Cola.» o «Tortilla está agotado.» */
     static String falta(ExistenciasProducto hay) {
         if (hay.agotado() || hay.stock() == null || hay.stock() <= 0) {
@@ -150,10 +182,21 @@ public class StockService {
 
     // ---------- carta ----------
 
-    /** Ids de lo que la carta ensena como agotado; vacia con la funcion apagada. */
+    /**
+     * Ids de lo que la carta ensena como agotado (tambien por un ingrediente fijo agotado, si el local
+     * lleva los ingredientes); vacia con la funcion apagada.
+     */
     @Transactional(readOnly = true)
     public List<Long> sinExistencias() {
-        return activo() ? productos.idsSinExistencias() : List.of();
+        if (!activo()) {
+            return List.of();
+        }
+        if (!ingredientesActivos()) {
+            return productos.idsSinExistencias();
+        }
+        return Stream.concat(productos.idsSinExistencias().stream(),
+                        productos.idsConIngredienteFijoEn(EstadoIngrediente.AGOTADO).stream())
+                .distinct().sorted().toList();
     }
 
     // ---------- pantalla de stock ----------
@@ -161,9 +204,10 @@ public class StockService {
     @Transactional(readOnly = true)
     public List<StockDto> listar() {
         comprobarActivo();
+        boolean conIngredientes = ingredientesActivos();
         return productos.findAll().stream()
                 .sorted(Comparator.comparing(Producto::getNombre, String.CASE_INSENSITIVE_ORDER))
-                .map(StockDto::from)
+                .map(p -> StockDto.from(p, p.getStock(), conIngredientes))
                 .toList();
     }
 
@@ -187,7 +231,8 @@ public class StockService {
             Auditoria.detalle(producto.getNombre() + ": " + antes + " a " + despues);
             avisar(id);
         }
-        return StockDto.from(productos.save(producto));
+        Producto guardado = productos.save(producto);
+        return StockDto.from(guardado, guardado.getStock(), ingredientesActivos());
     }
 
     /** Suma o resta unidades (+1, -1...) sin pisar lo que se haya vendido mientras tanto. */
@@ -209,7 +254,7 @@ public class StockService {
         Auditoria.detalle(hay.nombre() + ": " + (hay.stock() - cantidad) + " a " + hay.stock() + " unidades");
         avisar(id);
         // La sesion aun tiene las unidades de antes: se responde con las de la base de datos
-        return StockDto.from(producto, hay.stock());
+        return StockDto.from(producto, hay.stock(), ingredientesActivos());
     }
 
     private void comprobarActivo() {

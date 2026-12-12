@@ -88,6 +88,15 @@ public class ReglasDelLocal {
         return activa(Funcion.STOCK_PRODUCTOS);
     }
 
+    /**
+     * Si el local lleva el catalogo de ingredientes con sus agotados. Necesita el stock de productos:
+     * sin el, los ingredientes son solo informativos aunque la casilla siguiera marcada.
+     */
+    public boolean ingredientesActivos() {
+        AjustesLocalDto a = ajustes.obtener();
+        return Funcion.INGREDIENTES_PROVEEDORES.activa(a) && Funcion.STOCK_PRODUCTOS.activa(a);
+    }
+
     /** false si el local no usa cuentas de cliente: se pide sin registrarse. */
     public boolean admiteCuentasDeCliente() {
         return activa(Funcion.CUENTAS_CLIENTE);

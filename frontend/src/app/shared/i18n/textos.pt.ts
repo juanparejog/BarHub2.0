@@ -131,6 +131,7 @@ export const PT: Record<Clave, string> = {
   'carta.ficha.cerrar': 'Fechar',
   'carta.ficha.ingredientes': 'Ingredientes',
   'carta.ficha.quitarAyuda': 'Desmarque o que não quiser.',
+  'carta.ficha.ingredienteAgotado': '{ingrediente} (esgotado)',
   'carta.ficha.nota': 'Nota para a cozinha (opcional)',
   'carta.ficha.notaEjemplo': 'Por exemplo: mal passado',
   'carta.ficha.trazas': 'Retirar um ingrediente não elimina vestígios. Se tem alguma alergia, informe o pessoal.',
