@@ -194,4 +194,19 @@ describe('AjustesLocalComponent', () => {
     componente.subirImagen('logo', { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })], value: '' } } as unknown as Event);
     expect(componente.errorImagen).toBe('El archivo no es una imagen valida');
   });
+
+  it('la cuenta por comensal se apaga y se bloquea sin pedidos en mesa, y se envía apagada', () => {
+    leer.mockReturnValue(of(ajustesDePrueba({ pedidoEnMesa: false, cuentaPorComensal: true })));
+    guardar.mockImplementation((a: AjustesLocal) => of(a));
+    const fixture = crear();
+    const formulario = fixture.componentInstance.formulario;
+
+    expect(formulario.controls.cuentaPorComensal.disabled).toBe(true);
+    expect(formulario.controls.cuentaPorComensal.value).toBe(false);
+    fixture.componentInstance.guardar();
+    expect(guardar.mock.calls[0][0].cuentaPorComensal).toBe(false);
+
+    formulario.controls.pedidoEnMesa.setValue(true);
+    expect(formulario.controls.cuentaPorComensal.enabled).toBe(true);
+  });
 });

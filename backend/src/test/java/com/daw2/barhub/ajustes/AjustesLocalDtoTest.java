@@ -138,6 +138,41 @@ class AjustesLocalDtoTest {
     }
 
     @Test
+    void unaFuncionEncendidaNecesitaLoQueUsa() {
+        // La cuenta por comensal sin pedidos en mesa no se guarda; apagada, si
+        assertThat(errores(con("pedidoEnMesa", false)))
+                .contains("«Cuenta de la mesa por comensal» necesita «Pedido en mesa con QR»: actívalo o desactiva la función.");
+        AjustesLocalDto sinMesa = con("pedidoEnMesa", false);
+        assertThat(errores(sinMesaYSinComensal(sinMesa))).isEmpty();
+        // Si no llega, va encendida solo si el local acepta pedidos en mesa
+        assertThat(con("cuentaPorComensal", null).normalizado().cuentaPorComensal()).isTrue();
+        assertThat(sinComensalVacio(sinMesa).normalizado().cuentaPorComensal()).isFalse();
+    }
+
+    private static AjustesLocalDto sinMesaYSinComensal(AjustesLocalDto sinMesa) {
+        return conCampo(sinMesa, "cuentaPorComensal", false);
+    }
+
+    private static AjustesLocalDto sinComensalVacio(AjustesLocalDto sinMesa) {
+        return conCampo(sinMesa, "cuentaPorComensal", null);
+    }
+
+    private static AjustesLocalDto conCampo(AjustesLocalDto base, String campo, Object valor) {
+        var componentes = AjustesLocalDto.class.getRecordComponents();
+        Object[] valores = new Object[componentes.length];
+        Class<?>[] tipos = new Class<?>[componentes.length];
+        try {
+            for (int i = 0; i < componentes.length; i++) {
+                tipos[i] = componentes[i].getType();
+                valores[i] = componentes[i].getName().equals(campo) ? valor : componentes[i].getAccessor().invoke(base);
+            }
+            return AjustesLocalDto.class.getDeclaredConstructor(tipos).newInstance(valores);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
     void elPedidoMinimoADomicilioVaDe0A500ConDosDecimalesY0EsNoTenerlo() {
         assertThat(validos().domicilioMinimo()).isEqualByComparingTo("10");
         assertThat(validos().domicilioExigeComida()).isTrue();

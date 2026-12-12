@@ -189,6 +189,7 @@ export const EN: Record<Clave, string> = {
   'confirmar.total': 'Total to pay',
   'confirmar.metodo': 'Choose how to pay',
   'confirmar.efectivo': 'Cash / card machine at the table',
+  'funcion.desactivada': 'This part of the website is not available at this venue.',
   'confirmar.alFinal': 'On the bill: pay at the end',
   'confirmar.alFinal.ayuda': 'Pay the waiter when you finish, in cash or by card. You can keep ordering on the same bill.',
   'confirmar.tarjetaYa': 'Pay now by card',

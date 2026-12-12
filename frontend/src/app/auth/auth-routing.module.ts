@@ -7,10 +7,12 @@ import { RecuperarComponent } from './correo/recuperar.component';
 import { RestablecerComponent } from './correo/restablecer.component';
 import { ConfirmarCambioCorreoComponent } from './correo/confirmar-cambio-correo.component';
 import { DosFactoresComponent } from './dos-factores/dos-factores.component';
+import { funcionGuard } from '../shared/funciones';
 
 const routes: Routes = [
   { path: 'login', component: LoginComponent },
-  { path: 'register', component: RegisterComponent },
+  // Sin cuentas de cliente en el local no hay registro
+  { path: 'register', component: RegisterComponent, canActivate: [funcionGuard], data: { funcion: 'cuentasCliente' } },
   // Segundo paso del login (el desafio llega en el estado del historial)
   { path: '2fa', component: DosFactoresComponent },
   // Enlaces de los correos (el token va en el fragmento: #token=...)

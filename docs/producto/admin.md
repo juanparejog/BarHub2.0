@@ -12,6 +12,7 @@ Esta guía describe las funciones exclusivas del rol de administrador. Además d
 6. [Registro de jornada](#6-registro-de-jornada)
 7. [Auditoría](#7-auditoría)
 8. [Acciones protegidas](#8-acciones-protegidas)
+9. [Funciones del local](#9-funciones-del-local)
 
 ---
 
@@ -256,3 +257,17 @@ Por defecto se ven los últimos 7 días, con los mismos rangos rápidos que el r
 ## 8. Acciones protegidas
 
 Algunas acciones piden **confirmar que eres tú** (el código de la app o, sin la verificación en dos pasos, la contraseña) si han pasado más de 5 minutos desde que se inició sesión o desde la última confirmación: crear y borrar usuarios, editar a otro usuario (sus datos, su contraseña o sus roles), restablecer la verificación en dos pasos de un empleado, y las acciones delicadas del propio perfil (cambiar el correo, descargar los datos, cambiar la verificación en dos pasos). Así, una sesión que se haya quedado abierta en otro ordenador no basta para hacerlas.
+
+## 9. Funciones del local
+
+En **Admin → Ajustes del local**, la sección **Funciones** enciende o apaga las partes grandes de BarHub. Una función apagada no sale en el menú, su pantalla no abre aunque se escriba la dirección (se vuelve al inicio con un aviso) y el servidor la rechaza. Apagarla no borra nada: al encenderla, sus datos vuelven.
+
+| Función | Apagada |
+| :--- | :--- |
+| **Pantalla de comandas en cocina o barra** | No hay pantalla de comandas: los pedidos se avanzan y se cancelan desde la sala (**Estado mesas**, «Pedidos en curso») |
+| **Caja de BarHub** | El local cobra con su TPV: no hay caja ni recuento, y el ticket sale como resumen del pedido |
+| **Cuentas de cliente** | No hay registro: los clientes piden sin cuenta y siguen su pedido por su enlace |
+| **Cuenta de la mesa por comensal** | No se pide el nombre al pedir en mesa y la cuenta se cobra entera. Necesita **Pedido en mesa con QR**: sin él se apaga sola y no se puede encender |
+| **Carrusel de fotos en la portada** | La portada no enseña las fotos grandes |
+
+Las formas de pedir y de pagar (en mesa, para recoger, a domicilio y sus condiciones, efectivo y los minutos para que el cliente cancele) están en la sección **Pedidos y pagos**.

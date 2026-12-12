@@ -1,0 +1,71 @@
+@if (visible) {
+  <section class="pedidos-en-sala mt-5" aria-labelledby="titulo-pedidos-en-sala">
+    <header class="mb-3">
+      <h3 class="titulo-pedidos-en-sala" id="titulo-pedidos-en-sala">
+        <span class="material-icons align-middle me-1" aria-hidden="true">room_service</span>
+        Pedidos en curso
+      </h3>
+      <p class="text-muted small mb-0">
+        El local no usa pantalla de cocina: pasa aquí cada pedido al siguiente paso para que el cliente lo vea en su
+        seguimiento y la cuenta de la mesa se pueda cerrar.
+      </p>
+    </header>
+
+    @if (!pedidos.length) {
+      <p class="text-muted small" data-testid="sin-pedidos-en-sala">No hay pedidos en curso.</p>
+    }
+
+    <div class="row g-3">
+      @for (pedido of pedidos; track pedido.id) {
+        <div class="col-12 col-md-6 col-xl-4">
+          <article class="pedido-sala" [ngClass]="claseTipo(pedido.tipo_pedido)" [attr.data-testid]="'pedido-sala-' + pedido.id">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <h4 class="pedido-sala-numero mb-0">Pedido #{{ pedido.id }}</h4>
+                <span class="small text-muted">{{ ubicacion(pedido) }} · {{ pedido.fecha | date:'HH:mm' }}</span>
+              </div>
+              <span class="badge" [ngClass]="claseEstado(pedido.estado)">{{ nombreEstado(pedido.estado) }}</span>
+            </div>
+            <ul class="pedido-sala-lineas">
+              @for (linea of pedido.detalles; track $index) {
+                <li>{{ linea.cantidad }} × {{ nombreProducto(linea) }}
+                  @if (linea.sin?.length) { <small class="text-muted">(sin {{ linea.sin.join(', ') }})</small> }
+                  @if (linea.nota) { <small class="text-muted d-block">{{ linea.nota }}</small> }
+                </li>
+              }
+            </ul>
+
+            @if (cancelacionDe(pedido); as c) {
+              <form class="pedido-sala-cancelar" (ngSubmit)="confirmarCancelacion(pedido)">
+                <label class="small fw-semibold" [for]="'motivo-sala-' + pedido.id">Motivo de la cancelación</label>
+                <select class="form-select form-select-sm" [id]="'motivo-sala-' + pedido.id" name="motivo"
+                  [(ngModel)]="c.motivo" required>
+                  <option value="" disabled>Elige el motivo</option>
+                  @for (motivo of motivos; track motivo) {
+                    <option [value]="motivo">{{ nombreMotivo(motivo) }}</option>
+                  }
+                </select>
+                <input class="form-control form-control-sm mt-2" name="nota" maxlength="140" placeholder="Nota (opcional)"
+                  [(ngModel)]="c.nota" [attr.aria-label]="'Nota de la cancelación del pedido ' + pedido.id">
+                <div class="d-flex gap-2 mt-2">
+                  <button type="submit" class="btn btn-sm btn-danger" [disabled]="!c.motivo || c.enviando">Cancelar pedido</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cerrarCancelacion()">Volver</button>
+                </div>
+              </form>
+            } @else {
+              <div class="d-flex flex-wrap gap-2">
+                @for (paso of siguientes(pedido); track paso) {
+                  <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="guardando === pedido.id"
+                    (click)="avanzar(pedido, paso)">
+                    {{ nombreEstado(paso) }}
+                  </button>
+                }
+                <button type="button" class="btn btn-sm btn-link text-danger ms-auto" (click)="abrirCancelacion(pedido)">Cancelar</button>
+              </div>
+            }
+          </article>
+        </div>
+      }
+    </div>
+  </section>
+}

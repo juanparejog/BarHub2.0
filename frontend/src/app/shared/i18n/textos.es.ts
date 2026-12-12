@@ -197,6 +197,7 @@ export const ES = {
   'confirmar.total': 'Total a Pagar',
   'confirmar.metodo': 'Selecciona Método de Pago',
   'confirmar.efectivo': 'Efectivo / TPV en Mesa',
+  'funcion.desactivada': 'Esta parte de la web no está disponible en este local.',
   'confirmar.alFinal': 'A la cuenta: pago al final',
   'confirmar.alFinal.ayuda': 'Pagas al camarero al terminar, en efectivo o con tarjeta. Puedes seguir pidiendo a la misma cuenta.',
   'confirmar.tarjetaYa': 'Pagar ahora con tarjeta',

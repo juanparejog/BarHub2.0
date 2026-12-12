@@ -111,7 +111,9 @@
         @if (!sesionIniciada) {
           <div class="auth-buttons d-flex align-items-center">
             <a class="nav-link btn-login" routerLink="/auth/login">{{ 'menu.iniciarSesion' | t }}</a>
-            <a class="btn btn-primary custom-btn-register ms-lg-2" routerLink="/auth/register">{{ 'menu.registrarse' | t }}</a>
+            @if (ajustes()?.cuentasCliente !== false) {
+              <a class="btn btn-primary custom-btn-register ms-lg-2" routerLink="/auth/register">{{ 'menu.registrarse' | t }}</a>
+            }
           </div>
         }
 

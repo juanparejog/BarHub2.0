@@ -1,5 +1,6 @@
 package com.daw2.barhub.controller;
 
+import com.daw2.barhub.ajustes.Funcion;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditar;
@@ -43,7 +44,7 @@ public class CajaController {
                                        Authentication authentication) {
         if (!reglasDelLocal.cajaActiva()) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(ErrorDto.from("La caja está desactivada en los ajustes del local: el cobro se hace con el TPV del bar."));
+                    .body(ErrorDto.from(Funcion.CAJA.desactivada()));
         }
         try {
             return ResponseEntity.status(HttpStatus.CREATED).body(cajaService.abrirCaja(dto, authentication.getName()));

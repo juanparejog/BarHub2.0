@@ -186,7 +186,8 @@ public class PedidoServiceImpl implements PedidoService {
             pedido.setMesa(mesa);
             // Se suma a la cuenta abierta de la mesa o abre una; una mesa reservada no admite pedidos
             pedido.setCuenta(cuentaService.paraPedidoEnMesa(mesa));
-            pedido.setComensal(CuentaService.nombreLimpio(pedidoDto.getComensal()));
+            // El nombre del comensal solo si el local separa la cuenta por comensal
+            pedido.setComensal(reglasDelLocal.cuentaPorComensal() ? CuentaService.nombreLimpio(pedidoDto.getComensal()) : null);
             pedido.setComensalId(pedido.getComensal() == null ? null : CuentaService.idComensalLimpio(pedidoDto.getComensalId()));
         } else {
             throw new IllegalArgumentException("Debes seleccionar un tipo de pedido valido (MESA, DOMICILIO o RECOGER).");

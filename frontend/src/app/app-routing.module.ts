@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
 import { RoleGuard } from './auth/role.guard';
+import { funcionGuard } from './shared/funciones';
 
 import { CartaComponent } from './public/carta/carta.component';
 import { ContactoComponent } from './public/contacto/contacto.component';
@@ -27,11 +28,11 @@ const routes: Routes = [
 
   // Módulos perezosos (Lazy Loading)
   { path: 'auth', loadChildren: () => import('./auth/auth.module').then(m => m.AuthModule) },
-  { 
-    path: 'admin', 
+  {
+    path: 'admin',
     loadChildren: () => import('./admin/admin.module').then(m => m.AdminModule),
-    canActivate: [RoleGuard], 
-    data: { roles: ['ROLE_ADMIN'] } 
+    canActivate: [RoleGuard],
+    data: { roles: ['ROLE_ADMIN'] }
   },
 
   // Rutas Públicas y Clientes
@@ -55,29 +56,29 @@ const routes: Routes = [
   },
 
   // Rutas Empleados / Personal
-  { 
-    path: 'empleado/gestionar-comandas', 
-    component: GestionarComandasComponent, 
-    canActivate: [RoleGuard], 
-    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] } 
+  {
+    path: 'empleado/gestionar-comandas',
+    component: GestionarComandasComponent,
+    canActivate: [RoleGuard, funcionGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'pantallaCocina' }
   },
-  { 
-    path: 'empleado/gestionar-mesas', 
-    component: GestionarMesasEmpleadoComponent, 
-    canActivate: [RoleGuard], 
-    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] } 
+  {
+    path: 'empleado/gestionar-mesas',
+    component: GestionarMesasEmpleadoComponent,
+    canActivate: [RoleGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] }
   },
-  { 
-    path: 'empleado/gestionar-pagos', 
-    component: GestionarPagosEfectivoComponent, 
-    canActivate: [RoleGuard], 
-    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] } 
+  {
+    path: 'empleado/gestionar-pagos',
+    component: GestionarPagosEfectivoComponent,
+    canActivate: [RoleGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] }
   },
-  { 
-    path: 'empleado/gestionar-caja', 
-    component: GestionarCajaComponent, 
-    canActivate: [RoleGuard], 
-    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] } 
+  {
+    path: 'empleado/gestionar-caja',
+    component: GestionarCajaComponent,
+    canActivate: [RoleGuard, funcionGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'cajaActiva' }
   },
 
   // Comodín para URLs no encontradas

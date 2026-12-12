@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AjustesLocal, AjustesService, HuecoImagen, contraste, rutaImagen } from '../../../services/ajustes.service';
@@ -65,6 +66,7 @@ export class AjustesLocalComponent implements OnInit {
   private readonly ajustesService = inject(AjustesService);
   private readonly dialogService = inject(DialogService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly formulario = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.maxLength(80)]],
@@ -114,10 +116,14 @@ export class AjustesLocalComponent implements OnInit {
   errorCarga = '';
 
   ngOnInit(): void {
+    // La cuenta por comensal necesita los pedidos en mesa: sin ellos, apagada y sin poder encenderla
+    this.formulario.controls.pedidoEnMesa.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.aplicarDependencias());
     this.ajustesService.leer().subscribe({
       next: ajustes => {
         this.ajustesActuales = ajustes;
         this.formulario.reset(this.aFormulario(ajustes));
+        this.aplicarDependencias();
         this.cargando = false;
       },
       error: () => {
@@ -207,6 +213,17 @@ export class AjustesLocalComponent implements OnInit {
       }
     }
     return avisos;
+  }
+
+  /** Las funciones que necesitan otra (como en el servidor): sin lo que necesitan, apagadas y bloqueadas. */
+  aplicarDependencias(): void {
+    const comensal = this.formulario.controls.cuentaPorComensal;
+    if (this.formulario.controls.pedidoEnMesa.value) {
+      comensal.enable({ emitEvent: false });
+    } else {
+      comensal.setValue(false, { emitEvent: false });
+      comensal.disable({ emitEvent: false });
+    }
   }
 
   /** true si no hay ninguna forma de pedir marcada. */

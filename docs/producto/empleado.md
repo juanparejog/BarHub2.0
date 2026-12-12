@@ -95,6 +95,10 @@ Los empleados solo reservan o quitan la reserva; crear mesas, cambiar su código
 
 La cuenta se actualiza sola cuando llega un pedido nuevo o la cobra otro empleado. Los pedidos cancelados salen aparte y no cuentan en el total.
 
+### 2.2.2. Pedidos en curso (sin pantalla de cocina)
+
+Si el local no usa la pantalla de comandas (ajuste **Pantalla de comandas en cocina o barra** desactivado), el menú no enseña **Comandas** y la sala muestra debajo de las mesas los **pedidos en curso**: en mesa, para recoger y a domicilio, del más antiguo al más nuevo, con lo que llevan. Cada uno tiene un botón por cada paso que le queda (por ejemplo **Preparado** y **Servido**; se puede saltar al último) y **Cancelar**, que pide el motivo y una nota opcional como en las comandas. Así el cliente ve su pedido avanzar en el seguimiento y la cuenta de la mesa se puede cerrar. La lista se actualiza sola.
+
 ### 2.3. Código QR
 
 <p align="center">

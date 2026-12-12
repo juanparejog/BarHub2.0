@@ -1,5 +1,6 @@
 package com.daw2.barhub.service;
 
+import com.daw2.barhub.ajustes.Funcion;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auditoria.Auditoria;
 import com.daw2.barhub.model.dto.PedidoDto;
@@ -132,6 +133,9 @@ public class CuentaService {
     public Resumen cobrar(long id, MetodoCobro metodo, String clave) {
         if (metodo == null) {
             throw new IllegalArgumentException("Indica cómo se cobra: EFECTIVO o DATAFONO.");
+        }
+        if (clave != null && !reglasDelLocal.cuentaPorComensal()) {
+            throw new IllegalStateException(Funcion.CUENTA_POR_COMENSAL.desactivada());
         }
         Cuenta cuenta = abierta(id);
         List<Pedido> aCobrar = pedidoRepository.findByCuentaIdOrderByFechaAscIdAsc(cuenta.getId()).stream()

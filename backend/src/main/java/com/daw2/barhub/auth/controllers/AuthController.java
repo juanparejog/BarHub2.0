@@ -1,5 +1,6 @@
 package com.daw2.barhub.auth.controllers;
 
+import com.daw2.barhub.ajustes.Funcion;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditar;
@@ -445,7 +446,7 @@ public class AuthController {
           Auditoria.usuario(null, signUpRequest.getUsername());
           if (!reglasDelLocal.admiteCuentasDeCliente()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(new MessageResponse("Este local no tiene cuentas de cliente: puedes pedir sin registrarte."));
+                .body(new MessageResponse(Funcion.CUENTAS_CLIENTE.desactivada()));
           }
           if (userRepository.existsByUsername(signUpRequest.getUsername())) {
             return ResponseEntity.badRequest()

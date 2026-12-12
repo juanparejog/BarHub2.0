@@ -189,6 +189,7 @@ export const PT: Record<Clave, string> = {
   'confirmar.total': 'Total a pagar',
   'confirmar.metodo': 'Escolha o método de pagamento',
   'confirmar.efectivo': 'Dinheiro / multibanco na mesa',
+  'funcion.desactivada': 'Esta parte do site não está disponível neste local.',
   'confirmar.alFinal': 'Na conta: pagar no fim',
   'confirmar.alFinal.ayuda': 'Paga ao empregado no fim, em dinheiro ou com cartão. Pode continuar a pedir para a mesma conta.',
   'confirmar.tarjetaYa': 'Pagar agora com cartão',

@@ -121,7 +121,8 @@ public record AjustesLocalDto(
                 logo, fotoCarrusel1, fotoCarrusel2, fotoCarrusel3, fotoInterior,
                 importe(domicilioMinimo), Boolean.TRUE.equals(domicilioExigeComida),
                 cancelacionClienteMinutos == null ? CANCELACION_POR_DEFECTO : cancelacionClienteMinutos,
-                cuentaPorComensal == null || cuentaPorComensal);
+                // Si no llega: encendida si el local acepta pedidos en mesa, que es lo que necesita
+                cuentaPorComensal == null ? Boolean.TRUE.equals(pedidoEnMesa) : cuentaPorComensal);
     }
 
     /** Lo que no se puede guardar, en frases para el administrador. Vacia si se puede guardar. Sobre el normalizado. */
@@ -150,6 +151,13 @@ public record AjustesLocalDto(
         red(errores, x, "X", "x.com", "twitter.com");
 
         casillas(errores);
+        // Una funcion encendida sin lo que necesita (la cuenta por comensal sin pedidos en mesa)
+        for (Funcion funcion : Funcion.values()) {
+            String falta = funcion.faltaRequisito(this);
+            if (falta != null) {
+                errores.add(falta);
+            }
+        }
         if (domicilioMinimo != null && (domicilioMinimo.signum() < 0 || domicilioMinimo.compareTo(MAX_MINIMO_DOMICILIO) > 0
                 || domicilioMinimo.scale() > 2)) {
             errores.add("El pedido mínimo a domicilio tiene que estar entre 0 y " + MAX_MINIMO_DOMICILIO

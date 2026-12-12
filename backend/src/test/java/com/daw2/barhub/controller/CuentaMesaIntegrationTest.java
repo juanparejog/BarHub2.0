@@ -1,5 +1,8 @@
 package com.daw2.barhub.controller;
 
+import com.daw2.barhub.ajustes.AjustesLocal;
+import com.daw2.barhub.ajustes.AjustesLocalDto;
+import com.daw2.barhub.ajustes.AjustesLocalService;
 import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.EventoAuditoriaRepository;
 import com.daw2.barhub.auth.correo.CorreoService;
@@ -57,6 +60,8 @@ class CuentaMesaIntegrationTest {
     private MesaServiceImpl mesas;
     @Autowired
     private EventoAuditoriaRepository auditoria;
+    @Autowired
+    private AjustesLocalService ajustesLocal;
     @MockitoBean
     private CorreoService correo;
 
@@ -222,6 +227,31 @@ class CuentaMesaIntegrationTest {
 
         json(patch("/mesas/" + mesa.getId() + "/estado"), Map.of("estado", "DISPONIBLE"));
         assertThat((Object) JsonPath.read(pedir(mesa, "Juan", null, bravas, 1), "$.id")).isNotNull();
+    }
+
+    @Test
+    void sinLaCuentaPorComensalElNombreNoSeGuardaYLaCuentaSeCobraEntera() throws Exception {
+        AjustesLocalDto base = AjustesLocalDto.from(AjustesLocal.porDefecto());
+        var componentes = AjustesLocalDto.class.getRecordComponents();
+        Object[] valores = new Object[componentes.length];
+        Class<?>[] tipos = new Class<?>[componentes.length];
+        for (int i = 0; i < componentes.length; i++) {
+            tipos[i] = componentes[i].getType();
+            valores[i] = componentes[i].getName().equals("cuentaPorComensal") ? Boolean.FALSE
+                    : componentes[i].getAccessor().invoke(base);
+        }
+        ajustesLocal.guardar(AjustesLocalDto.class.getDeclaredConstructor(tipos).newInstance(valores));
+
+        assertThat((Object) JsonPath.read(pedir(mesa, "Juan", "movil-de-juan-1234", bravas, 1), "$.comensal")).isNull();
+        String cuenta = mvc.perform(get("/cuentas/mesa/" + mesa.getId()).with(CAMARERA))
+                .andExpect(jsonPath("$.porComensal").value(false))
+                .andExpect(jsonPath("$.comensales.length()").value(0))
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(cuenta, "$.id");
+        mvc.perform(post("/cuentas/" + id + "/cobrar").with(CAMARERA).contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("metodo", "EFECTIVO", "comensal", "n:juan"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(containsString("por comensal")));
     }
 
     @Test

@@ -113,35 +113,14 @@
     </fieldset>
 
     <fieldset class="crud-card ajustes-seccion">
-      <legend>Funciones</legend>
+      <legend>Pedidos y pagos</legend>
       <div class="row">
-        <div class="col-md-6 mb-2">
-          <div class="form-check form-switch">
-            <input id="aj-carrusel" formControlName="carrusel" class="form-check-input" type="checkbox">
-            <label for="aj-carrusel" class="form-check-label">Carrusel de fotos en la portada</label>
-          </div>
-          <div class="form-text ajustes-ayuda-casilla">Las fotos grandes de arriba de la portada.</div>
-        </div>
-        <div class="col-md-6 mb-2">
-          <div class="form-check form-switch">
-            <input id="aj-cuentasCliente" formControlName="cuentasCliente" class="form-check-input" type="checkbox">
-            <label for="aj-cuentasCliente" class="form-check-label">Cuentas de cliente</label>
-          </div>
-          <div class="form-text ajustes-ayuda-casilla">Sin ellas, la portada no ofrece registrarse y los clientes piden sin cuenta.</div>
-        </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
             <input id="aj-pedidoEnMesa" formControlName="pedidoEnMesa" class="form-check-input" type="checkbox">
             <label for="aj-pedidoEnMesa" class="form-check-label">Pedido en mesa con QR</label>
           </div>
           <div class="form-text ajustes-ayuda-casilla">El cliente pide desde su mesa escaneando el QR.</div>
-        </div>
-        <div class="col-md-6 mb-2">
-          <div class="form-check form-switch">
-            <input id="aj-cuentaPorComensal" formControlName="cuentaPorComensal" class="form-check-input" type="checkbox">
-            <label for="aj-cuentaPorComensal" class="form-check-label">Cuenta de la mesa por comensal</label>
-          </div>
-          <div class="form-text ajustes-ayuda-casilla">Cada cliente pone su nombre al pedir y la cuenta se puede pagar por separado.</div>
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
@@ -187,24 +166,62 @@
           <div id="aj-cancelacionClienteMinutos-ayuda" class="form-text">Desde su móvil, mientras el pedido sigue pendiente. Con 0, solo cancela el personal.</div>
           <div class="invalid-feedback">De 0 a 10 minutos.</div>
         </div>
-        <div class="col-md-6 mb-2">
-          <div class="form-check form-switch">
-            <input id="aj-cajaActiva" formControlName="cajaActiva" class="form-check-input" type="checkbox">
-            <label for="aj-cajaActiva" class="form-check-label">Caja de BarHub</label>
-          </div>
-          <div class="form-text ajustes-ayuda-casilla">Desactívala si cobras con tu TPV: BarHub se queda con los pedidos y las comandas.</div>
-        </div>
+      </div>
+      @if (sinFormaDePedir) {
+        <p class="text-danger small mb-0" role="alert">Tiene que haber al menos una forma de pedir.</p>
+      }
+    </fieldset>
+
+    <fieldset class="crud-card ajustes-seccion">
+      <legend>Funciones</legend>
+      <p class="form-text mt-0">
+        Una función desactivada no sale en el menú, su pantalla no abre y el servidor la rechaza. Sus datos no se borran:
+        al activarla vuelven.
+      </p>
+      <div class="row">
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
             <input id="aj-pantallaCocina" formControlName="pantallaCocina" class="form-check-input" type="checkbox">
             <label for="aj-pantallaCocina" class="form-check-label">Pantalla de comandas en cocina o barra</label>
           </div>
-          <div class="form-text ajustes-ayuda-casilla">Los pedidos aparecen solos, sin recargar.</div>
+          <div class="form-text ajustes-ayuda-casilla">Los pedidos aparecen solos, sin recargar. Sin ella, los pasos de los pedidos se cambian desde la sala.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-cajaActiva" formControlName="cajaActiva" class="form-check-input" type="checkbox">
+            <label for="aj-cajaActiva" class="form-check-label">Caja de BarHub</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">Desactívala si cobras con tu TPV: BarHub se queda con los pedidos, las cuentas y las comandas.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-cuentasCliente" formControlName="cuentasCliente" class="form-check-input" type="checkbox">
+            <label for="aj-cuentasCliente" class="form-check-label">Cuentas de cliente</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">Sin ellas no hay registro: los clientes piden sin cuenta y siguen su pedido por su enlace.</div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-cuentaPorComensal" formControlName="cuentaPorComensal" class="form-check-input" type="checkbox"
+                   aria-describedby="aj-cuentaPorComensal-ayuda">
+            <label for="aj-cuentaPorComensal" class="form-check-label">Cuenta de la mesa por comensal</label>
+          </div>
+          <div id="aj-cuentaPorComensal-ayuda" class="form-text ajustes-ayuda-casilla">
+            @if (formulario.controls.pedidoEnMesa.value) {
+              Cada cliente pone su nombre al pedir y la cuenta se puede pagar por separado. Sin ella, la cuenta se cobra entera.
+            } @else {
+              Necesita «Pedido en mesa con QR».
+            }
+          </div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
+            <input id="aj-carrusel" formControlName="carrusel" class="form-check-input" type="checkbox">
+            <label for="aj-carrusel" class="form-check-label">Carrusel de fotos en la portada</label>
+          </div>
+          <div class="form-text ajustes-ayuda-casilla">Las fotos grandes de arriba de la portada.</div>
         </div>
       </div>
-      @if (sinFormaDePedir) {
-        <p class="text-danger small mb-0" role="alert">Tiene que haber al menos una forma de pedir.</p>
-      }
     </fieldset>
 
     <fieldset class="crud-card ajustes-seccion">

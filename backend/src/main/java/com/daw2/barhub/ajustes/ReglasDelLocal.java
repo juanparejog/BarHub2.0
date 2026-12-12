@@ -73,19 +73,24 @@ public class ReglasDelLocal {
         return String.format(Locale.forLanguageTag("es-ES"), "%.2f €", importe);
     }
 
+    /** Si el local tiene encendida esta funcion (ver {@link Funcion}). */
+    public boolean activa(Funcion funcion) {
+        return funcion.activa(ajustes.obtener());
+    }
+
     /** Si la cuenta de las mesas se separa por comensal (cada cliente pone su nombre al pedir). */
     public boolean cuentaPorComensal() {
-        return activo(ajustes.obtener().cuentaPorComensal());
+        return activa(Funcion.CUENTA_POR_COMENSAL);
     }
 
     /** false si el local no usa cuentas de cliente: se pide sin registrarse. */
     public boolean admiteCuentasDeCliente() {
-        return activo(ajustes.obtener().cuentasCliente());
+        return activa(Funcion.CUENTAS_CLIENTE);
     }
 
     /** false si el local cobra con su TPV y no usa la caja de BarHub. */
     public boolean cajaActiva() {
-        return activo(ajustes.obtener().cajaActiva());
+        return activa(Funcion.CAJA);
     }
 
     /** Las casillas de los ajustes nunca llegan vacías de la base de datos; si llegara una, cuenta como no. */

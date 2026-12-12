@@ -190,7 +190,8 @@ class ReglasDelLocalIntegrationTest {
 
     @Test
     void sinPedidosParaRecogerNiEnMesaTampoco() throws Exception {
-        ajustesCon(Map.of("pedidoRecoger", false, "pedidoEnMesa", false));
+        // Sin pedidos en mesa tampoco hay cuenta por comensal: la necesita
+        ajustesCon(Map.of("pedidoRecoger", false, "pedidoEnMesa", false, "cuentaPorComensal", false));
 
         mvc.perform(post("/pedidos").contentType(MediaType.APPLICATION_JSON).content(pedido("RECOGER", "EFECTIVO")))
                 .andExpect(status().isBadRequest())

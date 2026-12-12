@@ -189,6 +189,8 @@ Las imágenes del local se guardan en `app.upload.local` (`/data/uploads/local/`
 
 El servidor también los respeta (`ReglasDelLocal`), no solo la web: rechaza los pedidos de una forma que el local no acepta y en efectivo si solo acepta tarjeta (`400`), los pedidos a domicilio cuyos productos no llegan al mínimo o que son solo bebidas si el local lo pide (`400`, con los precios de la carta, no con los del navegador; y antes de cobrar, en el intento de pago), el registro de clientes sin cuentas de cliente (`403`) y abrir la caja si el local cobra con su TPV (`409`). Cerrar una caja abierta se deja siempre.
 
+**Funciones.** Las partes grandes de BarHub que el local enciende o apaga están en el enumerado `Funcion` (paquete `ajustes`): pantalla de cocina, caja de BarHub, cuentas de cliente y cuenta de la mesa por comensal. Cada una sabe su casilla de los ajustes, el motivo que se da cuando está apagada y, si la tiene, lo que necesita encendido: la cuenta por comensal necesita el pedido en mesa, y los ajustes no se guardan con una función encendida sin lo que necesita (`400`). `ReglasDelLocal.activa(funcion)` la consulta. Apagada, el servidor la rechaza: abrir la caja (`409`), registrarse (`403`) o cobrar a un comensal (`409`); sin cuenta por comensal, además, el nombre del comensal de los pedidos en mesa no se guarda. La pantalla de cocina no tiene rutas propias en el servidor (lee y cambia los pedidos como el resto del personal): sin ella, la web no la abre y la sala enseña los pedidos en curso para avanzarlos. Apagar una función no borra sus datos.
+
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/ajustes` | Público | Ajustes del local |
