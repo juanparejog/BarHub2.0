@@ -71,6 +71,9 @@
     </div>
   </header>
 
+  <!-- PEDIDOS AHORA: pausar cada forma de pedir y sumar minutos cuando hay jaleo -->
+  <app-ritmo-pedidos class="d-block" [refresco]="refrescoRitmo"></app-ritmo-pedidos>
+
   <!-- ESTADO VACÍO (SIN COMANDAS) -->
   <!-- Anuncios para lectores de pantalla -->
   <output class="visually-hidden" aria-live="polite" aria-atomic="true">{{ anuncioComandas }}</output>
@@ -116,6 +119,11 @@
               <div class="time-elapsed d-flex align-items-center gap-1 overflow-hidden me-2">
                 <span class="material-icons fs-6 flex-shrink-0">schedule</span>
                 <small class="fw-medium me-1">{{ pedido.fecha | date:'HH:mm' }} hs</small>
+                @if (pedido.hora_estimada) {
+                  <small class="fw-bold me-1 hora-estimada-comanda" [title]="'Hora estimada que ve el cliente'">
+                    → {{ pedido.hora_estimada | date:'HH:mm' }}
+                  </small>
+                }
                 <small class="text-truncate border-start ps-2 ubicacion-pedido" [title]="obtenerUbicacionPedido(pedido)">
                   {{ obtenerUbicacionPedido(pedido) }}
                 </small>
@@ -237,6 +245,9 @@
     <p class="ticket-centro">Nº: {{ numero(c) }}</p>
     <p class="ticket-centro">Pedido: {{ c.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
     <p class="ticket-centro">Impresa: {{ comandaImpresaEn | date:'HH:mm' }}</p>
+    @if (c.hora_estimada) {
+      <p class="ticket-centro ticket-hora-estimada">PARA LAS {{ c.hora_estimada | date:'HH:mm' }}</p>
+    }
     <hr>
     <p class="ticket-modalidad">{{ getTipoPedidoLabel(c) }}</p>
     <p>{{ obtenerUbicacionPedido(c) }}</p>

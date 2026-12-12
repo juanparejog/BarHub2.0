@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { AjustesLocal, AjustesService, HuecoImagen, contraste, rutaImagen } from '../../../services/ajustes.service';
+import { AjustesLocal, AjustesService, FranjaHoraria, HuecoImagen, contraste, rutaImagen } from '../../../services/ajustes.service';
 import { DialogService } from '../../../main/services/shared/services/dialog.service';
+import { RitmoPedidosComponent } from '../../../shared/ritmo-pedidos/ritmo-pedidos.component';
 
 /** Patrones iguales a los del servidor, para avisar antes de enviar. El servidor vuelve a comprobarlo todo. */
 const COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -12,6 +13,21 @@ const HTTPS = /^https:\/\/\S+$/;
 /** Importe en euros con coma o punto y hasta dos decimales: 10, 10,5 o 10.50. */
 const IMPORTE = /^\d{1,3}(?:[.,]\d{1,2})?$/;
 const MINIMO_DOMICILIO_MAXIMO = 500;
+/** Códigos postales de cinco cifras separados por comas, espacios o saltos de línea (o ninguno). */
+const CODIGOS_POSTALES = /^[\s,;]*(?:\d{5}(?:[\s,;]+\d{5})*)?[\s,;]*$/;
+/** Días del horario de pedidos, en el orden del servidor. */
+export const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
+
+/** Los códigos postales escritos en el formulario, sin repetir y en orden. */
+export function leerCodigosPostales(texto: string): string[] {
+  return [...new Set(texto.split(/[\s,;]+/).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+
+/** Las franjas de un día del formulario (hasta dos); las que no tienen ninguna hora no cuentan. */
+export function franjasDelDia(dia: { desde1: string; hasta1: string; desde2: string; hasta2: string }): FranjaHoraria[] {
+  return [{ desde: dia.desde1, hasta: dia.hasta1 }, { desde: dia.desde2, hasta: dia.hasta2 }]
+    .filter(franja => franja.desde || franja.hasta);
+}
 
 /** El pedido mínimo escrito en el formulario, como número; vacío o 0 es no tener mínimo (null). */
 export function leerImporte(texto: string): number | null {
@@ -47,7 +63,8 @@ const TAMANO_MAXIMO = 5 * 1024 * 1024;
  * pedido mínimo va como texto, para escribirlo con coma.
  */
 type ValoresFormulario = {
-  [K in keyof AjustesLocal]-?: K extends 'domicilioMinimo' ? string : NonNullable<AjustesLocal[K]>
+  [K in Exclude<keyof AjustesLocal, 'horarioPedidos'>]-?: K extends 'domicilioMinimo' | 'codigosPostales'
+    ? string : NonNullable<AjustesLocal[K]>
 };
 
 /**
@@ -57,7 +74,7 @@ type ValoresFormulario = {
 @Component({
   selector: 'app-ajustes-local',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RitmoPedidosComponent],
   templateUrl: './ajustes-local.component.html',
   styleUrls: ['./ajustes-local.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager
@@ -94,6 +111,16 @@ export class AjustesLocalComponent implements OnInit {
     cuentaPorComensal: [true],
     stockProductos: [false],
     ingredientesProveedores: [false],
+    // Horario y tiempos de pedidos: el horario va aparte (siete días con dos franjas)
+    horarioActivo: [false],
+    horario: this.fb.nonNullable.array(DIAS_SEMANA.map(() => this.fb.nonNullable.group({
+      desde1: [''], hasta1: [''], desde2: [''], hasta2: ['']
+    }))),
+    cierreAntesMinutos: [0, [Validators.required, Validators.min(0), Validators.max(120)]],
+    minutosMesa: [0, [Validators.required, Validators.min(0), Validators.max(180)]],
+    minutosRecoger: [20, [Validators.required, Validators.min(0), Validators.max(180)]],
+    minutosDomicilio: [40, [Validators.required, Validators.min(0), Validators.max(180)]],
+    codigosPostales: ['', Validators.pattern(CODIGOS_POSTALES)],
     pagoEfectivo: [true],
     cajaActiva: [true],
     pantallaCocina: [true],
@@ -105,6 +132,7 @@ export class AjustesLocalComponent implements OnInit {
   });
 
   readonly huecos = HUECOS;
+  readonly diasSemana = DIAS_SEMANA;
   /** Ajustes leídos del servidor, para las imágenes (el formulario no las lleva). */
   ajustesActuales: AjustesLocal | null = null;
   /** Hueco que se está subiendo o quitando, y el error de la última subida. */
@@ -128,6 +156,7 @@ export class AjustesLocalComponent implements OnInit {
       next: ajustes => {
         this.ajustesActuales = ajustes;
         this.formulario.reset(this.aFormulario(ajustes));
+        this.ponerHorario(ajustes.horarioPedidos);
         this.aplicarDependencias();
         this.cargando = false;
       },
@@ -259,6 +288,7 @@ export class AjustesLocalComponent implements OnInit {
       next: guardados => {
         this.ajustesActuales = guardados;
         this.formulario.reset(this.aFormulario(guardados));
+        this.ponerHorario(guardados.horarioPedidos);
         this.guardando = false;
         this.dialogService.mostrarToast('Ajustes del local guardados.');
       },
@@ -272,24 +302,60 @@ export class AjustesLocalComponent implements OnInit {
     });
   }
 
+  /** El horario de pedidos en el formulario: activado si lo hay, con sus franjas (vacías las que faltan). */
+  private ponerHorario(horario: FranjaHoraria[][] | null | undefined): void {
+    this.formulario.controls.horarioActivo.setValue(!!horario);
+    this.formulario.controls.horario.controls.forEach((dia, i) => {
+      const [primera, segunda] = horario?.[i] ?? [];
+      dia.setValue({
+        desde1: primera?.desde ?? '', hasta1: primera?.hasta ?? '',
+        desde2: segunda?.desde ?? '', hasta2: segunda?.hasta ?? ''
+      });
+    });
+    this.formulario.controls.horario.markAsPristine();
+  }
+
+  /** Pone en todos los días las franjas del lunes. */
+  copiarLunes(): void {
+    const lunes = this.formulario.controls.horario.controls[0].getRawValue();
+    this.formulario.controls.horario.controls.forEach(dia => dia.setValue({ ...lunes }));
+    this.formulario.controls.horario.markAsDirty();
+  }
+
+  /** true si se acepta alguna forma de pedir que no sea en mesa (el cierre antes de hora es para ellas). */
+  get pedidosFuera(): boolean {
+    const v = this.formulario.getRawValue();
+    return v.pedidoRecoger || v.pedidoDomicilio;
+  }
+
   /** Los null del servidor pasan a cadenas vacías en el formulario, y el pedido mínimo a texto con coma (10,00). */
   private aFormulario(a: AjustesLocal): ValoresFormulario {
-    const valores = Object.fromEntries(Object.entries(a).map(([clave, valor]): [string, unknown] => [clave, valor ?? '']));
+    const { horarioPedidos: _horario, ...resto } = a;
+    const valores = Object.fromEntries(Object.entries(resto).map(([clave, valor]): [string, unknown] => [clave, valor ?? '']));
     valores['domicilioMinimo'] = a.domicilioMinimo == null ? '' : a.domicilioMinimo.toFixed(2).replace('.', ',');
     valores['domicilioExigeComida'] = !!a.domicilioExigeComida;
     valores['cancelacionClienteMinutos'] = a.cancelacionClienteMinutos ?? 2;
     valores['cuentaPorComensal'] = a.cuentaPorComensal !== false;
     valores['stockProductos'] = a.stockProductos === true;
     valores['ingredientesProveedores'] = a.ingredientesProveedores === true;
+    valores['cierreAntesMinutos'] = a.cierreAntesMinutos ?? 0;
+    valores['minutosMesa'] = a.minutosMesa ?? 0;
+    valores['minutosRecoger'] = a.minutosRecoger ?? 20;
+    valores['minutosDomicilio'] = a.minutosDomicilio ?? 40;
+    valores['codigosPostales'] = (a.codigosPostales ?? []).join(', ');
     return valores as ValoresFormulario;
   }
 
   /** Las cadenas vacías vuelven como null (el servidor las trata igual, pero así queda claro). */
   private deFormulario(): AjustesLocal {
-    const valores = Object.entries(this.formulario.getRawValue())
+    const { horarioActivo, horario, ...resto } = this.formulario.getRawValue();
+    const valores = Object.entries(resto)
       .map(([clave, valor]): [string, unknown] => [clave, typeof valor === 'string' && valor.trim() === '' ? null : valor]);
     const ajustes = Object.fromEntries(valores) as unknown as AjustesLocal;
     ajustes.domicilioMinimo = leerImporte(this.formulario.controls.domicilioMinimo.value);
+    ajustes.codigosPostales = leerCodigosPostales(this.formulario.controls.codigosPostales.value);
+    // Sin horario se pide siempre; con él, siete días de lunes a domingo
+    ajustes.horarioPedidos = horarioActivo ? horario.map(franjasDelDia) : null;
     return ajustes;
   }
 }

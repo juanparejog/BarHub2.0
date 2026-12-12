@@ -148,6 +148,15 @@ La **Pantalla de Comandas (KDS)** permite controlar la cocina, la sala, las reco
 </p>
 <p align="center"><em>Pantalla de comandas con un pedido en mesa listo, uno a domicilio de camino y uno para recoger en cocina.</em></p>
 
+### 4.0. Pedidos ahora: pausar y sumar minutos
+
+Arriba de la pantalla, **Pedidos ahora** enseña cada forma de pedir que acepta el local (en mesa, para recoger, a domicilio) con su estado («Abierto», «En pausa hasta hoy a las 21:30», «Fuera de horario: abre mañana a las 13:00») y su tiempo estimado.
+
+- **Pausar**: deja a los clientes sin poder pedir de esa forma, por ejemplo cuando no hay repartidor o la cocina va desbordada. Se escribe un motivo, que leen los clientes en la carta («Sin repartidor»), y, si se quiere, una hora de vuelta («21:30»): a esa hora se reanuda sola. Sin hora, sigue en pausa hasta que alguien pulse **Reanudar**.
+- **+10 min / −10 min**: suma o quita minutos al tiempo estimado cuando hay jaleo (hasta 120 de más). Los nuevos pedidos guardan su hora con esos minutos; los que ya estaban no cambian. Los minutos de más se quedan hasta que alguien los quite.
+
+El personal puede seguir metiendo pedidos aunque esté en pausa o fuera de horario. Cada pausa, reanudación y cambio de minutos queda en la auditoría. Lo mismo está en **Admin → Ajustes del local**.
+
 ### 4.1. Filtros
 
 | Filtro | Contenido |
@@ -160,7 +169,7 @@ La **Pantalla de Comandas (KDS)** permite controlar la cocina, la sala, las reco
 
 ### 4.2. Tarjeta de comanda
 
-Cada comanda indica la modalidad y el número de pedido (por ejemplo, «Mesa 2 · #1» o «A Domicilio · #2»), el estado actual, la hora, el tipo de consumo, el importe total y el listado de productos con sus cantidades.
+Cada comanda indica la modalidad y el número de pedido (por ejemplo, «Mesa 2 · #1» o «A Domicilio · #2»), el estado actual, la hora, para cuándo es («→ 21:40», si el local da tiempo estimado), el tipo de consumo, el importe total y el listado de productos con sus cantidades.
 
 ### 4.2.1. Aviso sonoro
 
@@ -168,7 +177,7 @@ El botón **Activar aviso sonoro** de la cabecera hace que suenen dos pitidos co
 
 ### 4.2.2. Imprimir comanda
 
-**Imprimir comanda** abre el diálogo de impresión con un ticket pensado para una impresora térmica de 80 mm: número de pedido, modalidad y mesa o dirección, hora del pedido y de impresión, productos con su cantidad, notas y los **alérgenos** de cada producto por su nombre. Si un producto aún no tiene los alérgenos indicados, el ticket pone «Alérgenos: sin indicar, consultar». En el diálogo hay que elegir la impresora de tickets, el papel de 80 mm y márgenes mínimos (o «Ninguno»).
+**Imprimir comanda** abre el diálogo de impresión con un ticket pensado para una impresora térmica de 80 mm: número de pedido, modalidad y mesa o dirección, hora del pedido y de impresión, para cuándo es («PARA LAS 21:40»), productos con su cantidad, notas y los **alérgenos** de cada producto por su nombre. Si un producto aún no tiene los alérgenos indicados, el ticket pone «Alérgenos: sin indicar, consultar». En el diálogo hay que elegir la impresora de tickets, el papel de 80 mm y márgenes mínimos (o «Ninguno»).
 
 ### 4.3. Cambio de estado
 

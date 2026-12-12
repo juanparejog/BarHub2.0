@@ -124,6 +124,11 @@
               <span class="total-label">{{ 'confirmar.total' | t }}</span>
               <span class="total-amount">{{ calcularTotal() | precio }}</span>
             </div>
+            @if (tiempoEstimado) {
+              <p class="tiempo-estimado-confirmar small text-body-secondary mb-0">
+                <i class="bi bi-clock-history" aria-hidden="true"></i> {{ 'carta.tiempoEstimado' | t: { minutos: tiempoEstimado } }}
+              </p>
+            }
             <!-- En la mesa: el nombre para la cuenta por comensal -->
             @if (pideNombre) {
               <div class="comensal-wrapper">

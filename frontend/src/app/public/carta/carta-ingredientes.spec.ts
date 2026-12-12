@@ -34,7 +34,8 @@ describe('CartaComponent: ingredientes y nota', () => {
       {} as any,
       {} as any,
       idiomas as any,
-      { obtener: () => of(null) } as any
+      { obtener: () => of(null) } as any,
+      { estados: () => of([]) } as any
     );
     vi.spyOn(carta, 'showToastMessage').mockImplementation(() => undefined);
     carta.ngOnInit();

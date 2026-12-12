@@ -2,6 +2,7 @@ package com.daw2.barhub.service.impl;
 
 import org.springframework.security.core.GrantedAuthority;
 import com.daw2.barhub.mesas.TokenMesa;
+import com.daw2.barhub.ajustes.PedidosCerradosException;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -107,6 +108,13 @@ public class PedidoServiceImpl implements PedidoService {
     public Pedido crearPedidoSeguro(PedidoDto pedidoDto, String username) {
         // Lo primero: que el local acepte esta forma de pedir y de pagar (ajustes del local)
         reglasDelLocal.comprobarPedido(pedidoDto.getTipoPedido(), pedidoDto.getMetodoPago());
+        boolean conTarjeta = "tarjeta".equalsIgnoreCase(pedidoDto.getMetodoPago());
+        // Y que ahora se pueda: sin pausa y dentro del horario de pedidos. El personal puede anotar
+        // pedidos igualmente. Con tarjeta se mira despues de comprobar el pago, para devolverlo si no
+        boolean deCliente = !esPersonal();
+        if (deCliente && !conTarjeta) {
+            reglasDelLocal.comprobarAbierto(pedidoDto.getTipoPedido());
+        }
         Pedido pedido = new Pedido();
         pedido.setUser(buscarUsuarioDelPedido(username));
         pedido.setFecha(LocalDateTime.now(ZONA_LOCAL));
@@ -124,16 +132,36 @@ public class PedidoServiceImpl implements PedidoService {
         // Con los productos ya leidos de la carta: el minimo y las bebidas de los pedidos a domicilio
         reglasDelLocal.comprobarDomicilio(pedido.getTipoPedido(), pedido.getPrecioTotal(), soloBebidas(pedido));
 
-        if ("tarjeta".equalsIgnoreCase(pedidoDto.getMetodoPago())) {
+        if (conTarjeta) {
             verificacionPago.comprobar(pedidoDto.getPagoId(), pedido.getPrecioTotal(), pedidoDto.getDetalles(),
                     pedido.getUser() == null ? null : pedido.getUser().getId());
             pedido.setPagoId(pedidoDto.getPagoId());
             pedido.setEstadoPago(EstadoPago.COMPLETADO);
+            if (deCliente) {
+                comprobarAbiertoConPago(pedido);
+            }
         }
+        // La hora a la que deberia estar listo, con los minutos de ahora (los de serie y los de mas)
+        pedido.setHoraEstimada(reglasDelLocal.horaEstimada(pedido.getTipoPedido(), pedido.getFecha()));
         // Lo ultimo, con todo lo demas comprobado: las unidades bajan solo si el pedido sale adelante
         pedido.setStockDescontado(descontarStock(pedido));
 
         return pedidoRepository.save(pedido);
+    }
+
+    /**
+     * Si entre el cobro y el pedido el local ha pausado esa forma de pedir o se ha pasado la hora, el
+     * pedido no se hace y el pago con tarjeta se devuelve solo.
+     */
+    private void comprobarAbiertoConPago(Pedido pedido) {
+        try {
+            reglasDelLocal.comprobarAbierto(pedido.getTipoPedido());
+        } catch (PedidosCerradosException e) {
+            boolean devuelto = pasarelaPago.devolver(pedido.getPagoId());
+            throw new PagoRechazadoException(HttpStatus.CONFLICT, e.getMessage() + (devuelto
+                    ? " El pago con tarjeta se ha devuelto."
+                    : " No se ha podido devolver el pago con tarjeta: pídeselo al personal del local."));
+        }
     }
 
     /**
@@ -158,14 +186,18 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     @Transactional(readOnly = true)
     public BigDecimal totalDe(List<DetallePedidoDto> detalles) {
-        return totalDe(detalles, null);
+        return totalDe(detalles, null, null);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public BigDecimal totalDe(List<DetallePedidoDto> detalles, TipoPedido tipo) {
+    public BigDecimal totalDe(List<DetallePedidoDto> detalles, TipoPedido tipo, String codigoPostal) {
         if (tipo != null) {
             reglasDelLocal.comprobarPedido(tipo, "tarjeta");
+            if (!esPersonal()) {
+                reglasDelLocal.comprobarAbierto(tipo);
+            }
+            reglasDelLocal.codigoPostal(tipo, codigoPostal);
         }
         PedidoDto lineas = new PedidoDto();
         lineas.setDetalles(detalles);
@@ -201,6 +233,8 @@ public class PedidoServiceImpl implements PedidoService {
         if (tipo == TipoPedido.DOMICILIO) {
             pedido.setTipoPedido(TipoPedido.DOMICILIO);
             pedido.setDireccionEnvio(pedidoDto.getDireccionEnvio());
+            // Comprobado con la zona de reparto del local, si la tiene
+            pedido.setCodigoPostal(reglasDelLocal.codigoPostal(tipo, pedidoDto.getCodigoPostal()));
             pedido.setTelefonoContacto(pedidoDto.getTelefonoContacto());
             pedido.setMesa(null);
         } else if (tipo == TipoPedido.RECOGER) {

@@ -67,7 +67,10 @@ const ICONOS_ACCION: Readonly<Record<string, string>> = {
   INGREDIENTE_EDITADO: 'bi-pencil-square',
   PROVEEDOR_EDITADO: 'bi-truck',
   PROVEEDOR_ASIGNADO: 'bi-link-45deg',
-  COMPRA_RECIBIDA: 'bi-box-arrow-in-down'
+  COMPRA_RECIBIDA: 'bi-box-arrow-in-down',
+  PEDIDOS_PAUSADOS: 'bi-pause-circle',
+  PEDIDOS_REANUDADOS: 'bi-play-circle',
+  TIEMPO_ESTIMADO_CAMBIADO: 'bi-hourglass-split'
 };
 
 /**

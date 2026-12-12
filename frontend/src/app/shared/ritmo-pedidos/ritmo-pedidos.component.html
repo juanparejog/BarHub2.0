@@ -1,0 +1,91 @@
+<section class="ritmo-pedidos" aria-labelledby="ritmo-pedidos-titulo">
+  <h2 class="ritmo-titulo" id="ritmo-pedidos-titulo">
+    <i class="bi bi-speedometer2" aria-hidden="true"></i> Pedidos ahora
+  </h2>
+  <p class="ritmo-ayuda">
+    En pausa o fuera de horario, los clientes no pueden pedir de esa forma (lo ven en la carta); el personal sí.
+    Los minutos de más se suman a la hora estimada de los pedidos nuevos.
+  </p>
+
+  @if (error()) {
+    <p class="text-danger small mb-0" role="alert">{{ error() }}</p>
+  } @else if (!cargado()) {
+    <output class="d-block text-muted small">Cargando…</output>
+  } @else {
+    <div class="ritmo-lista">
+      @for (estado of estados(); track estado.tipo) {
+        <div class="ritmo-tipo" [ngClass]="claseTipo(estado.tipo)" [attr.data-tipo]="estado.tipo">
+          <div class="ritmo-cabecera">
+            <span class="ritmo-nombre">
+              <i class="bi" [ngClass]="iconos[estado.tipo]" aria-hidden="true"></i> {{ nombres[estado.tipo] }}
+            </span>
+            <span class="ritmo-estado" [class.ritmo-estado-abierto]="estado.abierto"
+                  [class.ritmo-estado-pausa]="estado.cerrado === 'PAUSA'"
+                  [class.ritmo-estado-horario]="estado.cerrado === 'HORARIO'">
+              <i class="bi" aria-hidden="true"
+                 [ngClass]="estado.abierto ? 'bi-check-circle-fill' : estado.cerrado === 'PAUSA' ? 'bi-pause-circle-fill' : 'bi-moon-fill'"></i>
+              {{ estadoTexto(estado) }}
+            </span>
+          </div>
+
+          @if (estado.cerrado === 'PAUSA' && estado.motivoPausa) {
+            <p class="ritmo-motivo">Lo ven los clientes: «{{ estado.motivoPausa }}»</p>
+          }
+
+          @if (estado.minutosBase > 0) {
+            <div class="ritmo-tiempo">
+              <span>
+                Tiempo estimado: <strong>{{ estado.minutos }} min</strong>
+                @if (estado.minutosExtra > 0) {
+                  <span class="text-muted">({{ estado.minutosBase }} + {{ estado.minutosExtra }})</span>
+                }
+              </span>
+              <span class="ritmo-botones">
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        [disabled]="ocupado() === estado.tipo || estado.minutosExtra === 0"
+                        [attr.aria-label]="'Quitar ' + paso + ' minutos a ' + nombres[estado.tipo]"
+                        (click)="sumar(estado, -paso)">−{{ paso }} min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        [disabled]="ocupado() === estado.tipo || estado.minutosExtra >= maximo"
+                        [attr.aria-label]="'Sumar ' + paso + ' minutos a ' + nombres[estado.tipo]"
+                        (click)="sumar(estado, paso)">+{{ paso }} min</button>
+              </span>
+            </div>
+          }
+
+          @if (estado.cerrado === 'PAUSA') {
+            <button type="button" class="btn btn-sm btn-success w-100" [disabled]="ocupado() === estado.tipo"
+                    (click)="reanudar(estado)">
+              <i class="bi bi-play-fill" aria-hidden="true"></i> Reanudar {{ nombres[estado.tipo].toLowerCase() }}
+            </button>
+          } @else if (pausa(); as p) {
+            @if (p.tipo === estado.tipo) {
+              <form class="ritmo-pausa" (ngSubmit)="confirmarPausa()">
+                <label class="form-label small fw-bold mb-1" [for]="'pausa-motivo-' + estado.tipo">Motivo (lo ven los clientes, opcional)</label>
+                <input class="form-control form-control-sm mb-2" [id]="'pausa-motivo-' + estado.tipo" name="motivo"
+                       maxlength="80" placeholder="Ej.: sin repartidor ahora mismo" [(ngModel)]="p.motivo">
+                <label class="form-label small fw-bold mb-1" [for]="'pausa-hasta-' + estado.tipo">Vuelve sola a las (opcional)</label>
+                <input class="form-control form-control-sm mb-2" [id]="'pausa-hasta-' + estado.tipo" name="hasta"
+                       type="time" [(ngModel)]="p.hasta">
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-sm btn-warning flex-fill" [disabled]="ocupado() === estado.tipo">Pausar</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" (click)="cerrarPausa()">Volver</button>
+                </div>
+              </form>
+            } @else {
+              <button type="button" class="btn btn-sm btn-outline-warning w-100" (click)="abrirPausa(estado)">
+                <i class="bi bi-pause-fill" aria-hidden="true"></i> Pausar {{ nombres[estado.tipo].toLowerCase() }}
+              </button>
+            }
+          } @else {
+            <button type="button" class="btn btn-sm btn-outline-warning w-100" (click)="abrirPausa(estado)">
+              <i class="bi bi-pause-fill" aria-hidden="true"></i> Pausar {{ nombres[estado.tipo].toLowerCase() }}
+            </button>
+          }
+        </div>
+      } @empty {
+        <p class="text-muted small mb-0">El local no acepta pedidos de los clientes.</p>
+      }
+    </div>
+  }
+</section>

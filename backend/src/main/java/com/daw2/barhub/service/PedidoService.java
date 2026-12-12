@@ -29,9 +29,10 @@ public interface PedidoService {
 
     /**
      * Lo mismo, y si llega el tipo de pedido, tambien las reglas del local para ese tipo (forma de pedir
-     * aceptada, minimo y bebidas a domicilio) con pago con tarjeta: antes de cobrar, no despues.
+     * aceptada, pausa y horario de pedidos, minimo y bebidas a domicilio y zona de reparto) con pago con
+     * tarjeta: antes de cobrar, no despues.
      */
-    BigDecimal totalDe(List<DetallePedidoDto> detalles, TipoPedido tipo);
+    BigDecimal totalDe(List<DetallePedidoDto> detalles, TipoPedido tipo, String codigoPostal);
 
     /**
      * Lo que el personal cambia de un pedido: el paso (segun su tipo), el cobro en efectivo y la

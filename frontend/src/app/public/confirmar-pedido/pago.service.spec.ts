@@ -32,4 +32,11 @@ describe('PagoService', () => {
 
     expect(post.mock.calls.at(-1)?.[1]).toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }], tipoPedido: 'DOMICILIO' });
   });
+
+  it('a domicilio manda también el código postal, para la zona de reparto', () => {
+    servicio.crearIntento([{ id_producto: 3, cantidad: 2 }], 'DOMICILIO', '06001').subscribe();
+
+    expect(post.mock.calls.at(-1)?.[1])
+      .toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }], tipoPedido: 'DOMICILIO', codigoPostal: '06001' });
+  });
 });

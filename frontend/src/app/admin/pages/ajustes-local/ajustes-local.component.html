@@ -14,6 +14,11 @@
   } @else if (errorCarga) {
     <div class="alert alert-danger" role="alert">{{ errorCarga }}</div>
   } @else {
+  <!-- Fuera del formulario: la pausa y los minutos de más se guardan al momento, sin «Guardar ajustes» -->
+  <div class="crud-card ajustes-seccion">
+    <app-ritmo-pedidos></app-ritmo-pedidos>
+  </div>
+
   <form [formGroup]="formulario" (ngSubmit)="guardar()" autocomplete="off" novalidate>
 
     <fieldset class="crud-card ajustes-seccion">
@@ -170,6 +175,89 @@
       @if (sinFormaDePedir) {
         <p class="text-danger small mb-0" role="alert">Tiene que haber al menos una forma de pedir.</p>
       }
+    </fieldset>
+
+    <fieldset class="crud-card ajustes-seccion">
+      <legend>Horario y tiempos de pedidos</legend>
+      <p class="form-text mt-0">
+        Lo comprueba el servidor: fuera de horario, la carta se ve pero los clientes no pueden pedir (el personal sí puede
+        anotar pedidos). El horario de la portada es solo texto; el que manda para pedir es este.
+      </p>
+      <div class="form-check form-switch">
+        <input id="aj-horarioActivo" formControlName="horarioActivo" class="form-check-input" type="checkbox">
+        <label for="aj-horarioActivo" class="form-check-label">Limitar los pedidos a un horario</label>
+      </div>
+      <div class="form-text ajustes-ayuda-casilla mb-2">
+        Hora de Madrid, hasta dos franjas por día (comida y cena). Un día sin franjas no se pide. Una franja puede
+        pasar de las 00:00: de 20:00 a 01:00.
+      </div>
+      @if (formulario.controls.horarioActivo.value) {
+        <div class="ajustes-horario" formArrayName="horario">
+          @for (dia of formulario.controls.horario.controls; track $index; let i = $index) {
+            <div class="ajustes-horario-dia" [formGroupName]="i" role="group" [attr.aria-label]="diasSemana[i]">
+              <span class="ajustes-horario-nombre">{{ diasSemana[i] }}</span>
+              <span class="ajustes-horario-franja">
+                <input type="time" formControlName="desde1" class="form-control form-control-sm" [attr.aria-label]="diasSemana[i] + ', primera franja, desde'">
+                <span aria-hidden="true">a</span>
+                <input type="time" formControlName="hasta1" class="form-control form-control-sm" [attr.aria-label]="diasSemana[i] + ', primera franja, hasta'">
+              </span>
+              <span class="ajustes-horario-franja">
+                <input type="time" formControlName="desde2" class="form-control form-control-sm" [attr.aria-label]="diasSemana[i] + ', segunda franja, desde'">
+                <span aria-hidden="true">a</span>
+                <input type="time" formControlName="hasta2" class="form-control form-control-sm" [attr.aria-label]="diasSemana[i] + ', segunda franja, hasta'">
+              </span>
+            </div>
+          }
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" (click)="copiarLunes()">
+          <i class="bi bi-copy" aria-hidden="true"></i> Copiar el lunes a todos los días
+        </button>
+      }
+      <div class="row mt-3">
+        @if (pedidosFuera) {
+          <div class="col-md-6 mb-3">
+            <label for="aj-cierreAntesMinutos" class="form-label">Dejar de pedir para recoger y a domicilio antes del cierre (min)</label>
+            <input id="aj-cierreAntesMinutos" formControlName="cierreAntesMinutos" class="form-control" [class.is-invalid]="invalido('cierreAntesMinutos')"
+                   type="number" min="0" max="120" step="5" aria-describedby="aj-cierreAntesMinutos-ayuda">
+            <div id="aj-cierreAntesMinutos-ayuda" class="form-text">Con 30 y cierre a las 23:30, se puede pedir hasta las 23:00. En mesa no cuenta.</div>
+            <div class="invalid-feedback">De 0 a 120 minutos.</div>
+          </div>
+        }
+        @if (formulario.controls.pedidoEnMesa.value) {
+          <div class="col-md-4 mb-3">
+            <label for="aj-minutosMesa" class="form-label">Tiempo estimado en mesa (min)</label>
+            <input id="aj-minutosMesa" formControlName="minutosMesa" class="form-control" [class.is-invalid]="invalido('minutosMesa')" type="number" min="0" max="180" step="5">
+            <div class="invalid-feedback">De 0 a 180 minutos.</div>
+          </div>
+        }
+        @if (formulario.controls.pedidoRecoger.value) {
+          <div class="col-md-4 mb-3">
+            <label for="aj-minutosRecoger" class="form-label">Tiempo estimado para recoger (min)</label>
+            <input id="aj-minutosRecoger" formControlName="minutosRecoger" class="form-control" [class.is-invalid]="invalido('minutosRecoger')" type="number" min="0" max="180" step="5">
+            <div class="invalid-feedback">De 0 a 180 minutos.</div>
+          </div>
+        }
+        @if (formulario.controls.pedidoDomicilio.value) {
+          <div class="col-md-4 mb-3">
+            <label for="aj-minutosDomicilio" class="form-label">Tiempo estimado a domicilio (min)</label>
+            <input id="aj-minutosDomicilio" formControlName="minutosDomicilio" class="form-control" [class.is-invalid]="invalido('minutosDomicilio')" type="number" min="0" max="180" step="5">
+            <div class="invalid-feedback">De 0 a 180 minutos.</div>
+          </div>
+        }
+        <div class="col-12 form-text mt-0 mb-3">
+          Lo que se tarda de normal: la carta lo enseña y cada pedido guarda su hora estimada. Con 0, sin estimación.
+          Cuando hay jaleo, se suman minutos desde «Pedidos ahora» (aquí arriba o en comandas).
+        </div>
+        @if (formulario.controls.pedidoDomicilio.value) {
+          <div class="col-12 mb-2">
+            <label for="aj-codigosPostales" class="form-label">Zona de reparto: códigos postales</label>
+            <textarea id="aj-codigosPostales" formControlName="codigosPostales" class="form-control" [class.is-invalid]="invalido('codigosPostales')"
+                      rows="2" placeholder="06001, 06002, 06011" aria-describedby="aj-codigosPostales-ayuda"></textarea>
+            <div id="aj-codigosPostales-ayuda" class="form-text">Separados por comas. Vacía, se reparte a cualquier código postal.</div>
+            <div class="invalid-feedback">Solo códigos de cinco cifras, separados por comas.</div>
+          </div>
+        }
+      </div>
     </fieldset>
 
     <fieldset class="crud-card ajustes-seccion">

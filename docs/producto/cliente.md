@@ -100,7 +100,9 @@ Los pedidos se realizan desde la **Carta Digital**. Antes de añadir productos e
 | :--- | :--- |
 | **En local / mesa** | Mesa asignada |
 | **Para recoger** | Teléfono de contacto para avisos |
-| **A domicilio** | Dirección de entrega y teléfono de contacto |
+| **A domicilio** | Dirección de entrega, código postal (si el local reparte solo en algunas zonas) y teléfono de contacto |
+
+Si el local ha puesto en pausa una forma de pedir (por ejemplo, porque no tiene repartidor) o está fuera de su horario de pedidos, su botón sale desactivado y la carta dice por qué y cuándo se vuelve a poder pedir («Ahora mismo no aceptamos pedidos a domicilio. Motivo: sin repartidor. Se puede pedir hoy a las 21:30.»). La carta se sigue viendo, pero no deja pedir de esa forma; se comprueba sola cada minuto. Debajo, la carta dice cuánto se tarda más o menos en la forma elegida («Tiempo estimado: unos 40 min.»).
 
 ### 4.2. Pedido en mesa
 
@@ -129,7 +131,7 @@ Se completa la dirección de entrega:
 | Calle / avenida / vía | Obligatorio |
 | Tipo de inmueble | Piso / Departamento, Casa unifamiliar o Urbanización |
 | Número de portal, planta y puerta | Obligatorios para pisos |
-| Código postal | Datos de la zona de entrega |
+| Código postal | Cinco cifras. Si el local reparte solo en algunos códigos postales, es obligatorio y la carta avisa al escribirlo si no llega a esa zona; con uno de fuera no deja seguir |
 | Teléfono de contacto | Obligatorio |
 
 Con sesión iniciada, el botón **Usar mis datos** completa el formulario con la dirección y el teléfono del perfil. El botón **Ver Ubicación en Google Maps** permite comprobar la dirección introducida.
@@ -178,7 +180,7 @@ En un pedido en mesa, si el local separa la cuenta por comensal, la confirmació
 
 ### 5.2. Finalización
 
-- **Confirmar y Finalizar Pedido** registra el pedido, lo envía al personal al momento y muestra el número del pedido y el total. Desde ese aviso, **Seguir mi pedido** lleva al seguimiento y **Volver a la Carta**, a la carta.
+- **Confirmar y Finalizar Pedido** registra el pedido, lo envía al personal al momento y muestra el número del pedido, el total y, si el local da un tiempo estimado, la hora estimada («Hora estimada: 21:40»: cuándo estará listo o, a domicilio, cuándo llegará). Si justo entonces el local ha pausado esa forma de pedir, el pedido no se hace y, si se pagó con tarjeta, el pago se devuelve solo. Desde ese aviso, **Seguir mi pedido** lleva al seguimiento y **Volver a la Carta**, a la carta.
 - **Cancelar Pedido** descarta la operación.
 - **Volver a la Carta** permite modificar la selección.
 
@@ -212,7 +214,7 @@ Los usuarios con sesión iniciada disponen de la opción **Sigue tu pedido**, qu
 </p>
 <p align="center"><em>Seguimiento de un pedido para recoger que ya está listo.</em></p>
 
-Cada pedido muestra su número, la modalidad (por ejemplo, «Para recoger en tienda»), la fecha, el total y un desplegable con los artículos incluidos.
+Cada pedido muestra su número, la modalidad (por ejemplo, «Para recoger en tienda»), la fecha, la hora estimada (si el local la da), el total y un desplegable con los artículos incluidos.
 
 ## 7. Perfil de usuario
 

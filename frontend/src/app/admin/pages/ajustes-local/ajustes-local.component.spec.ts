@@ -5,7 +5,8 @@ import { vi } from 'vitest';
 
 import { DialogService } from '../../../main/services/shared/services/dialog.service';
 import { AjustesLocal, AjustesService } from '../../../services/ajustes.service';
-import { AjustesLocalComponent, leerImporte } from './ajustes-local.component';
+import { DisponibilidadService } from '../../../services/disponibilidad.service';
+import { AjustesLocalComponent, franjasDelDia, leerCodigosPostales, leerImporte } from './ajustes-local.component';
 
 function ajustesDePrueba(cambios: Partial<AjustesLocal> = {}): AjustesLocal {
   return {
@@ -34,7 +35,8 @@ describe('AjustesLocalComponent', () => {
       imports: [AjustesLocalComponent],
       providers: [
         { provide: AjustesService, useValue: { leer, guardar, subirImagen, quitarImagen } },
-        { provide: DialogService, useValue: { mostrarToast } }
+        { provide: DialogService, useValue: { mostrarToast } },
+        { provide: DisponibilidadService, useValue: { estados: () => of([]) } }
       ]
     });
     const fixture = TestBed.createComponent(AjustesLocalComponent);
@@ -53,6 +55,56 @@ describe('AjustesLocalComponent', () => {
     expect(valores.presentacionPt).toBe('');
     expect(valores.pedidoDomicilio).toBe(false);
     expect((fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#aj-nombre')?.value).toBe('Bar Pepe');
+  });
+
+  it('carga y guarda el horario de pedidos, los tiempos y la zona de reparto', () => {
+    const horario = [[{ desde: '13:00', hasta: '16:00' }, { desde: '20:00', hasta: '23:30' }], [], [], [], [], [], []];
+    leer.mockReturnValue(of(ajustesDePrueba({
+      pedidoDomicilio: true, horarioPedidos: horario, cierreAntesMinutos: 30, minutosRecoger: 25,
+      codigosPostales: ['06001', '06002']
+    })));
+    guardar.mockImplementation((a: AjustesLocal) => of(a));
+    const fixture = crear();
+    const componente = fixture.componentInstance;
+
+    expect(componente.formulario.controls.horarioActivo.value).toBe(true);
+    expect(componente.formulario.controls.horario.at(0).getRawValue())
+      .toEqual({ desde1: '13:00', hasta1: '16:00', desde2: '20:00', hasta2: '23:30' });
+    expect(componente.formulario.controls.codigosPostales.value).toBe('06001, 06002');
+
+    componente.copiarLunes();
+    componente.formulario.patchValue({ codigosPostales: '06011 06001,06001' });
+    componente.guardar();
+
+    const enviado: AjustesLocal = guardar.mock.calls[0][0];
+    expect(enviado.horarioPedidos).toHaveLength(7);
+    expect(enviado.horarioPedidos?.[6]).toEqual(horario[0]);
+    expect(enviado.cierreAntesMinutos).toBe(30);
+    expect(enviado.minutosRecoger).toBe(25);
+    expect(enviado.codigosPostales).toEqual(['06001', '06011']);
+    expect(Object.keys(enviado)).not.toContain('horarioActivo');
+  });
+
+  it('sin horario de pedidos envía null, y un código postal que no son cinco cifras no se envía', () => {
+    leer.mockReturnValue(of(ajustesDePrueba({ pedidoDomicilio: true })));
+    guardar.mockImplementation((a: AjustesLocal) => of(a));
+    const fixture = crear();
+    const componente = fixture.componentInstance;
+
+    componente.formulario.patchValue({ codigosPostales: '06001, Badajoz' });
+    componente.guardar();
+    expect(guardar).not.toHaveBeenCalled();
+
+    componente.formulario.patchValue({ codigosPostales: '' });
+    componente.guardar();
+    expect(guardar.mock.calls[0][0].horarioPedidos).toBeNull();
+    expect(guardar.mock.calls[0][0].codigosPostales).toEqual([]);
+  });
+
+  it('lee los códigos postales y las franjas de un día', () => {
+    expect(leerCodigosPostales(' 06002;06001\n06002 ')).toEqual(['06001', '06002']);
+    expect(leerCodigosPostales('')).toEqual([]);
+    expect(franjasDelDia({ desde1: '13:00', hasta1: '16:00', desde2: '', hasta2: '' })).toEqual([{ desde: '13:00', hasta: '16:00' }]);
   });
 
   it('al guardar envía los vacíos como null y avisa', () => {

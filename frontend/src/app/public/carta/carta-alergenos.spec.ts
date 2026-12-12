@@ -27,7 +27,8 @@ describe('CartaComponent: alérgenos y mesa del QR', () => {
       {} as any,
       {} as any,
       enEspanol as any,
-      { obtener: () => of(null) } as any
+      { obtener: () => of(null) } as any,
+      { estados: () => of([]) } as any
     );
     vi.spyOn(carta, 'showToastMessage').mockImplementation(() => undefined);
     return carta;

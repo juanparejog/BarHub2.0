@@ -18,6 +18,8 @@ export interface Pedido {
   /** Hasta cuándo puede cancelarlo el cliente; null si ya no puede. */
   cancelable_hasta?: string | null;
   motivo_cancelacion?: string | null;
+  /** Hora a la que debería estar listo o llegar (hora de Madrid); null si el local no da estimación. */
+  hora_estimada?: string | null;
   createdAt?: string;
   updatedAt?: string;
   detalles?: any[];

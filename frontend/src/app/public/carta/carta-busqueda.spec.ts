@@ -26,7 +26,8 @@ describe('CartaComponent: búsqueda y páginas', () => {
       {} as any,
       {} as any,
       idiomas as any,
-      { obtener: () => of(null) } as any
+      { obtener: () => of(null) } as any,
+      { estados: () => of([]) } as any
     );
   }
 

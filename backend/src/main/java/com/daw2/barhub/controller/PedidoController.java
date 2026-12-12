@@ -1,5 +1,6 @@
 package com.daw2.barhub.controller;
 
+import com.daw2.barhub.ajustes.PedidosCerradosException;
 import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditar;
 import com.daw2.barhub.model.dto.ErrorDto;
@@ -106,6 +107,9 @@ public class PedidoController {
             // Mensajes escritos a proposito en el servicio para el cliente
             log.warn("Peticion invalida al crear pedido: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorDto.from(e.getMessage()));
+        } catch (PedidosCerradosException e) {
+            // En pausa o fuera del horario de pedidos: el motivo y cuando se puede volver a pedir
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorDto.from(e.getMessage()));
         } catch (PagoRechazadoException e) {
             log.warn("Pedido con tarjeta rechazado ({}): {}", e.getEstado().value(), e.getMessage());
             return ResponseEntity.status(e.getEstado()).body(ErrorDto.from(e.getMessage()));
@@ -186,6 +190,7 @@ public class PedidoController {
             PedidoDto dto = paraQuienLoHizo(pedido);
             dto.setIdUser(null);
             dto.setDireccionEnvio(null);
+            dto.setCodigoPostal(null);
             dto.setTelefonoContacto(null);
             dto.setTokenSeguimiento(null);
             return ResponseEntity.ok(dto);
@@ -205,6 +210,7 @@ public class PedidoController {
             PedidoDto dto = PedidoDto.from(hecha.pedido());
             dto.setIdUser(null);
             dto.setDireccionEnvio(null);
+            dto.setCodigoPostal(null);
             dto.setTelefonoContacto(null);
             // Al cliente no se le cuenta lo que tiene que hacer el personal con el dinero
             return ResponseEntity.ok(dto);

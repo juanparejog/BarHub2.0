@@ -31,6 +31,8 @@ export interface EstadoOpcion {
 export class GestionarComandasComponent implements OnInit, OnDestroy {
   pedidos: any[] = [];
   filtroEstado: string = 'TODOS';
+  /** Sube con cada recarga (aviso del servidor): «Pedidos ahora» vuelve a leer pausas y tiempos. */
+  refrescoRitmo = 0;
   
   private readonly destroy$ = new Subject<void>();
 
@@ -92,6 +94,7 @@ export class GestionarComandasComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (pedidos: any[]) => {
+        this.refrescoRitmo++;
         this.avisarCancelados(pedidos);
         const sinServir = pedidos.filter(p => !this.terminado(p));
 

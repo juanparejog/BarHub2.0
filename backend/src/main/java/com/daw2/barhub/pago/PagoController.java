@@ -1,5 +1,6 @@
 package com.daw2.barhub.pago;
 
+import com.daw2.barhub.ajustes.PedidosCerradosException;
 import com.daw2.barhub.auth.services.UserDetailsImpl;
 import com.daw2.barhub.model.dto.DetallePedidoDto;
 import com.daw2.barhub.model.dto.ErrorDto;
@@ -38,7 +39,8 @@ public class PagoController {
      * las reglas del local antes de cobrar. Sin tipo, solo se comprueban los productos.
      */
     public record PeticionIntento(List<DetallePedidoDto> detalles,
-                                  @JsonAlias("tipo_pedido") TipoPedido tipoPedido) {
+                                  @JsonAlias("tipo_pedido") TipoPedido tipoPedido,
+                                  @JsonAlias("codigo_postal") String codigoPostal) {
     }
 
     @GetMapping("/configuracion")
@@ -51,8 +53,12 @@ public class PagoController {
         try {
             List<DetallePedidoDto> detalles = peticion == null || peticion.detalles() == null ? List.of() : peticion.detalles();
             TipoPedido tipo = peticion == null ? null : peticion.tipoPedido();
+            String codigoPostal = peticion == null ? null : peticion.codigoPostal();
             return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(pagos.crearIntento(detalles, tipo, usuarioId(autenticacion)));
+                    .body(pagos.crearIntento(detalles, tipo, codigoPostal, usuarioId(autenticacion)));
+        } catch (PedidosCerradosException e) {
+            // En pausa o fuera del horario de pedidos: no se cobra
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorDto.from(e.getMessage()));
         } catch (PagoRechazadoException e) {
             return ResponseEntity.status(e.getEstado()).body(ErrorDto.from(e.getMessage()));
         } catch (IllegalArgumentException e) {

@@ -101,6 +101,9 @@ public class SecurityConfig {
                         // Seguimiento de un pedido por su enlace, sin cuenta: el token del enlace lo comprueba el controlador
                         .requestMatchers(HttpMethod.GET, "/pedidos/{id:\\d+}/seguimiento").permitAll()
                         .requestMatchers(HttpMethod.POST, "/pedidos/{id:\\d+}/seguimiento/cancelar").permitAll()
+                        // Si ahora se puede pedir de cada forma (pausa, horario) y cuanto se tarda: la carta lo ensena.
+                        // Pausar y sumar minutos es del personal (/pedidos/**)
+                        .requestMatchers(HttpMethod.GET, "/pedidos/disponibilidad").permitAll()
 
                         // --- GESTIÓN DE PEDIDOS Y COMANDAS PARA EMPLEADOS / ADMINS ---
                         .requestMatchers(HttpMethod.GET, "/pedidos/mis-pedidos").hasAnyRole(ROL_CLIENTE, ROL_EMPLEADO, ROL_ADMIN)

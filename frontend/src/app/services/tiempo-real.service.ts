@@ -105,7 +105,10 @@ export class TiempoRealService {
   }
 }
 
-/** Lee el flujo de eventos y llama a {@code avisar} por cada aviso de pedido, mesa, stock de un producto, ingrediente o proveedor. */
+/**
+ * Lee el flujo de eventos y llama a {@code avisar} por cada aviso de pedido, mesa, stock de un producto,
+ * ingrediente, proveedor o ritmo de los pedidos (pausas y minutos de más).
+ */
 export async function leerAvisos(cuerpo: ReadableStream<Uint8Array>, avisar: () => void): Promise<void> {
   const lector = cuerpo.getReader();
   const decodificador = new TextDecoder();
@@ -124,7 +127,7 @@ export async function leerAvisos(cuerpo: ReadableStream<Uint8Array>, avisar: () 
   }
 }
 
-/** Un bloque SSE es un aviso si su evento es «pedido», «mesa», «producto», «ingrediente» o «proveedor» (no «conectado» ni los latidos). */
+/** Un bloque SSE es un aviso si su evento es «pedido», «mesa», «producto», «ingrediente», «proveedor» o «ritmo» (no «conectado» ni los latidos). */
 export function esAviso(bloque: string): boolean {
-  return bloque.split('\n').some(linea => /^event:\s*(pedido|mesa|producto|ingrediente|proveedor)\s*$/.test(linea));
+  return bloque.split('\n').some(linea => /^event:\s*(pedido|mesa|producto|ingrediente|proveedor|ritmo)\s*$/.test(linea));
 }

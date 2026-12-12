@@ -416,3 +416,56 @@
     50% { transform: scale(1.15); }
     100% { transform: scale(1); }
   }
+
+  /* ==========================================================================
+     AJUSTES DE PEDIDOS: pausa, horario, tiempo estimado y zona de reparto
+     ========================================================================== */
+
+  .btn-switch:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .avisos-cierre {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .aviso-cierre {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-main);
+    background: color-mix(in srgb, #f59e0b 14%, transparent);
+    border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent);
+  }
+
+  .aviso-cierre-personal {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .tiempo-estimado {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .aviso-cp {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--bs-success-text-emphasis, #146c43);
+  }
+
+  .aviso-cp.aviso-cp-mal {
+    color: var(--bs-danger-text-emphasis, #b02a37);
+  }

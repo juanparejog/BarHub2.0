@@ -13,6 +13,7 @@ Esta guía describe las funciones exclusivas del rol de administrador. Además d
 7. [Auditoría](#7-auditoría)
 8. [Acciones protegidas](#8-acciones-protegidas)
 9. [Funciones del local](#9-funciones-del-local)
+10. [Horario y tiempos de pedidos](#10-horario-y-tiempos-de-pedidos)
 
 ---
 
@@ -273,3 +274,16 @@ En **Admin → Ajustes del local**, la sección **Funciones** enciende o apaga l
 | **Carrusel de fotos en la portada** | La portada no enseña las fotos grandes |
 
 Las formas de pedir y de pagar (en mesa, para recoger, a domicilio y sus condiciones, efectivo y los minutos para que el cliente cancele) están en la sección **Pedidos y pagos**.
+
+## 10. Horario y tiempos de pedidos
+
+En **Admin → Ajustes del local**, arriba, **Pedidos ahora** pausa cada forma de pedir y suma minutos al tiempo estimado, igual que en las comandas ([guía del empleado](empleado.md#40-pedidos-ahora-pausar-y-sumar-minutos)). Eso es para el momento; lo de siempre está en la sección **Horario y tiempos de pedidos** del formulario:
+
+| Ajuste | Qué hace |
+| :--- | :--- |
+| **Limitar los pedidos a un horario** | Si se marca, los clientes solo piden dentro de las franjas de cada día (hasta dos: comida y cena; hora de Madrid). Un día sin franjas no se pide. **Copiar el lunes a todos los días** rellena la semana de una vez. Una franja que acaba después de medianoche (`20:00` a `01:00`) se escribe tal cual. Fuera de horario la carta se ve, pero no deja pedir y dice cuándo se abre. Sin marcar, se pide a cualquier hora. No cambia el horario de la portada, que es solo texto |
+| **Dejar de pedir para recoger y a domicilio antes del cierre** | Minutos antes del final de cada franja en los que ya no se piden para recoger ni a domicilio, para que dé tiempo a hacerlos (en mesa se sigue pidiendo). 0, hasta el final |
+| **Tiempo estimado** | Minutos que se tarda de normal en cada forma de pedir (para recoger 20 y a domicilio 40 de serie; en mesa 0, que es no dar hora). El cliente lo ve en la carta y, al pedir, la hora («para las 21:40»), que también sale en su seguimiento y en la comanda |
+| **Zona de reparto** | Códigos postales a los que se lleva a domicilio, separados por comas o espacios. Vacía, a cualquiera. Con zona, el cliente tiene que poner el código postal y la carta le avisa si no llega |
+
+Los gastos de envío no están todavía.

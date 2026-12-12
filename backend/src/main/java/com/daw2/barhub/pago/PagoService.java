@@ -36,14 +36,15 @@ public class PagoService {
     /**
      * Crea el intento de pago por el importe que calcula el servidor con los precios de la carta (los
      * que mande el navegador no cuentan) y lo ata al usuario y a esos productos. Con el tipo de pedido,
-     * antes comprueba las reglas del local para ese tipo: lo que no se va a poder pedir no se cobra.
+     * antes comprueba las reglas del local para ese tipo (con el codigo postal, la zona de reparto): lo que
+     * no se va a poder pedir no se cobra.
      */
-    public Intento crearIntento(List<DetallePedidoDto> detalles, TipoPedido tipo, Long usuarioId) {
+    public Intento crearIntento(List<DetallePedidoDto> detalles, TipoPedido tipo, String codigoPostal, Long usuarioId) {
         if (!pasarela.disponible()) {
             throw new PagoRechazadoException(HttpStatus.SERVICE_UNAVAILABLE,
                     "El pago con tarjeta no está disponible. Puedes pagar en efectivo.");
         }
-        BigDecimal total = pedidoService.totalDe(detalles, tipo);
+        BigDecimal total = pedidoService.totalDe(detalles, tipo, codigoPostal);
         PasarelaPago.Intento intento = pasarela.crear(VerificacionPago.centimos(total), VerificacionPago.MONEDA,
                 VerificacionPago.metadatos(detalles, usuarioId), "Pedido de BarHub");
         return new Intento(intento.id(), intento.secretoCliente(), total);

@@ -23,6 +23,7 @@
             <button type="button"
               class="btn-switch tipo-mesa"
               [class.active]="tipoPedido === 'MESA'"
+              [disabled]="cerrada('MESA')"
               (click)="seleccionarTipoPedido('MESA')">
               <i class="bi bi-shop"></i> {{ 'carta.modalidad.mesa' | t }}
             </button>
@@ -32,6 +33,7 @@
             <button type="button"
               class="btn-switch tipo-recoger"
               [class.active]="tipoPedido === 'RECOGER'"
+              [disabled]="cerrada('RECOGER')"
               (click)="seleccionarTipoPedido('RECOGER')">
               <i class="bi bi-bag-check-fill"></i> {{ 'carta.modalidad.recoger' | t }}
             </button>
@@ -41,6 +43,7 @@
             <button type="button"
               class="btn-switch tipo-domicilio"
               [class.active]="tipoPedido === 'DOMICILIO'"
+              [disabled]="cerrada('DOMICILIO')"
               (click)="seleccionarTipoPedido('DOMICILIO')">
               <i class="bi bi-truck"></i> {{ 'carta.modalidad.domicilio' | t }}
             </button>
@@ -49,6 +52,25 @@
       </div>
 
       <hr class="divider">
+
+      <!-- Lo que ahora no se puede pedir (pausa del local o fuera del horario de pedidos) y cuánto se tarda -->
+      @if (avisosCierre.length) {
+        <div class="avisos-cierre mb-3" role="status">
+          @for (aviso of avisosCierre; track aviso) {
+            <p class="aviso-cierre">
+              <i class="bi bi-pause-circle-fill" aria-hidden="true"></i> {{ aviso }}
+            </p>
+          }
+          @if (esPersonal) {
+            <p class="aviso-cierre-personal">{{ 'cierre.personal' | t }}</p>
+          }
+        </div>
+      }
+      @if (tiempoEstimado) {
+        <p class="tiempo-estimado mb-3">
+          <i class="bi bi-clock-history" aria-hidden="true"></i> {{ 'carta.tiempoEstimado' | t: { minutos: tiempoEstimado } }}
+        </p>
+      }
 
       <!-- Opción 1: MESA (LOCAL) -->
       @if (tipoPedido === 'MESA') {
@@ -212,8 +234,17 @@
             }
             <!-- Código Postal y Teléfono -->
             <div class="form-field col-half">
-              <label for="cpInput" class="form-label">{{ 'carta.domicilio.cp' | t }}:</label>
-              <input id="cpInput" type="text" class="form-input" [placeholder]="'carta.ejemplo' | t: { valor: '06011' }" [(ngModel)]="codigoPostal">
+              <label for="cpInput" class="form-label">{{ 'carta.domicilio.cp' | t }}@if (zonaReparto.length) { <span class="required-asterisk">*</span>}:</label>
+              <input id="cpInput" type="text" class="form-input" inputmode="numeric" maxlength="5" autocomplete="postal-code"
+                     [placeholder]="'carta.ejemplo' | t: { valor: '06011' }" [(ngModel)]="codigoPostal"
+                     [attr.aria-describedby]="avisoCodigoPostal ? 'cpAviso' : null"
+                     [attr.aria-invalid]="avisoCodigoPostal ? !avisoCodigoPostal.enZona : null">
+              @if (avisoCodigoPostal; as aviso) {
+                <small id="cpAviso" class="aviso-cp" [class.aviso-cp-mal]="!aviso.enZona" aria-live="polite">
+                  <i class="bi" [ngClass]="aviso.enZona ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'" aria-hidden="true"></i>
+                  {{ aviso.texto }}
+                </small>
+              }
             </div>
             <div class="form-field col-half">
               <label for="telDomicilio" class="form-label">{{ 'carta.domicilio.telefono' | t }} <span class="required-asterisk">*</span>:</label>

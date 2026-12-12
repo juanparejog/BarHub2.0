@@ -37,6 +37,19 @@ export interface AjustesLocal {
   stockProductos?: boolean;
   /** Si el local lleva el catálogo de ingredientes con sus agotados (necesita el stock de productos). */
   ingredientesProveedores?: boolean;
+  /**
+   * Horario en el que se puede pedir (hora de Madrid): siete días, de lunes a domingo, con hasta dos
+   * franjas cada uno. null: sin horario, se pide siempre.
+   */
+  horarioPedidos?: FranjaHoraria[][] | null;
+  /** Minutos antes del cierre de cada franja en los que ya no se pide para recoger ni a domicilio. */
+  cierreAntesMinutos?: number;
+  /** Minutos que se tarda de normal en cada forma de pedir; 0, sin estimación. */
+  minutosMesa?: number;
+  minutosRecoger?: number;
+  minutosDomicilio?: number;
+  /** Códigos postales a los que se reparte; vacía, a cualquiera. */
+  codigosPostales?: string[];
   pagoEfectivo: boolean;
   cajaActiva: boolean;
   pantallaCocina: boolean;
@@ -51,6 +64,12 @@ export interface AjustesLocal {
   fotoCarrusel2?: string | null;
   fotoCarrusel3?: string | null;
   fotoInterior?: string | null;
+}
+
+/** Una franja del horario de pedidos, con la hora de Madrid en HH:MM. Si acaba antes de empezar, pasa de las 00:00. */
+export interface FranjaHoraria {
+  desde: string;
+  hasta: string;
 }
 
 /** Huecos de imagen del local, como en la URL de /ajustes/imagenes/{hueco}. */

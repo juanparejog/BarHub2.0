@@ -14,6 +14,7 @@ import { claseTipo } from '../../shared/estados';
 import { motivoDomicilio, textoMotivoDomicilio } from '../../shared/reglas-domicilio';
 import { guardarPedido } from '../seguimiento-pedidos/pedidos-guardados';
 import { type Comensal, NOMBRE_COMENSAL_MAXIMO, comensalGuardado, guardarComensal, nombreComensal } from './comensal';
+import { DisponibilidadService, type EstadoPedidos } from '../../services/disponibilidad.service';
 
 export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
 
@@ -42,6 +43,8 @@ interface PedidoTemporal {
   /** Token del QR de la mesa (?t= del enlace): el servidor lo pide en los pedidos en mesa de los clientes. */
   tokenMesa?: string | null;
   direccionEnvio?: string | null;
+  /** Código postal de la entrega a domicilio, aparte: el servidor lo comprueba con la zona de reparto. */
+  codigoPostal?: string | null;
   ubicacionRecogida?: string | null;
   telefonoContacto?: string | null;
   productos: ProductoSeleccionado[];
@@ -83,6 +86,8 @@ export class ConfirmarPedidoComponent implements OnInit {
   ajustes: AjustesLocal | null = null;
   /** Quién pide en la mesa, para la cuenta por comensal (se recuerda en este navegador). */
   comensal: Comensal = comensalGuardado();
+  /** Cómo está ahora la forma de pedir elegida (para el tiempo estimado); null mientras llega. */
+  estadoPedidos: EstadoPedidos | null = null;
   readonly nombreComensalMaximo = NOMBRE_COMENSAL_MAXIMO;
 
   showToast = false;
@@ -95,7 +100,8 @@ export class ConfirmarPedidoComponent implements OnInit {
     private readonly idiomas: IdiomaService,
     private readonly pagos: PagoService,
     private readonly avisos: AvisoService,
-    private readonly ajustesService: AjustesService
+    private readonly ajustesService: AjustesService,
+    private readonly disponibilidad: DisponibilidadService
   ) {}
 
   ngOnInit() {
@@ -123,6 +129,16 @@ export class ConfirmarPedidoComponent implements OnInit {
       },
       error: err => console.error('Error cargando los ajustes del local:', err)
     });
+
+    this.disponibilidad.estados().subscribe({
+      next: estados => this.estadoPedidos = estados.find(e => e.tipo === this.pedidoTemporal?.tipoPedido) ?? null,
+      error: () => undefined
+    });
+  }
+
+  /** Minutos que se tarda ahora en esta forma de pedir; null si el local no da estimación. */
+  get tiempoEstimado(): number | null {
+    return this.estadoPedidos?.abierto ? this.estadoPedidos.minutos ?? null : null;
   }
 
   get esMesa(): boolean {
@@ -266,7 +282,8 @@ export class ConfirmarPedidoComponent implements OnInit {
       return null;
     }
     try {
-      const intento = await firstValueFrom(this.pagos.crearIntento(this.lineasDePago(), this.pedidoTemporal?.tipoPedido));
+      const intento = await firstValueFrom(this.pagos.crearIntento(this.lineasDePago(), this.pedidoTemporal?.tipoPedido,
+        this.pedidoTemporal?.tipoPedido === 'DOMICILIO' ? this.pedidoTemporal.codigoPostal ?? null : null));
       const resultado = await this.stripe.confirmCardPayment(intento.clientSecret, { payment_method: { card: this.card } });
       if (resultado.error) {
         // El mensaje de Stripe ya viene en el idioma elegido (tarjeta rechazada, sin fondos...)
@@ -351,6 +368,7 @@ export class ConfirmarPedidoComponent implements OnInit {
       // El servidor comprueba este pago en Stripe antes de dar el pedido por pagado
       pago_id: pagoId,
       token_mesa: tipo === 'MESA' ? (this.pedidoTemporal.tokenMesa ?? null) : null,
+      codigo_postal: tipo === 'DOMICILIO' ? (this.pedidoTemporal.codigoPostal ?? null) : null,
       // Para la cuenta de la mesa por comensal: su nombre y el id de este navegador
       comensal: nombre || null,
       comensal_id: nombre ? this.comensal.id : null,
@@ -382,7 +400,7 @@ export class ConfirmarPedidoComponent implements OnInit {
         const total = this.calcularTotal();
         this.generarTicketPDF(idPedidoCreado);
         localStorage.removeItem('pedidoTemporal');
-        this.mostrarPedidoHecho(idPedidoCreado, esTarjeta, total);
+        this.mostrarPedidoHecho(idPedidoCreado, esTarjeta, total, res.hora_estimada ?? null);
       },
       error: (err) => {
         this.procesando = false;
@@ -392,7 +410,9 @@ export class ConfirmarPedidoComponent implements OnInit {
           this.olvidarPagoPendiente();
         }
         console.error('Error al guardar el pedido:', err);
-        const clave = [402, 403, 409, 503].includes(err?.status) ? 'confirmar.toast.pagoRechazado' : 'confirmar.toast.error';
+        // En efectivo, un 409 es que ahora no se puede pedir así (pausa o fuera del horario de pedidos)
+        const clave = err?.status === 409 && !esTarjeta ? 'confirmar.toast.cerrado'
+          : [402, 403, 409, 503].includes(err?.status) ? 'confirmar.toast.pagoRechazado' : 'confirmar.toast.error';
         this.showToastMessage(this.idiomas.delServidor(err?.error?.message, clave), 'error');
       }
     });
@@ -407,7 +427,7 @@ export class ConfirmarPedidoComponent implements OnInit {
   }
 
   /** Pedido hecho: numero, total y, con sesion, el acceso a su seguimiento. Al cerrar, a la carta. */
-  private mostrarPedidoHecho(id: number, conTarjeta: boolean, total: number): void {
+  private mostrarPedidoHecho(id: number, conTarjeta: boolean, total: number, horaEstimada: string | null): void {
     const irA = (ruta: string) => () => void this.router.navigate([ruta]);
     // Con o sin cuenta: sin ella, el seguimiento lee los pedidos guardados en este navegador
     const acciones = [
@@ -419,7 +439,12 @@ export class ConfirmarPedidoComponent implements OnInit {
       mensaje: this.idiomas.t(conTarjeta ? 'confirmar.exito.tarjeta' : 'confirmar.exito.efectivo'),
       detalles: [
         { etiqueta: this.idiomas.t('confirmar.exito.numero'), valor: numeroTicket(id) },
-        { etiqueta: this.idiomas.t('confirmar.exito.total'), valor: this.idiomas.precio(total) }
+        { etiqueta: this.idiomas.t('confirmar.exito.total'), valor: this.idiomas.precio(total) },
+        // A qué hora debería estar listo (o llegar), si el local da estimación
+        ...(horaEstimada ? [{
+          etiqueta: this.idiomas.t('confirmar.exito.horaEstimada'),
+          valor: this.idiomas.fecha(horaEstimada, { hour: '2-digit', minute: '2-digit' })
+        }] : [])
       ],
       acciones,
       alCerrar: irA('/carta')

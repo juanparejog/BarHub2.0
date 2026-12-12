@@ -35,7 +35,8 @@ describe('ConfirmarPedidoComponent', () => {
       } as any,
       { configuracion: () => of(configuracion), crearIntento, cargarStripe: vi.fn() } as any,
       { exito, error: vi.fn() } as any,
-      { obtener: () => of(ajustes) } as any
+      { obtener: () => of(ajustes) } as any,
+      { estados: () => of([]) } as any
     );
     vi.spyOn(componente, 'generarTicketPDF').mockImplementation(() => undefined);
     vi.spyOn(componente, 'showToastMessage').mockImplementation(() => undefined);
@@ -109,7 +110,7 @@ describe('ConfirmarPedidoComponent', () => {
     await componente.finalizarPedido();
 
     // Solo producto y cantidad: el precio lo calcula el servidor
-    expect(crearIntento).toHaveBeenCalledWith([{ id_producto: 1, cantidad: 2 }], 'RECOGER');
+    expect(crearIntento).toHaveBeenCalledWith([{ id_producto: 1, cantidad: 2 }], 'RECOGER', null);
     expect(confirmCardPayment).toHaveBeenCalledWith('pi_123_secret', { payment_method: { card: componente.card } });
     expect(enviado().metodo_pago).toBe('TARJETA');
     expect(enviado().pago_id).toBe('pi_123');

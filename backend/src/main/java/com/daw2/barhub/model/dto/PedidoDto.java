@@ -51,6 +51,11 @@ public class PedidoDto {
     @JsonAlias({"telefonoContacto", "telefono"})
     private String telefonoContacto;
 
+    /** Codigo postal de la entrega a domicilio: el servidor lo comprueba con la zona de reparto. */
+    @JsonProperty("codigo_postal")
+    @JsonAlias({"codigoPostal"})
+    private String codigoPostal;
+
     private LocalDateTime fecha;
 
     private EstadoPedido estado;
@@ -85,6 +90,10 @@ public class PedidoDto {
 
     @JsonProperty(value = "cancelado_en", access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime canceladoEn;
+
+    /** Hora a la que deberia estar listo o llegar, calculada al crearlo; null si el local no da estimacion. */
+    @JsonProperty(value = "hora_estimada", access = JsonProperty.Access.READ_ONLY)
+    private LocalDateTime horaEstimada;
 
     /** Hasta cuando puede cancelarlo el cliente; null si ya no puede. Solo para quien hizo el pedido. */
     @JsonProperty(value = "cancelable_hasta", access = JsonProperty.Access.READ_ONLY)
@@ -122,6 +131,8 @@ public class PedidoDto {
         dto.setTipoPedido(pedido.getTipoPedido());
         dto.setDireccionEnvio(pedido.getDireccionEnvio());
         dto.setTelefonoContacto(pedido.getTelefonoContacto());
+        dto.setCodigoPostal(pedido.getCodigoPostal());
+        dto.setHoraEstimada(pedido.getHoraEstimada());
         dto.setFecha(pedido.getFecha());
         dto.setEstado(pedido.getEstado());
         dto.setEstadoPago(pedido.getEstadoPago());

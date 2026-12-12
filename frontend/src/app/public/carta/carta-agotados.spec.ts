@@ -31,7 +31,8 @@ describe('CartaComponent: agotados', () => {
       {} as any,
       {} as any,
       idiomas as any,
-      { obtener: () => of(ajustes) } as any
+      { obtener: () => of(ajustes) } as any,
+      { estados: () => of([]) } as any
     );
     toast = vi.spyOn(carta, 'showToastMessage').mockImplementation(() => undefined);
     vi.spyOn(carta, 'datosServicioCompletos', 'get').mockReturnValue(true);

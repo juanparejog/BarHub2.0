@@ -1,0 +1,90 @@
+/* Pedidos ahora: una tarjeta por forma de pedir, con la franja del color de su tipo */
+
+.ritmo-pedidos {
+  margin-bottom: 1.25rem;
+}
+
+.ritmo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.ritmo-ayuda {
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.ritmo-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+.ritmo-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color);
+  border-left: 5px solid var(--tipo-color);
+  border-radius: 0.75rem;
+  background: var(--card-bg);
+}
+
+.ritmo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.ritmo-nombre {
+  font-weight: 700;
+}
+
+.ritmo-nombre .bi {
+  color: var(--tipo-color);
+}
+
+.ritmo-estado {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ritmo-estado-abierto {
+  color: var(--bs-success-text-emphasis, #146c43);
+}
+
+.ritmo-estado-pausa {
+  color: var(--bs-warning-text-emphasis, #997404);
+}
+
+.ritmo-estado-horario {
+  color: var(--text-muted);
+}
+
+.ritmo-motivo {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.ritmo-tiempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.ritmo-botones {
+  display: flex;
+  gap: 0.25rem;
+}

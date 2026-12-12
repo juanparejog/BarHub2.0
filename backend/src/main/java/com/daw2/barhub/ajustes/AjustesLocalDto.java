@@ -53,7 +53,13 @@ public record AjustesLocalDto(
         Integer cancelacionClienteMinutos,
         Boolean cuentaPorComensal,
         Boolean stockProductos,
-        Boolean ingredientesProveedores) {
+        Boolean ingredientesProveedores,
+        List<List<FranjaHoraria>> horarioPedidos,
+        Integer cierreAntesMinutos,
+        Integer minutosMesa,
+        Integer minutosRecoger,
+        Integer minutosDomicilio,
+        List<String> codigosPostales) {
 
     static final int MAX_NOMBRE = 80;
     static final int MAX_PRESENTACION = 400;
@@ -68,12 +74,25 @@ public record AjustesLocalDto(
     /** Minutos que tiene el cliente para cancelar si el local no dice otra cosa, y el maximo. */
     static final int CANCELACION_POR_DEFECTO = 2;
     static final int MAX_CANCELACION = 10;
+    /** Lo que ocupa como mucho el horario de pedidos guardado (siete dias con dos franjas). */
+    static final int MAX_HORARIO_PEDIDOS = 200;
+    /** Minutos antes del cierre en los que ya no se pide para recoger ni a domicilio, como mucho. */
+    static final int MAX_CIERRE_ANTES = 120;
+    /** Minutos que se tarda de normal, si el local no dice otra cosa, y el maximo. */
+    static final int MINUTOS_RECOGER = 20;
+    static final int MINUTOS_DOMICILIO = 40;
+    static final int MAX_MINUTOS = 180;
+    /** Codigos postales de la zona de reparto, como mucho, y lo que ocupan guardados. */
+    static final int MAX_CODIGOS = 100;
+    static final int MAX_TEXTO_CODIGOS = 700;
 
     private static final Pattern PATRON_TELEFONO = Pattern.compile("^\\+?[0-9 ]{9,19}$");
     // Cuantificadores posesivos: sin vuelta atras, el tiempo no crece de mas con textos largos
     private static final Pattern PATRON_CORREO = Pattern.compile("^[^@\\s]++@[^@\\s.]++(?:\\.[^@\\s.]++)++$");
     private static final Pattern PATRON_COLOR = Pattern.compile("^#[0-9a-f]{6}$");
     private static final Pattern PATRON_NIF = Pattern.compile("^[A-Z0-9]{9}$");
+    /** Un codigo postal de España: cinco cifras. */
+    public static final Pattern PATRON_CODIGO_POSTAL = Pattern.compile("^\\d{5}$");
 
     private static final Set<String> HOSTS_MAPS = Set.of(
             "maps.app.goo.gl", "goo.gl", "maps.google.com", "maps.google.es",
@@ -91,7 +110,17 @@ public record AjustesLocalDto(
                 a.getLogo(), a.getFotoCarrusel1(), a.getFotoCarrusel2(), a.getFotoCarrusel3(), a.getFotoInterior(),
                 a.getDomicilioMinimo(), a.isDomicilioExigeComida(), a.getCancelacionClienteMinutos(),
                 a.isCuentaPorComensal(), a.isStockProductos(),
-                a.isIngredientesProveedores());
+                a.isIngredientesProveedores(), horarioDe(a.getHorarioPedidos()), a.getCierreAntesMinutos(),
+                a.getMinutosMesa(), a.getMinutosRecoger(), a.getMinutosDomicilio(), codigosDe(a.getCodigosPostales()));
+    }
+
+    private static List<List<FranjaHoraria>> horarioDe(String texto) {
+        HorarioPedidos horario = HorarioPedidos.leer(texto);
+        return horario == null ? null : horario.dias();
+    }
+
+    private static List<String> codigosDe(String texto) {
+        return texto == null || texto.isBlank() ? List.of() : List.of(texto.split(","));
     }
 
     /** Copia con las imagenes de otros ajustes: las imagenes no se cambian al guardar el resto. */
@@ -102,7 +131,8 @@ public record AjustesLocalDto(
                 cuentasCliente, colorPrincipal, colorAcento, titular, nif,
                 otros.logo(), otros.fotoCarrusel1(), otros.fotoCarrusel2(), otros.fotoCarrusel3(), otros.fotoInterior(),
                 domicilioMinimo, domicilioExigeComida, cancelacionClienteMinutos, cuentaPorComensal, stockProductos,
-                ingredientesProveedores);
+                ingredientesProveedores, horarioPedidos, cierreAntesMinutos, minutosMesa, minutosRecoger,
+                minutosDomicilio, codigosPostales);
     }
 
     /**
@@ -130,7 +160,23 @@ public record AjustesLocalDto(
                 // Si no llega, apagada: como estaba antes de existir
                 Boolean.TRUE.equals(stockProductos),
                 // Tambien apagada si no llega
-                Boolean.TRUE.equals(ingredientesProveedores));
+                Boolean.TRUE.equals(ingredientesProveedores),
+                // Sin horario, se pide siempre; sin tiempos, los de serie
+                HorarioPedidos.normalizado(horarioPedidos),
+                cierreAntesMinutos == null ? 0 : cierreAntesMinutos,
+                minutosMesa == null ? 0 : minutosMesa,
+                minutosRecoger == null ? MINUTOS_RECOGER : minutosRecoger,
+                minutosDomicilio == null ? MINUTOS_DOMICILIO : minutosDomicilio,
+                codigos(codigosPostales));
+    }
+
+    /** Sin espacios ni repetidos y en orden; vacia si no hay ninguno (se reparte a cualquiera). */
+    private static List<String> codigos(List<String> codigos) {
+        if (codigos == null) {
+            return List.of();
+        }
+        return codigos.stream().filter(c -> c != null && !c.isBlank()).map(c -> c.replaceAll("\\s+", ""))
+                .distinct().sorted().toList();
     }
 
     /** Lo que no se puede guardar, en frases para el administrador. Vacia si se puede guardar. Sobre el normalizado. */
@@ -175,6 +221,8 @@ public record AjustesLocalDto(
                 && (cancelacionClienteMinutos < 0 || cancelacionClienteMinutos > MAX_CANCELACION)) {
             errores.add("El tiempo para que el cliente cancele tiene que ser de 0 a " + MAX_CANCELACION + " minutos.");
         }
+        errores.addAll(HorarioPedidos.errores(horarioPedidos));
+        pedidos(errores);
         colores(errores);
         opcional(errores, titular, "El titular", MAX_TITULAR);
         if (nif != null && !PATRON_NIF.matcher(nif).matches()) {
@@ -205,6 +253,29 @@ public record AjustesLocalDto(
         } else if (!Boolean.TRUE.equals(pedidoEnMesa) && !Boolean.TRUE.equals(pedidoRecoger)
                 && !Boolean.TRUE.equals(pedidoDomicilio)) {
             errores.add("Tiene que haber al menos una forma de pedir: en mesa, para recoger o a domicilio.");
+        }
+    }
+
+    /** Los tiempos estimados, el cierre antes de hora y la zona de reparto. */
+    private void pedidos(List<String> errores) {
+        if (cierreAntesMinutos != null && (cierreAntesMinutos < 0 || cierreAntesMinutos > MAX_CIERRE_ANTES)) {
+            errores.add("Los minutos antes del cierre tienen que ser de 0 a " + MAX_CIERRE_ANTES + ".");
+        }
+        for (Integer minutos : new Integer[]{minutosMesa, minutosRecoger, minutosDomicilio}) {
+            if (minutos != null && (minutos < 0 || minutos > MAX_MINUTOS)) {
+                errores.add("El tiempo estimado de cada forma de pedir tiene que ser de 0 a " + MAX_MINUTOS + " minutos.");
+                break;
+            }
+        }
+        if (codigosPostales == null) {
+            return;
+        }
+        if (codigosPostales.size() > MAX_CODIGOS) {
+            errores.add("La zona de reparto puede tener como mucho " + MAX_CODIGOS + " códigos postales.");
+        }
+        List<String> malos = codigosPostales.stream().filter(c -> !PATRON_CODIGO_POSTAL.matcher(c).matches()).toList();
+        if (!malos.isEmpty()) {
+            errores.add("Estos códigos postales no tienen cinco cifras: " + String.join(", ", malos) + ".");
         }
     }
 
@@ -244,6 +315,13 @@ public record AjustesLocalDto(
         a.setCuentaPorComensal(cuentaPorComensal == null || cuentaPorComensal);
         a.setStockProductos(Boolean.TRUE.equals(stockProductos));
         a.setIngredientesProveedores(Boolean.TRUE.equals(ingredientesProveedores));
+        HorarioPedidos horario = HorarioPedidos.de(horarioPedidos);
+        a.setHorarioPedidos(horario == null ? null : horario.texto());
+        a.setCierreAntesMinutos(cierreAntesMinutos == null ? 0 : cierreAntesMinutos);
+        a.setMinutosMesa(minutosMesa == null ? 0 : minutosMesa);
+        a.setMinutosRecoger(minutosRecoger == null ? MINUTOS_RECOGER : minutosRecoger);
+        a.setMinutosDomicilio(minutosDomicilio == null ? MINUTOS_DOMICILIO : minutosDomicilio);
+        a.setCodigosPostales(codigosPostales == null || codigosPostales.isEmpty() ? null : String.join(",", codigosPostales));
         a.setPagoEfectivo(pagoEfectivo);
         a.setCajaActiva(cajaActiva);
         a.setPantallaCocina(pantallaCocina);

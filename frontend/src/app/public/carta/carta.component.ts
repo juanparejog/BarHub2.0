@@ -18,6 +18,8 @@ import { paginar } from '../../shared/paginador/paginar';
 import { AjustesLocal, AjustesService } from '../../services/ajustes.service';
 import { funcionActiva } from '../../shared/funciones';
 import { condicionesDomicilio, motivoDomicilio, textoMotivoDomicilio } from '../../shared/reglas-domicilio';
+import { DisponibilidadService, type EstadoPedidos } from '../../services/disponibilidad.service';
+import { enZonaDeReparto, porTipo, textoCierre } from '../../shared/disponibilidad';
 
 /** Alérgenos que el visitante quiere evitar, recordados en su navegador. */
 const CLAVE_ALERGENOS = 'barhub.alergenosExcluidos';
@@ -52,6 +54,9 @@ function mismaLinea(linea: ProductoSeleccionado, producto: Producto, sin: readon
 /** Cada cuánto mira la carta abierta qué se ha agotado (solo si el local lleva el stock). */
 export const REVISAR_AGOTADOS_MS = 30_000;
 
+/** Cada cuánto mira la carta abierta si se puede pedir de cada forma (pausas, horario y tiempo estimado). */
+export const REVISAR_DISPONIBILIDAD_MS = 60_000;
+
 @Component({
     selector: 'app-carta',
     templateUrl: './carta.component.html',
@@ -71,6 +76,13 @@ export class CartaComponent implements OnInit, OnDestroy {
    */
   ingredientesAgotados = new Set<string>();
   private vigilancia: Subscription | null = null;
+  private vigilanciaDisponibilidad: Subscription | null = null;
+  /**
+   * Si ahora se puede pedir de cada forma (pausa, horario) y cuánto se tarda. Vacío mientras llega o si
+   * falla: entonces se deja pedir y el servidor tiene la última palabra.
+   */
+  estadosPedidos: Partial<Record<TipoPedido, EstadoPedidos>> = {};
+  private disponibilidadCargada = false;
   productosSeleccionados: ProductoSeleccionado[] = [];
   
   tipoPedido: TipoPedido = 'MESA';
@@ -196,7 +208,7 @@ export class CartaComponent implements OnInit, OnDestroy {
   /** Añade desde la ficha: con lo que se ha quitado y la nota, en su propia línea si hace falta. */
   anadirDesdeFicha(): void {
     const producto = this.productoAbierto;
-    if (!producto) {
+    if (!producto || this.avisarSiCerrada()) {
       return;
     }
     if (this.estaAgotado(producto)) {
@@ -251,8 +263,75 @@ export class CartaComponent implements OnInit, OnDestroy {
     private readonly router: Router,
     private readonly sanitizer: DomSanitizer,
     private readonly idiomas: IdiomaService,
-    private readonly ajustesService: AjustesService
+    private readonly ajustesService: AjustesService,
+    private readonly disponibilidad: DisponibilidadService
   ) {}
+
+  /**
+   * Si ahora un cliente no puede pedir de esta forma (en pausa o fuera del horario de pedidos). El
+   * personal puede anotar pedidos igualmente.
+   */
+  cerrada(tipo: TipoPedido): boolean {
+    return !this.esPersonal && this.admite(tipo) && this.estadosPedidos[tipo]?.abierto === false;
+  }
+
+  /** Por qué no se puede pedir de cada forma que acepta el local, con cuándo se podrá; vacía si se puede de todas. */
+  get avisosCierre(): string[] {
+    return MODALIDADES.filter(tipo => this.admite(tipo))
+      .map(tipo => textoCierre(this.estadosPedidos[tipo], this.idiomas))
+      .filter((texto): texto is string => !!texto);
+  }
+
+  /** Minutos que se tarda ahora en la forma elegida; null si el local no da estimación o ahora no se puede pedir. */
+  get tiempoEstimado(): number | null {
+    const estado = this.estadosPedidos[this.tipoPedido];
+    return estado?.abierto ? estado.minutos ?? null : null;
+  }
+
+  /** Lee si se puede pedir de cada forma ahora y cada {@link REVISAR_DISPONIBILIDAD_MS}. */
+  private vigilarDisponibilidad(): void {
+    this.vigilanciaDisponibilidad?.unsubscribe();
+    this.vigilanciaDisponibilidad = timer(0, REVISAR_DISPONIBILIDAD_MS).pipe(
+      switchMap(() => this.disponibilidad.estados().pipe(catchError(() => EMPTY)))
+    ).subscribe(estados => {
+      this.estadosPedidos = porTipo(estados);
+      // Solo al entrar se cambia sola la forma elegida: después, con el carrito a medias, se avisa
+      if (!this.disponibilidadCargada) {
+        this.disponibilidadCargada = true;
+        this.ajustarModalidad();
+      }
+    });
+  }
+
+  /** Lo que impide pedir ahora de la forma elegida, o null si se puede. */
+  private get motivoCierre(): string | null {
+    return this.cerrada(this.tipoPedido) ? textoCierre(this.estadosPedidos[this.tipoPedido], this.idiomas) : null;
+  }
+
+  /** Códigos postales a los que reparte el local; vacía si reparte a cualquiera. */
+  get zonaReparto(): string[] {
+    return this.ajustes?.codigosPostales ?? [];
+  }
+
+  /** El aviso del código postal, en cuanto se escribe, si el local tiene zona de reparto. */
+  get avisoCodigoPostal(): { texto: string; enZona: boolean } | null {
+    if (this.tipoPedido !== 'DOMICILIO' || this.zonaReparto.length === 0 || !this.codigoPostal.trim()) {
+      return null;
+    }
+    const enZona = enZonaDeReparto(this.codigoPostal, this.zonaReparto);
+    if (enZona === null) {
+      return { texto: this.idiomas.t('carta.domicilio.cpCinco'), enZona: false };
+    }
+    const cp = this.codigoPostal.replace(/\s+/g, '');
+    return enZona
+      ? { texto: this.idiomas.t('carta.domicilio.cpEnZona'), enZona: true }
+      : { texto: this.idiomas.t('carta.domicilio.cpFueraDeZona', { cp }), enZona: false };
+  }
+
+  /** Con zona de reparto, el código postal es obligatorio y tiene que ser de la zona. */
+  private get codigoPostalValido(): boolean {
+    return this.zonaReparto.length === 0 || enZonaDeReparto(this.codigoPostal, this.zonaReparto) === true;
+  }
 
   /** Si el local acepta esta forma de pedir (mientras llegan los ajustes, se ofrecen todas). */
   admite(tipo: TipoPedido): boolean {
@@ -272,11 +351,17 @@ export class CartaComponent implements OnInit, OnDestroy {
     return this.ajustes?.direccion ?? '';
   }
 
-  /** Si la forma elegida no la acepta el local, pasa a la primera que si. */
+  /**
+   * Si la forma elegida no la acepta el local, pasa a la primera que si. Si ahora no se puede pedir de
+   * ella (pausa, horario), a la primera abierta, salvo en la mesa del QR: ahi se queda con el aviso.
+   */
   private ajustarModalidad(): void {
     if (!this.admite(this.tipoPedido)) {
       this.tipoPedido = MODALIDADES.find(tipo => this.admite(tipo)) ?? this.tipoPedido;
       this.mesaBloqueadaPorQr = false;
+    }
+    if (this.cerrada(this.tipoPedido) && !this.mesaBloqueadaPorQr) {
+      this.tipoPedido = MODALIDADES.find(tipo => this.admite(tipo) && !this.cerrada(tipo)) ?? this.tipoPedido;
     }
   }
 
@@ -294,6 +379,8 @@ export class CartaComponent implements OnInit, OnDestroy {
       },
       error: err => console.error('Error cargando los ajustes del local:', err)
     });
+
+    this.vigilarDisponibilidad();
 
     this.mesaService.get().subscribe({
       next: data => {
@@ -338,7 +425,7 @@ export class CartaComponent implements OnInit, OnDestroy {
   }
 
   seleccionarTipoPedido(tipo: TipoPedido) {
-    if (this.admite(tipo)) {
+    if (this.admite(tipo) && !this.cerrada(tipo)) {
       this.tipoPedido = tipo;
     }
   }
@@ -412,7 +499,7 @@ export class CartaComponent implements OnInit, OnDestroy {
     }
 
     if (this.tipoPedido === 'DOMICILIO') {
-      if (!this.calle.trim() || !this.telefonoContacto.trim()) {
+      if (!this.calle.trim() || !this.telefonoContacto.trim() || !this.codigoPostalValido) {
         return false;
       }
 
@@ -434,6 +521,9 @@ export class CartaComponent implements OnInit, OnDestroy {
     }
     if (this.tipoPedido === 'RECOGER') {
       return this.idiomas.t('carta.falta.telefono');
+    }
+    if (!this.codigoPostalValido && this.calle.trim() && this.telefonoContacto.trim()) {
+      return this.idiomas.t('carta.falta.cp');
     }
     return this.idiomas.t('carta.falta.direccion');
   }
@@ -551,9 +641,22 @@ export class CartaComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.vigilancia?.unsubscribe();
+    this.vigilanciaDisponibilidad?.unsubscribe();
+  }
+
+  /** Si ahora no se puede pedir de la forma elegida, lo dice y devuelve true. */
+  private avisarSiCerrada(): boolean {
+    const motivo = this.motivoCierre;
+    if (motivo) {
+      this.showToastMessage(motivo, 'error');
+    }
+    return motivo !== null;
   }
 
   onAdd(producto: Producto) {
+    if (this.avisarSiCerrada()) {
+      return;
+    }
     if (this.estaAgotado(producto)) {
       this.showToastMessage(this.idiomas.t('carta.toast.agotado', { producto: this.nombreProducto(producto) }), 'error');
       return;
@@ -623,6 +726,9 @@ export class CartaComponent implements OnInit, OnDestroy {
   }
 
   confirmarPedido() {
+    if (this.avisarSiCerrada()) {
+      return;
+    }
     if (!this.datosServicioCompletos) {
       this.showToastMessage(this.idiomas.t('carta.toast.antesDeConfirmar', { falta: this.getMensajeAdvertencia() }), 'error');
       return;
@@ -644,6 +750,8 @@ export class CartaComponent implements OnInit, OnDestroy {
       idMesa: this.tipoPedido === 'MESA' ? this.idMesa : null,
       tokenMesa: this.tipoPedido === 'MESA' ? this.tokenMesa : null,
       direccionEnvio: this.tipoPedido === 'DOMICILIO' ? this.direccionCompleta : null,
+      // Aparte de la dirección: el servidor lo comprueba con la zona de reparto
+      codigoPostal: this.tipoPedido === 'DOMICILIO' ? (this.codigoPostal.replace(/\s+/g, '') || null) : null,
       ubicacionRecogida: this.tipoPedido === 'RECOGER' ? this.direccionCompleta : null,
       telefonoContacto: this.tipoPedido === 'DOMICILIO' || this.tipoPedido === 'RECOGER' ? this.telefonoContacto : null,
       productos: this.productosSeleccionados,

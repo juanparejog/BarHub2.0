@@ -101,6 +101,30 @@ public class AjustesLocal {
     @Column(name = "ingredientes_proveedores", nullable = false)
     private boolean ingredientesProveedores;
 
+    /**
+     * Horario en el que se puede pedir, por dia de la semana y con hasta dos franjas (ver
+     * {@link HorarioPedidos}); null, sin horario: se pide siempre que el local este abierto a pedidos.
+     */
+    @Column(name = "horario_pedidos", length = AjustesLocalDto.MAX_HORARIO_PEDIDOS)
+    private String horarioPedidos;
+    /** Minutos antes del cierre de cada franja en los que ya no se pide para recoger ni a domicilio. */
+    @ColumnDefault("0")
+    @Column(name = "cierre_antes_minutos", nullable = false)
+    private int cierreAntesMinutos;
+    /** Minutos que se tarda de normal en cada forma de pedir, para la hora estimada; 0, sin estimacion. */
+    @ColumnDefault("0")
+    @Column(name = "minutos_mesa", nullable = false)
+    private int minutosMesa;
+    @ColumnDefault("20")
+    @Column(name = "minutos_recoger", nullable = false)
+    private int minutosRecoger = AjustesLocalDto.MINUTOS_RECOGER;
+    @ColumnDefault("40")
+    @Column(name = "minutos_domicilio", nullable = false)
+    private int minutosDomicilio = AjustesLocalDto.MINUTOS_DOMICILIO;
+    /** Codigos postales a los que se reparte, separados por comas; null, a cualquiera. */
+    @Column(name = "codigos_postales", length = AjustesLocalDto.MAX_TEXTO_CODIGOS)
+    private String codigosPostales;
+
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)
     private boolean pagoEfectivo;

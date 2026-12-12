@@ -40,11 +40,11 @@ export class PagoService {
   /**
    * Con la misma sesión que el pedido: el servidor ata el pago a quien lo hace. Con el tipo de pedido,
    * el servidor comprueba antes las condiciones del local (por ejemplo, el mínimo a domicilio) y no cobra
-   * lo que luego no dejaría pedir.
+   * lo que luego no dejaría pedir. A domicilio, con el código postal, también la zona de reparto.
    */
-  crearIntento(detalles: LineaPago[], tipoPedido?: string): Observable<IntentoPago> {
+  crearIntento(detalles: LineaPago[], tipoPedido?: string, codigoPostal?: string | null): Observable<IntentoPago> {
     const token = localStorage.getItem('token');
-    const cuerpo = tipoPedido ? { detalles, tipoPedido } : { detalles };
+    const cuerpo = tipoPedido ? { detalles, tipoPedido, ...(codigoPostal ? { codigoPostal } : {}) } : { detalles };
     return this.http.post<IntentoPago>(`${this.url}/intento`, cuerpo, {
       headers: new HttpHeaders({ 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` })
     });

@@ -8,6 +8,7 @@ import { AuthInterceptor } from './auth/auth.interceptor';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CartaComponent } from './public/carta/carta.component';
 import { PaginadorComponent } from './shared/paginador/paginador.component';
+import { RitmoPedidosComponent } from './shared/ritmo-pedidos/ritmo-pedidos.component';
 import { ContactoComponent } from './public/contacto/contacto.component';
 import { ConfirmarPedidoComponent } from './public/confirmar-pedido/confirmar-pedido.component';
 import { GestionarCajaComponent } from './public/gestionar-caja/gestionar-caja.component';
@@ -63,6 +64,7 @@ import { PrecioPipe, TraducirPipe } from './shared/i18n/traducir.pipe';
         ReautenticacionComponent,
         AvisosComponent,
         PaginadorComponent,
+        RitmoPedidosComponent,
         AlergenoIconoComponent,
         TraducirPipe,
         PrecioPipe], providers: [

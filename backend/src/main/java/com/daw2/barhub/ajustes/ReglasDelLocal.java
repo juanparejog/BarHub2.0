@@ -4,6 +4,8 @@ import com.daw2.barhub.model.enums.TipoPedido;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -14,9 +16,11 @@ import java.util.Locale;
 public class ReglasDelLocal {
 
     private final AjustesLocalService ajustes;
+    private final DisponibilidadPedidos disponibilidad;
 
-    public ReglasDelLocal(AjustesLocalService ajustes) {
+    public ReglasDelLocal(AjustesLocalService ajustes, DisponibilidadPedidos disponibilidad) {
         this.ajustes = ajustes;
+        this.disponibilidad = disponibilidad;
     }
 
     /**
@@ -60,6 +64,49 @@ public class ReglasDelLocal {
         if (soloBebidas && activo(a.domicilioExigeComida())) {
             throw new IllegalArgumentException("Un pedido a domicilio no puede ser solo de bebidas: añade algo de comer.");
         }
+    }
+
+    /**
+     * Que un cliente pueda pedir ahora de esta forma: que no este en pausa ni fuera del horario de
+     * pedidos. El personal no pasa por aqui: puede seguir anotando pedidos.
+     *
+     * @throws PedidosCerradosException con el motivo y cuando se puede volver a pedir
+     */
+    public void comprobarAbierto(TipoPedido tipo) {
+        disponibilidad.comprobar(tipo);
+    }
+
+    /** Hora a la que deberia estar listo un pedido de este tipo hecho en ese momento; null, sin estimacion. */
+    public LocalDateTime horaEstimada(TipoPedido tipo, LocalDateTime desde) {
+        return disponibilidad.horaEstimada(tipo, desde);
+    }
+
+    /**
+     * El codigo postal de un pedido a domicilio, comprobado: cinco cifras y, si el local tiene zona de
+     * reparto, uno de sus codigos. Sin zona puede faltar. En los demas tipos no se guarda (null).
+     *
+     * @throws IllegalArgumentException con el motivo, para el cliente
+     */
+    public String codigoPostal(TipoPedido tipo, String codigo) {
+        if (tipo != TipoPedido.DOMICILIO) {
+            return null;
+        }
+        String limpio = codigo == null ? "" : codigo.replaceAll("\\s+", "");
+        List<String> zona = ajustes.obtener().codigosPostales();
+        boolean conZona = zona != null && !zona.isEmpty();
+        if (limpio.isEmpty()) {
+            if (conZona) {
+                throw new IllegalArgumentException("Escribe el código postal de la entrega: solo repartimos en algunas zonas.");
+            }
+            return null;
+        }
+        if (!AjustesLocalDto.PATRON_CODIGO_POSTAL.matcher(limpio).matches()) {
+            throw new IllegalArgumentException("El código postal tiene que tener cinco cifras.");
+        }
+        if (conZona && !zona.contains(limpio)) {
+            throw new IllegalArgumentException("No repartimos en el código postal " + limpio + ".");
+        }
+        return limpio;
     }
 
     /** Minutos que tiene el cliente para cancelar su pedido mientras esta Pendiente (0: no puede). */

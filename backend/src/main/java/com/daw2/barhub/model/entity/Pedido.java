@@ -58,6 +58,14 @@ public class Pedido {
     @Column(name = "telefono_contacto")
     private String telefonoContacto;
 
+    /** Codigo postal de la entrega a domicilio, comprobado con la zona de reparto del local. */
+    @Column(name = "codigo_postal", length = 5)
+    private String codigoPostal;
+
+    /** Hora (de Madrid) a la que deberia estar listo o llegar, calculada al crearlo; null sin estimacion. */
+    @Column(name = "hora_estimada")
+    private LocalDateTime horaEstimada;
+
     @Column
     private LocalDateTime fecha;
 

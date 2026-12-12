@@ -125,6 +125,13 @@ export class SeguimientoPedidosComponent implements OnInit, OnDestroy {
       : '';
   }
 
+  /** Hora a la que debería estar listo, mientras sigue en curso; vacía si no hay estimación. */
+  horaEstimada(pedido: Pedido): string {
+    return pedido.hora_estimada && !this.cancelado(pedido) && this.nivel(pedido) < 4
+      ? this.idiomas.fecha(pedido.hora_estimada, { hour: '2-digit', minute: '2-digit' })
+      : '';
+  }
+
   cancelado(pedido: Pedido): boolean {
     return String(pedido?.estado ?? '').toUpperCase() === 'CANCELADO';
   }

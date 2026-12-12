@@ -44,3 +44,32 @@
   border-radius: 0.5rem;
   border: 1px solid var(--border-color);
 }
+
+/* Horario de pedidos: un día por fila, con sus dos franjas */
+.ajustes-horario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ajustes-horario-dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.ajustes-horario-nombre {
+  width: 6rem;
+  font-weight: 600;
+}
+
+.ajustes-horario-franja {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ajustes-horario-franja input {
+  width: 7.5rem;
+}

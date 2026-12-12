@@ -155,6 +155,8 @@ La abre el primer pedido en una mesa libre y la cierra el personal cuando todo e
 | `fecha` | `datetime(6)` | Fecha y hora del pedido |
 | `telefono_contacto` | `varchar(255)` | Teléfono de contacto |
 | `direccion_envio` | `varchar(255)` | Destino (domicilio) |
+| `codigo_postal` | `varchar(5)` | Código postal de la entrega a domicilio, comprobado con la zona de reparto del local; `null` en los demás y en los anteriores |
+| `hora_estimada` | `datetime(6)` | Hora de Madrid a la que debería estar listo (recoger, mesa) o llegar (domicilio), calculada al crearlo con los minutos de su forma de pedir; `null` sin estimación |
 | `created_at`, `updated_at` | `datetime(6)` | Alta y última modificación |
 
 ### `detalles_pedidos` · Líneas del pedido
@@ -168,6 +170,19 @@ La abre el primer pedido en una mesa libre y la cierra el personal cuando todo e
 | `precio_unitario` | `decimal(10,2)` | Precio en el momento del pedido |
 | `sin_ingredientes` | `varchar(900)`, *nullable* | Ingredientes que el cliente pidió quitar, con el nombre que les dio el bar y separados por comas («Cebolla, Pimiento»). Solo los quitables del producto; el precio no cambia |
 | `nota` | `varchar(100)`, *nullable* | Nota del cliente para la cocina («poco hecho»), en una sola línea |
+
+### `ritmo_pedidos` · Pausa y minutos de más de cada forma de pedir
+
+Una fila por forma de pedir, que se crea la primera vez que el personal la pausa o le suma minutos. Sin fila, no está en pausa y no tiene minutos de más.
+
+| Campo | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `tipo` | `varchar(20)` PK | `MESA`, `RECOGER` o `DOMICILIO` |
+| `pausado` | `bit` | Si los clientes no pueden pedir de esta forma |
+| `motivo_pausa` | `varchar(80)` | Lo que lee el cliente («Sin repartidor»); `null` sin motivo |
+| `pausa_hasta` | `datetime(6)` | Hora de Madrid a la que se reanuda sola; `null` hasta que la reanude el personal. Pasada, la pausa ya no cuenta |
+| `minutos_extra` | `int` | Minutos que se suman al tiempo estimado cuando hay jaleo, de 0 a 120 |
+| `cambiado_por`, `cambiado_en` | `varchar(60)`, `datetime(6)` | Quién y cuándo lo cambió por última vez (también en la auditoría) |
 
 ### `caja` · Turnos de caja
 
@@ -213,6 +228,10 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `cancelacion_cliente_minutos` | `int` | Minutos que tiene el cliente para cancelar su pedido mientras está pendiente, de 0 a 10 (2 por defecto; 0, solo el personal) |
 | `cuenta_por_comensal` | `bit` | Si en la mesa cada cliente pone su nombre al pedir y la cuenta se separa por comensal (sí por defecto) |
 | `domicilio_exige_comida` | `bit` | Con `1`, un pedido a domicilio no puede ser solo de bebidas (productos de tipo `BEBIDA`). Las filas que ya existían quedan en `0` |
+| `codigos_postales` | `varchar(700)` | Zona de reparto: códigos postales de cinco cifras separados por comas, hasta 100; `null` reparte en cualquiera |
+| `horario_pedidos` | `varchar(200)` | Horario de pedidos por día de la semana, de lunes a domingo separados por `\|`, con hasta dos franjas por día (`13:00-16:00,20:00-23:30\|...`); `null` se pide a cualquier hora |
+| `cierre_antes_minutos` | `int` | Minutos antes del final de cada franja en los que ya no se pide para recoger ni a domicilio, de 0 a 120 (0 por defecto) |
+| `minutos_mesa`, `minutos_recoger`, `minutos_domicilio` | `int` | Tiempo estimado de cada forma de pedir, de 0 a 180 (0 es sin estimación). Por defecto 0, 20 y 40; las filas que ya existían quedan en 0, 20 y 40 |
 | `pago_efectivo` | `bit` | Con `0`, en la app solo se paga con tarjeta |
 | `caja_activa` | `bit` | Con `0`, el bar cobra con su TPV y BarHub no muestra la caja |
 | `pantalla_cocina` | `bit` | Pantalla de comandas en cocina o barra |
@@ -308,7 +327,7 @@ Se guardan con su nombre (`@Enumerated(EnumType.STRING)`), salvo `users.tipo_viv
 | `productos.tipo_producto` | `BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE` |
 | `ingredientes.estado` | `DISPONIBLE`, `QUEDA_POCO`, `AGOTADO` |
 | `producto_alergenos.alergeno` | `GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS` |
-| `pedidos.tipo_pedido` | `MESA`, `RECOGER`, `DOMICILIO` |
+| `pedidos.tipo_pedido`, `ritmo_pedidos.tipo` | `MESA`, `RECOGER`, `DOMICILIO` |
 | `pedidos.estado` | `PENDIENTE`, `PREPARADO`, `DE_CAMINO`, `LISTO_PARA_RECOGER`, `SERVIDO`, `CANCELADO` |
 | `pedidos.estado_pago` | `PENDIENTE`, `COMPLETADO`, `RECHAZADO`, `DEVUELTO` |
 | `pedidos.motivo_cancelacion` | `AGOTADO`, `CLIENTE_SE_HA_IDO`, `ERROR_AL_PEDIR`, `CANCELADO_POR_EL_CLIENTE`, `OTRO` |

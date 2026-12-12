@@ -35,7 +35,8 @@ describe('CartaComponent: ajustes del local', () => {
       {} as any,
       {} as any,
       idiomas as any,
-      { obtener: () => of(valor) } as any
+      { obtener: () => of(valor) } as any,
+      { estados: () => of([]) } as any
     );
     vi.spyOn(carta, 'showToastMessage').mockImplementation(() => undefined);
     carta.ngOnInit();
