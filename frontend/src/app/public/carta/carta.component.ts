@@ -1,5 +1,6 @@
 import { IMAGEN_PRODUCTO_POR_DEFECTO, ponerImagenPorDefecto } from '../../shared/imagen-por-defecto';
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { EMPTY, Subscription, catchError, switchMap, timer } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../../auth/auth.service';
@@ -15,6 +16,7 @@ import { descripcionDe, nombreDe } from '../../shared/i18n/producto-idioma';
 import { traducirIngrediente } from '../../shared/i18n/ingredientes';
 import { paginar } from '../../shared/paginador/paginar';
 import { AjustesLocal, AjustesService } from '../../services/ajustes.service';
+import { funcionActiva } from '../../shared/funciones';
 import { condicionesDomicilio, motivoDomicilio, textoMotivoDomicilio } from '../../shared/reglas-domicilio';
 
 /** Alérgenos que el visitante quiere evitar, recordados en su navegador. */
@@ -47,6 +49,9 @@ function mismaLinea(linea: ProductoSeleccionado, producto: Producto, sin: readon
     && linea.sin.length === sin.length && linea.sin.every(nombre => sin.includes(nombre));
 }
 
+/** Cada cuánto mira la carta abierta qué se ha agotado (solo si el local lleva el stock). */
+export const REVISAR_AGOTADOS_MS = 30_000;
+
 @Component({
     selector: 'app-carta',
     templateUrl: './carta.component.html',
@@ -54,10 +59,13 @@ function mismaLinea(linea: ProductoSeleccionado, producto: Producto, sin: readon
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class CartaComponent implements OnInit {
+export class CartaComponent implements OnInit, OnDestroy {
   public isLoggedIn = false;
   mesas: Mesa[] = [];
   productos: Producto[] = [];
+  /** Ids de lo agotado ahora (stock del local): sale en gris y no se puede añadir. */
+  agotados = new Set<number>();
+  private vigilancia: Subscription | null = null;
   productosSeleccionados: ProductoSeleccionado[] = [];
   
   tipoPedido: TipoPedido = 'MESA';
@@ -173,6 +181,10 @@ export class CartaComponent implements OnInit {
     if (!producto) {
       return;
     }
+    if (this.estaAgotado(producto)) {
+      this.showToastMessage(this.idiomas.t('carta.toast.agotado', { producto: this.nombreProducto(producto) }), 'error');
+      return;
+    }
     if (!this.datosServicioCompletos) {
       this.showToastMessage(this.idiomas.t('carta.toast.antesDeAnadir', { falta: this.getMensajeAdvertencia() }), 'error');
       return;
@@ -256,6 +268,9 @@ export class CartaComponent implements OnInit {
       next: ajustes => {
         this.ajustes = ajustes;
         this.ajustarModalidad();
+        if (funcionActiva(ajustes, 'stockProductos')) {
+          this.vigilarAgotados();
+        }
       },
       error: err => console.error('Error cargando los ajustes del local:', err)
     });
@@ -270,6 +285,7 @@ export class CartaComponent implements OnInit {
     this.productoService.get().subscribe({
       next: data => {
         this.productos = data || [];
+        this.agotados = new Set(this.productos.filter(p => p.agotado && p.id != null).map(p => p.id!));
       },
       error: err => console.error('Error cargando productos:', err)
     });
@@ -488,7 +504,34 @@ export class CartaComponent implements OnInit {
     });
   }
 
+  /** Si ahora no se puede pedir (el local lleva el stock y está agotado o sin unidades). */
+  estaAgotado(producto: Producto): boolean {
+    return producto.id != null && this.agotados.has(producto.id);
+  }
+
+  /**
+   * Con la carta abierta, lo que se agota (o vuelve) se marca solo: cada {@link REVISAR_AGOTADOS_MS} se
+   * piden los ids de lo agotado, una respuesta pequeña y pública. El servidor rechaza igualmente
+   * lo que no queda al pedir.
+   */
+  private vigilarAgotados(): void {
+    this.vigilancia?.unsubscribe();
+    this.vigilancia = timer(REVISAR_AGOTADOS_MS, REVISAR_AGOTADOS_MS).pipe(
+      switchMap(() => this.productoService.agotados().pipe(catchError(() => EMPTY)))
+    ).subscribe(ids => {
+      this.agotados = new Set(ids);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.vigilancia?.unsubscribe();
+  }
+
   onAdd(producto: Producto) {
+    if (this.estaAgotado(producto)) {
+      this.showToastMessage(this.idiomas.t('carta.toast.agotado', { producto: this.nombreProducto(producto) }), 'error');
+      return;
+    }
     if (!this.datosServicioCompletos) {
       this.showToastMessage(this.idiomas.t('carta.toast.antesDeAnadir', { falta: this.getMensajeAdvertencia() }), 'error');
       return;

@@ -209,4 +209,16 @@ describe('AjustesLocalComponent', () => {
     formulario.controls.pedidoEnMesa.setValue(true);
     expect(formulario.controls.cuentaPorComensal.enabled).toBe(true);
   });
+
+  it('el stock de productos empieza apagado si no llega y se envía como está', () => {
+    leer.mockReturnValue(of(ajustesDePrueba({})));
+    guardar.mockImplementation((a: AjustesLocal) => of(a));
+    const fixture = crear();
+    const formulario = fixture.componentInstance.formulario;
+
+    expect(formulario.controls.stockProductos.value).toBe(false);
+    formulario.controls.stockProductos.setValue(true);
+    fixture.componentInstance.guardar();
+    expect(guardar.mock.calls[0][0].stockProductos).toBe(true);
+  });
 });

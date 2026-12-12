@@ -4,7 +4,9 @@ import com.daw2.barhub.model.enums.Alergeno;
 import com.daw2.barhub.model.enums.TipoProducto;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -24,6 +26,9 @@ import java.util.Set;
 @Setter
 @Data
 @Entity
+// Al guardar solo se escriben las columnas cambiadas: editar el nombre no pisa las unidades que un
+// pedido acaba de descontar (ver ProductoRepository)
+@DynamicUpdate
 @Table(name="productos")
 public class Producto {
     @Id
@@ -118,6 +123,29 @@ public class Producto {
         if (nuevos != null) {
             ingredientes.addAll(nuevos);
         }
+    }
+
+    /*
+     * Stock (solo cuenta si el local tiene encendido «Stock de productos»). «Agotado» se pone a mano
+     * (la tortilla del dia); las unidades son opcionales (las latas): null es no llevar la cuenta.
+     * Bajan al crear un pedido y vuelven al cancelarlo (ver StockService). Los cambia la pantalla de
+     * stock, no el formulario del producto.
+     */
+    @ColumnDefault("false")
+    @Column(name = "agotado", nullable = false)
+    private boolean agotado;
+
+    /** Unidades que quedan; null si no se lleva la cuenta. Nunca baja de 0. */
+    @Column(name = "stock")
+    private Integer stock;
+
+    /** Con estas unidades o menos, sale en «Bajo mínimo»; null, sin aviso. */
+    @Column(name = "stock_minimo")
+    private Integer stockMinimo;
+
+    /** Si no se puede pedir: marcado a mano o sin unidades. */
+    public boolean sinExistencias() {
+        return agotado || (stock != null && stock <= 0);
     }
 
     @CreationTimestamp

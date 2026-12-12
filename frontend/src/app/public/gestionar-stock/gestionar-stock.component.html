@@ -1,0 +1,122 @@
+<div class="crud-container">
+  <div class="crud-header mb-4">
+    <div>
+      <h1 class="crud-title">Stock</h1>
+      <p class="text-muted small mb-0">
+        Las unidades bajan solas con cada pedido y vuelven si se cancela. Sin unidades o marcado como agotado, el
+        producto sale en gris en la carta y no se puede pedir.
+      </p>
+    </div>
+  </div>
+
+  <div class="crud-card">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 border-bottom">
+      <div class="stock-busqueda">
+        <label for="stock-buscar" class="visually-hidden">Buscar producto</label>
+        <input id="stock-buscar" type="search" class="form-control" placeholder="Buscar producto..."
+               [(ngModel)]="busqueda" autocomplete="off">
+      </div>
+      <div class="form-check form-switch mb-0">
+        <input id="stock-bajo-minimo" class="form-check-input" type="checkbox" [(ngModel)]="soloBajoMinimo">
+        <label for="stock-bajo-minimo" class="form-check-label">
+          Solo bajo mínimo o agotados
+          <span class="badge rounded-pill text-bg-warning ms-1" data-testid="stock-avisos">{{ avisosDeStock }}</span>
+        </label>
+      </div>
+    </div>
+
+    @if (cargando) {
+      <div class="text-center py-5">
+        <output class="spinner-border text-primary"><span class="visually-hidden">Cargando...</span></output>
+      </div>
+    } @else if (!filtrados.length) {
+      <p class="text-muted p-4 mb-0" data-testid="stock-vacio">
+        {{ soloBajoMinimo ? 'Nada bajo mínimo ni agotado.' : 'No hay productos que coincidan.' }}
+      </p>
+    } @else {
+      <div class="table-responsive">
+        <table class="crud-table mb-0">
+          <thead>
+            <tr>
+              <th class="ps-4">Producto</th>
+              <th>Unidades</th>
+              <th>Mínimo</th>
+              <th>Agotado</th>
+              <th class="text-end pe-4"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of filtrados; track p.id) {
+              <tr [attr.data-testid]="'stock-' + p.id" [class.stock-sin]="p.sinExistencias">
+                <td class="ps-4">
+                  <div class="fw-semibold">{{ p.nombre }}</div>
+                  <div class="d-flex flex-wrap gap-1 mt-1">
+                    @if (p.sinExistencias) {
+                      <span class="badge text-bg-danger">Agotado</span>
+                    } @else if (p.bajoMinimo) {
+                      <span class="badge text-bg-warning">Bajo mínimo</span>
+                    }
+                  </div>
+                </td>
+
+                @if (ediciones[p.id]; as e) {
+                  <td>
+                    <label class="visually-hidden" [for]="'stock-unidades-' + p.id">Unidades de {{ p.nombre }}</label>
+                    <input [id]="'stock-unidades-' + p.id" class="form-control form-control-sm stock-numero" inputmode="numeric"
+                           [(ngModel)]="e.unidades" placeholder="Sin contar">
+                  </td>
+                  <td>
+                    <label class="visually-hidden" [for]="'stock-minimo-' + p.id">Mínimo de {{ p.nombre }}</label>
+                    <input [id]="'stock-minimo-' + p.id" class="form-control form-control-sm stock-numero" inputmode="numeric"
+                           [(ngModel)]="e.minimo" placeholder="Sin aviso">
+                  </td>
+                } @else {
+                  <td>
+                    @if (p.unidades == null) {
+                      <span class="text-muted small">Sin contar</span>
+                    } @else {
+                      <div class="d-inline-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="sumar(p, -1)"
+                                [disabled]="guardando === p.id || p.unidades === 0" [attr.aria-label]="'Quitar una unidad de ' + p.nombre">
+                          <i class="bi bi-dash" aria-hidden="true"></i>
+                        </button>
+                        <span class="fw-bold stock-cantidad" [attr.data-testid]="'stock-unidades-' + p.id">{{ p.unidades }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="sumar(p, 1)"
+                                [disabled]="guardando === p.id" [attr.aria-label]="'Sumar una unidad a ' + p.nombre">
+                          <i class="bi bi-plus" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    }
+                  </td>
+                  <td>
+                    <span [class.text-muted]="p.minimo == null" class="small">{{ p.minimo == null ? 'Sin aviso' : p.minimo }}</span>
+                  </td>
+                }
+
+                <td>
+                  <div class="form-check form-switch mb-0">
+                    <input [id]="'stock-agotado-' + p.id" class="form-check-input" type="checkbox" [checked]="p.agotado"
+                           [disabled]="guardando === p.id" (change)="alternarAgotado(p)">
+                    <label class="visually-hidden" [for]="'stock-agotado-' + p.id">{{ p.nombre }} agotado</label>
+                  </div>
+                </td>
+
+                <td class="text-end pe-4">
+                  @if (ediciones[p.id]) {
+                    <div class="d-inline-flex gap-2">
+                      <button type="button" class="btn btn-sm btn-primary" (click)="guardarEdicion(p)" [disabled]="guardando === p.id">Guardar</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelarEdicion(p)">Cancelar</button>
+                    </div>
+                  } @else {
+                    <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(p)"
+                            [attr.aria-label]="'Poner unidades de ' + p.nombre">Poner unidades</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

@@ -48,6 +48,11 @@
             <a class="nav-link" routerLink="/empleado/gestionar-caja" routerLinkActive="active">Caja</a>
           </li>
         }
+        @if ((isEmple || isAdmin) && ajustes()?.stockProductos === true) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/empleado/stock" routerLinkActive="active">Stock</a>
+          </li>
+        }
         @if (isAdmin) {
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle user-dropdown-toggle admin-toggle d-flex align-items-center gap-2"

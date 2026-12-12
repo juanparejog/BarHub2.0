@@ -83,6 +83,11 @@ public class ReglasDelLocal {
         return activa(Funcion.CUENTA_POR_COMENSAL);
     }
 
+    /** Si el local lleva el stock de sus productos (unidades y «Agotado»). Apagado, todo se puede pedir. */
+    public boolean stockActivo() {
+        return activa(Funcion.STOCK_PRODUCTOS);
+    }
+
     /** false si el local no usa cuentas de cliente: se pide sin registrarse. */
     public boolean admiteCuentasDeCliente() {
         return activa(Funcion.CUENTAS_CLIENTE);

@@ -35,6 +35,18 @@ describe('funciones del local', () => {
     expect(funcionActiva({} as any, 'cuentaPorComensal')).toBe(true);
   });
 
+  it('el stock empieza apagado: solo está si los ajustes lo encienden', () => {
+    expect(funcionActiva(null, 'stockProductos')).toBe(false);
+    expect(funcionActiva({} as any, 'stockProductos')).toBe(false);
+    expect(funcionActiva({ stockProductos: false } as any, 'stockProductos')).toBe(false);
+    expect(funcionActiva({ stockProductos: true } as any, 'stockProductos')).toBe(true);
+  });
+
+  it('con el stock apagado la pantalla de stock no abre', async () => {
+    const resultado = abrir(of({ cajaActiva: true }), 'stockProductos') as Observable<unknown>;
+    expect(await firstValueFrom(resultado)).toBeInstanceOf(UrlTree);
+  });
+
   it('con la función activa abre la ruta', async () => {
     const resultado = abrir(of({ pantallaCocina: true }), 'pantallaCocina') as Observable<unknown>;
     expect(await firstValueFrom(resultado)).toBe(true);

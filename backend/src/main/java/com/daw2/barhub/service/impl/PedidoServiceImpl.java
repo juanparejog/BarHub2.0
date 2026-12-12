@@ -25,7 +25,10 @@ import com.daw2.barhub.model.repository.ProductoRepository;
 import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditoria;
 import com.daw2.barhub.pago.PasarelaPago;
+import com.daw2.barhub.pago.PagoRechazadoException;
 import com.daw2.barhub.pago.VerificacionPago;
+import com.daw2.barhub.service.StockService;
+import org.springframework.http.HttpStatus;
 import com.daw2.barhub.service.CuentaService;
 import com.daw2.barhub.service.PasosPedido;
 import com.daw2.barhub.service.PedidoService;
@@ -79,6 +82,9 @@ public class PedidoServiceImpl implements PedidoService {
     @Autowired
     private CuentaService cuentaService;
 
+    @Autowired
+    private StockService stockService;
+
     @Override
     public List<Pedido> findAll() {
         return pedidoRepository.findAll();
@@ -124,8 +130,29 @@ public class PedidoServiceImpl implements PedidoService {
             pedido.setPagoId(pedidoDto.getPagoId());
             pedido.setEstadoPago(EstadoPago.COMPLETADO);
         }
+        // Lo ultimo, con todo lo demas comprobado: las unidades bajan solo si el pedido sale adelante
+        pedido.setStockDescontado(descontarStock(pedido));
 
         return pedidoRepository.save(pedido);
+    }
+
+    /**
+     * Descuenta las unidades del pedido si el local lleva el stock. Si de algo no hay bastante y ya
+     * estaba pagado con tarjeta (se comprobo antes de cobrar, pero otro cliente pudo llevarse la ultima
+     * mientras tanto), el pago se devuelve solo.
+     */
+    private boolean descontarStock(Pedido pedido) {
+        try {
+            return stockService.descontar(pedido);
+        } catch (StockService.StockInsuficienteException e) {
+            if (pedido.getPagoId() == null) {
+                throw e;
+            }
+            boolean devuelto = pasarelaPago.devolver(pedido.getPagoId());
+            throw new PagoRechazadoException(HttpStatus.CONFLICT, e.getMessage() + (devuelto
+                    ? " El pago con tarjeta se ha devuelto."
+                    : " No se ha podido devolver el pago con tarjeta: pídeselo al personal del local."));
+        }
     }
 
     @Override
@@ -145,6 +172,8 @@ public class PedidoServiceImpl implements PedidoService {
         Pedido borrador = new Pedido();
         agregarLineas(borrador, lineas);
         reglasDelLocal.comprobarDomicilio(tipo, borrador.getPrecioTotal(), soloBebidas(borrador));
+        // Antes de cobrar con tarjeta: lo que esta agotado no se cobra
+        stockService.comprobar(borrador);
         return borrador.getPrecioTotal();
     }
 
@@ -478,6 +507,8 @@ public class PedidoServiceImpl implements PedidoService {
         pedido.setNotaCancelacion(nota);
         pedido.setCanceladoEn(LocalDateTime.now(ZONA_LOCAL));
         pedido.setCanceladoPor(quien);
+        // Las unidades vuelven al stock
+        stockService.devolver(pedido);
         Auditoria.objetivo("Pedido #" + pedido.getId());
         Auditoria.detalle(motivo.texto() + (nota != null ? ": " + nota : "") + "." + pago);
         return new Cancelacion(pedidoRepository.save(pedido), aviso);

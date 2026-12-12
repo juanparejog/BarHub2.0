@@ -66,6 +66,23 @@ public class ProductoDto {
     @Size(max = 20)
     private List<@NotNull @Valid IngredienteDto> ingredientes;
 
+    /**
+     * Si ahora no se puede pedir (agotado o sin unidades). Solo de lectura: con «Stock de productos»
+     * apagado siempre es false. Las unidades no salen en la carta; se cambian en /stock.
+     */
+    private boolean agotado;
+
+    /** Con el agotado segun el stock, si el local lo lleva. */
+    public static List<ProductoDto> from(List<Producto> productos, boolean conStock) {
+        List<ProductoDto> dtos = from(productos);
+        if (conStock && productos != null) {
+            for (int i = 0; i < productos.size(); i++) {
+                dtos.get(i).setAgotado(productos.get(i).sinExistencias());
+            }
+        }
+        return dtos;
+    }
+
     public static ProductoDto from(Producto producto) {
         ProductoDto dto = null;
 

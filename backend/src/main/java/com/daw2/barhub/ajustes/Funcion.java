@@ -21,7 +21,10 @@ public enum Funcion {
             null, null),
     CUENTA_POR_COMENSAL("Cuenta de la mesa por comensal", AjustesLocalDto::cuentaPorComensal,
             "La cuenta por comensal está desactivada en los ajustes del local: cobra la cuenta entera.",
-            AjustesLocalDto::pedidoEnMesa, "Pedido en mesa con QR");
+            AjustesLocalDto::pedidoEnMesa, "Pedido en mesa con QR"),
+    STOCK_PRODUCTOS("Stock de productos", AjustesLocalDto::stockProductos,
+            "El stock de productos está desactivado en los ajustes del local: todo se puede pedir.",
+            null, null);
 
     private final String nombre;
     private final Function<AjustesLocalDto, Boolean> casilla;

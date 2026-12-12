@@ -61,7 +61,8 @@ const ICONOS_ACCION: Readonly<Record<string, string>> = {
   PRODUCTO_PRECIO_CAMBIADO: 'bi-tag',
   MESA_CUENTA_COBRADA: 'bi-receipt',
   MESA_CUENTA_CERRADA: 'bi-door-open',
-  MESA_CUENTA_MOVIDA: 'bi-arrow-left-right'
+  MESA_CUENTA_MOVIDA: 'bi-arrow-left-right',
+  STOCK_AJUSTADO: 'bi-box-seam'
 };
 
 /**

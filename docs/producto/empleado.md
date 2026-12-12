@@ -11,6 +11,7 @@ Esta guía describe las vistas operativas disponibles para el personal del estab
 5. [Caja](#5-caja)
 6. [Flujo de trabajo recomendado](#6-flujo-de-trabajo-recomendado)
 7. [Desde el móvil](#7-desde-el-móvil)
+8. [Stock](#8-stock)
 
 ---
 
@@ -53,6 +54,7 @@ La barra superior muestra las secciones habituales del cliente (**Inicio**, **Ca
 | **Pagos** | Cobro de los pedidos pendientes de pago en efectivo |
 | **Comandas** | Gestión del estado de los pedidos en cocina y reparto |
 | **Caja** | Apertura, seguimiento y cierre del turno de caja |
+| **Stock** | Unidades y agotados de los productos (solo si el local lleva el stock) |
 
 ## 2. Estado de las mesas
 
@@ -240,3 +242,14 @@ Todas las vistas del personal funcionan en el móvil. En **Pagos**, la ventana d
   <img src="../img/productos/pagos-movil.png" alt="Cobro desde el móvil" width="300">
 </p>
 <p align="center"><em>Cobro de un pedido a domicilio desde el móvil.</em></p>
+
+## 8. Stock
+
+Si el local lleva el stock de sus productos (ajuste **Stock de productos**), el menú enseña **Stock**. Cada producto puede estar **Agotado** a mano (la tortilla del día) y, si se quiere, llevar la cuenta de sus **unidades** con un **mínimo** de aviso (las latas).
+
+- Las unidades bajan solas con cada pedido y vuelven si se cancela. Sin unidades, o marcado como agotado, el producto sale en gris en la carta con «Agotado» y no se puede pedir; si alguien lo intenta, el pedido se rechaza con «Solo quedan 2 de …».
+- **+ / −** suma o quita una unidad sin pisar lo que se vende mientras tanto. **Poner unidades** escribe las unidades y el mínimo; vacío es no llevar la cuenta o no tener aviso.
+- El interruptor **Agotado** lo marca o lo quita al momento.
+- **Solo bajo mínimo o agotados** deja lo que hay que reponer; el número dice cuántos son.
+
+La lista se actualiza sola con cada pedido o ajuste de otro compañero. Cada cambio a mano queda en la auditoría con el antes y el después.

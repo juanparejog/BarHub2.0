@@ -66,6 +66,31 @@
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
   }
 
+  /* Agotado (stock del local): en gris, con su etiqueta, y no se puede añadir */
+  .product-card.producto-agotado .product-img {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+
+  .product-card.producto-agotado .product-title,
+  .product-card.producto-agotado .product-price {
+    opacity: 0.6;
+  }
+
+  .agotado-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: var(--bs-danger, #b02a37);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+  }
+
   .product-card-body {
     padding: 16px;
     display: flex;

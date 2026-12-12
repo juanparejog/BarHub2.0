@@ -20,6 +20,8 @@ export interface Producto {
     alergenos?:             string[] | null,
     /** Ingredientes en el orden de la carta; vacía si el bar no los ha indicado. */
     ingredientes?:          Ingrediente[],
+    /** Si ahora no se puede pedir (agotado o sin unidades). Solo lo manda el servidor, con el stock activo. */
+    agotado?:               boolean,
     created_at?:            string,
     updated_at?:            string,
 }

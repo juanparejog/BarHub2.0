@@ -92,6 +92,10 @@ public class AjustesLocal {
     @ColumnDefault("true")
     @Column(name = "cuenta_por_comensal", nullable = false)
     private boolean cuentaPorComensal = true;
+    /** Si el local lleva el stock de sus productos: unidades, «Agotado» y la pantalla de stock. */
+    @ColumnDefault("false")
+    @Column(name = "stock_productos", nullable = false)
+    private boolean stockProductos;
 
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)

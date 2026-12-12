@@ -338,7 +338,7 @@
         <div
           class="product-card-wrapper"
           [style.animation-delay]="retrasoTarjeta(i)">
-          <div class="product-card" [class.card-disabled]="!datosServicioCompletos">
+          <div class="product-card" [class.card-disabled]="!datosServicioCompletos" [class.producto-agotado]="estaAgotado(producto)">
             <div class="product-img-wrapper">
               <img [src]="getImagenUrl(producto.imagen)"
                 class="product-img"
@@ -347,6 +347,9 @@
                 <span class="price-badge">
                   {{ producto.precio | precio }}
                 </span>
+                @if (estaAgotado(producto)) {
+                  <span class="agotado-badge" data-testid="producto-agotado">{{ 'carta.producto.agotado' | t }}</span>
+                }
               </div>
               <div class="product-card-body">
                 <div class="product-info">
@@ -385,7 +388,7 @@
                   </button>
                   <span class="quantity-counter">{{ getCantidad(producto) }}</span>
                   <button class="btn-quantity btn-quantity-add"
-                    [disabled]="!datosServicioCompletos"
+                    [disabled]="!datosServicioCompletos || estaAgotado(producto)"
                     (click)="onAdd(producto)"
                     [attr.aria-label]="'carta.producto.anadir' | t">
                     <i class="bi bi-plus"></i>
@@ -486,9 +489,13 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" (click)="cerrarProducto()">{{ 'carta.ficha.cancelar' | t }}</button>
-          <button type="button" class="btn btn-primary" [disabled]="!datosServicioCompletos" (click)="anadirDesdeFicha()">
-            {{ 'carta.ficha.anadir' | t }} · {{ p.precio | precio }}
-          </button>
+          @if (estaAgotado(p)) {
+            <button type="button" class="btn btn-secondary" disabled>{{ 'carta.producto.agotado' | t }}</button>
+          } @else {
+            <button type="button" class="btn btn-primary" [disabled]="!datosServicioCompletos" (click)="anadirDesdeFicha()">
+              {{ 'carta.ficha.anadir' | t }} · {{ p.precio | precio }}
+            </button>
+          }
         </div>
       </div>
     </div>

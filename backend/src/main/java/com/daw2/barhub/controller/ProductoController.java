@@ -4,6 +4,7 @@ import com.daw2.barhub.imagenes.ImagenesSubidas;
 import com.daw2.barhub.model.dto.ErrorDto;
 import com.daw2.barhub.model.dto.ProductoDto;
 import com.daw2.barhub.model.entity.Producto;
+import com.daw2.barhub.service.StockService;
 import com.daw2.barhub.service.impl.ProductoServiceImpl;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -29,12 +30,21 @@ public class ProductoController {
     @Autowired
     private ProductoServiceImpl productoService;
 
+    @Autowired
+    private StockService stockService;
+
     @Value("${app.upload.productos:../frontend/src/assets/images/productos/}")
     private String uploadDir;
 
     @GetMapping("/")
     public List<ProductoDto> index() {
-        return ProductoDto.from(productoService.findAll());
+        return ProductoDto.from(productoService.findAll(), stockService.activo());
+    }
+
+    /** Ids de lo agotado ahora, para que la carta abierta lo vaya marcando sin recargarlo todo. */
+    @GetMapping("/agotados")
+    public List<Long> agotados() {
+        return stockService.sinExistencias();
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -72,7 +82,9 @@ public class ProductoController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ErrorDto.from("Producto no encontrado"));
         }
-        return ResponseEntity.ok(ProductoDto.from(producto));
+        ProductoDto dto = ProductoDto.from(producto);
+        dto.setAgotado(stockService.activo() && producto.sinExistencias());
+        return ResponseEntity.ok(dto);
     }
 
     @PreAuthorize("hasRole('ADMIN')")

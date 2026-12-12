@@ -92,6 +92,7 @@ export class AjustesLocalComponent implements OnInit {
     domicilioExigeComida: [false],
     cancelacionClienteMinutos: [2, [Validators.required, Validators.min(0), Validators.max(10)]],
     cuentaPorComensal: [true],
+    stockProductos: [false],
     pagoEfectivo: [true],
     cajaActiva: [true],
     pantallaCocina: [true],
@@ -269,6 +270,7 @@ export class AjustesLocalComponent implements OnInit {
     valores['domicilioExigeComida'] = !!a.domicilioExigeComida;
     valores['cancelacionClienteMinutos'] = a.cancelacionClienteMinutos ?? 2;
     valores['cuentaPorComensal'] = a.cuentaPorComensal !== false;
+    valores['stockProductos'] = a.stockProductos === true;
     return valores as ValoresFormulario;
   }
 

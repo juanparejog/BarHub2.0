@@ -33,6 +33,8 @@ export interface AjustesLocal {
   cancelacionClienteMinutos?: number;
   /** Si en la mesa cada cliente pone su nombre al pedir y la cuenta se separa por comensal. */
   cuentaPorComensal?: boolean;
+  /** Si el local lleva el stock de sus productos (unidades, «Agotado» y la pantalla de stock). */
+  stockProductos?: boolean;
   pagoEfectivo: boolean;
   cajaActiva: boolean;
   pantallaCocina: boolean;

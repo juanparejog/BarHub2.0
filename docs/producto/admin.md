@@ -268,6 +268,7 @@ En **Admin → Ajustes del local**, la sección **Funciones** enciende o apaga l
 | **Caja de BarHub** | El local cobra con su TPV: no hay caja ni recuento, y el ticket sale como resumen del pedido |
 | **Cuentas de cliente** | No hay registro: los clientes piden sin cuenta y siguen su pedido por su enlace |
 | **Cuenta de la mesa por comensal** | No se pide el nombre al pedir en mesa y la cuenta se cobra entera. Necesita **Pedido en mesa con QR**: sin él se apaga sola y no se puede encender |
+| **Stock de productos** (apagada por defecto) | Todo se puede pedir y no hay pantalla **Stock**; las unidades y los agotados se guardan para cuando se encienda. Encendida, ver la [guía del empleado](empleado.md#8-stock) |
 | **Carrusel de fotos en la portada** | La portada no enseña las fotos grandes |
 
 Las formas de pedir y de pagar (en mesa, para recoger, a domicilio y sus condiciones, efectivo y los minutos para que el cliente cancele) están en la sección **Pedidos y pagos**.

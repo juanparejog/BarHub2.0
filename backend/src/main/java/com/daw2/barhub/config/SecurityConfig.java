@@ -105,6 +105,8 @@ public class SecurityConfig {
                         // --- GESTIÓN DE PEDIDOS Y COMANDAS PARA EMPLEADOS / ADMINS ---
                         .requestMatchers(HttpMethod.GET, "/pedidos/mis-pedidos").hasAnyRole(ROL_CLIENTE, ROL_EMPLEADO, ROL_ADMIN)
                         .requestMatchers("/pedidos/**", "/detalles_pedidos/**", "/caja/**", "/cuentas/**").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
+                        // Pantalla de stock: unidades y agotados de los productos
+                        .requestMatchers("/stock", "/stock/**").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
 
                         // --- REGISTRO DE JORNADA: cada empleado su turno; el listado completo, solo admins ---
                         .requestMatchers(HttpMethod.GET, "/turnos").hasRole(ROL_ADMIN)

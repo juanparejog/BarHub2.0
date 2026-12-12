@@ -4,6 +4,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { RoleGuard } from './auth/role.guard';
 import { funcionGuard } from './shared/funciones';
 
+import { GestionarStockComponent } from './public/gestionar-stock/gestionar-stock.component';
 import { CartaComponent } from './public/carta/carta.component';
 import { ContactoComponent } from './public/contacto/contacto.component';
 import { ConfirmarPedidoComponent } from './public/confirmar-pedido/confirmar-pedido.component';
@@ -79,6 +80,12 @@ const routes: Routes = [
     component: GestionarCajaComponent,
     canActivate: [RoleGuard, funcionGuard],
     data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'cajaActiva' }
+  },
+  {
+    path: 'empleado/stock',
+    component: GestionarStockComponent,
+    canActivate: [RoleGuard, funcionGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'stockProductos' }
   },
 
   // Comodín para URLs no encontradas

@@ -23,6 +23,7 @@ describe('Avisos en tiempo real: lectura del flujo', () => {
   it('solo cuentan como aviso los eventos de pedido y de mesa', () => {
     expect(esAviso('event:pedido\ndata:{"id":1}')).toBe(true);
     expect(esAviso('event: mesa\ndata:{"id":2}')).toBe(true);
+    expect(esAviso('event:producto\ndata:{"id":3}')).toBe(true);
     expect(esAviso('event:conectado\ndata:{}\nretry:3000')).toBe(false);
     expect(esAviso(':latido')).toBe(false);
     expect(esAviso('data:event:pedido')).toBe(false);

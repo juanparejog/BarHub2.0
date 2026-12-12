@@ -1,0 +1,17 @@
+.stock-busqueda {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+.stock-numero {
+  width: 7rem;
+}
+
+.stock-cantidad {
+  min-width: 2.5ch;
+  text-align: center;
+}
+
+tr.stock-sin td {
+  background-color: var(--bs-danger-bg-subtle);
+}

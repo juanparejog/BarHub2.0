@@ -113,13 +113,33 @@ El primer pedido en una mesa libre abre su cuenta y los siguientes se suman a el
 
 Cancelar un pedido cobrado con el datáfono lo deja `DEVUELTO` y la respuesta dice cuánto devolver con el datáfono.
 
+### 3.2.2. Stock de productos · `/stock`
+
+Solo con la función **Stock de productos** encendida (`Funcion.STOCK_PRODUCTOS`, apagada por defecto); si no, todo responde `409` con el motivo y los pedidos no miran el stock. Cada producto tiene `agotado` (a mano), `stock` (unidades; `null` es no llevar la cuenta) y `stock_minimo` (aviso; `null`, sin aviso). Lo gestiona `StockService`:
+
+- **Al crear un pedido**, después de comprobar todo lo demás (también el pago con tarjeta), se descuenta cada producto con una sola sentencia (`update ... where agotado = false and (stock is null or stock >= cantidad)`): dos pedidos a la vez no se llevan la última unidad. Si de algo no hay bastante, `400` con «Solo quedan 2 de Coca-Cola.» o ««Tortilla» está agotado.» y no se descuenta nada. Si ya estaba pagado con tarjeta, el pago se devuelve en Stripe y la respuesta es `409`. El pedido guarda `stock_descontado`.
+- **Antes de cobrar con tarjeta** (`POST /pagos/intento`) se comprueba lo mismo sin descontar.
+- **Al cancelar**, si se descontó, las unidades vuelven (aunque después se haya apagado la función).
+- El producto se guarda con `@DynamicUpdate`: editarlo en el panel no pisa las unidades que un pedido acaba de descontar.
+
+Todas las rutas, **empleados y administradores**:
+
+| Método | Endpoint | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/stock` | Todos los productos por nombre: `agotado`, `unidades`, `minimo`, `bajoMinimo` y `sinExistencias` |
+| `PUT` | `/stock/{id}` | Pone `unidades` y `minimo` (de 0 a 99.999, o `null`) y `agotado`. Auditoría `STOCK_AJUSTADO` con el antes y el después |
+| `POST` | `/stock/{id}/sumar` | Suma o resta unidades (`{"cantidad": -1}`, hasta 1.000) sin pisar lo vendido mientras tanto; `400` si el producto no lleva la cuenta o se quedaría por debajo de 0. Auditoría `STOCK_AJUSTADO` |
+
+Cada cambio de stock (pedido, cancelación o ajuste) manda el aviso `producto` por `/eventos/personal`.
+
 ### 3.3. Productos · `/productos`
 
 El listado y la creación se sirven en `/productos/` (con barra final).
 
 | Método | Endpoint | Descripción |
 | :--- | :--- | :--- |
-| `GET` | `/productos/`, `/productos/{id}` | Carta completa, o un producto, con su categoría (`BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE`). Público |
+| `GET` | `/productos/`, `/productos/{id}` | Carta completa, o un producto, con su categoría (`BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE`) y `agotado` (solo con el stock encendido; las unidades no salen). Público |
+| `GET` | `/productos/agotados` | Ids de lo que ahora no se puede pedir (agotado a mano o sin unidades); vacía con el stock apagado. Público: la carta abierta lo pide cada 30 s |
 | `POST` | `/productos/` | Crea un producto (datos y, opcionalmente, imagen). **Solo administradores** |
 | `PUT` | `/productos/{id}` | Actualiza un producto y, si se envía, su imagen. **Solo administradores** |
 | `DELETE` | `/productos/{id}` | Elimina un producto y su imagen. **Solo administradores** |
@@ -189,7 +209,7 @@ Las imágenes del local se guardan en `app.upload.local` (`/data/uploads/local/`
 
 El servidor también los respeta (`ReglasDelLocal`), no solo la web: rechaza los pedidos de una forma que el local no acepta y en efectivo si solo acepta tarjeta (`400`), los pedidos a domicilio cuyos productos no llegan al mínimo o que son solo bebidas si el local lo pide (`400`, con los precios de la carta, no con los del navegador; y antes de cobrar, en el intento de pago), el registro de clientes sin cuentas de cliente (`403`) y abrir la caja si el local cobra con su TPV (`409`). Cerrar una caja abierta se deja siempre.
 
-**Funciones.** Las partes grandes de BarHub que el local enciende o apaga están en el enumerado `Funcion` (paquete `ajustes`): pantalla de cocina, caja de BarHub, cuentas de cliente y cuenta de la mesa por comensal. Cada una sabe su casilla de los ajustes, el motivo que se da cuando está apagada y, si la tiene, lo que necesita encendido: la cuenta por comensal necesita el pedido en mesa, y los ajustes no se guardan con una función encendida sin lo que necesita (`400`). `ReglasDelLocal.activa(funcion)` la consulta. Apagada, el servidor la rechaza: abrir la caja (`409`), registrarse (`403`) o cobrar a un comensal (`409`); sin cuenta por comensal, además, el nombre del comensal de los pedidos en mesa no se guarda. La pantalla de cocina no tiene rutas propias en el servidor (lee y cambia los pedidos como el resto del personal): sin ella, la web no la abre y la sala enseña los pedidos en curso para avanzarlos. Apagar una función no borra sus datos.
+**Funciones.** Las partes grandes de BarHub que el local enciende o apaga están en el enumerado `Funcion` (paquete `ajustes`): pantalla de cocina, caja de BarHub, cuentas de cliente, cuenta de la mesa por comensal y stock de productos. Cada una sabe su casilla de los ajustes, el motivo que se da cuando está apagada y, si la tiene, lo que necesita encendido: la cuenta por comensal necesita el pedido en mesa, y los ajustes no se guardan con una función encendida sin lo que necesita (`400`). `ReglasDelLocal.activa(funcion)` la consulta. Apagada, el servidor la rechaza: abrir la caja (`409`), registrarse (`403`), cobrar a un comensal (`409`) o la pantalla de stock (`409`); sin cuenta por comensal, además, el nombre del comensal de los pedidos en mesa no se guarda. La pantalla de cocina no tiene rutas propias en el servidor (lee y cambia los pedidos como el resto del personal): sin ella, la web no la abre y la sala enseña los pedidos en curso para avanzarlos. Apagar una función no borra sus datos.
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -233,7 +253,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/eventos/personal` | Empleados y administradores | Flujo `text/event-stream` con un aviso por cada cambio de un pedido, de sus líneas o de una mesa |
+| `GET` | `/eventos/personal` | Empleados y administradores | Flujo `text/event-stream` con un aviso por cada cambio de un pedido, de sus líneas, de una mesa o del stock de un producto |
 | `GET` | `/eventos/mis-pedidos` | Cualquier usuario con sesión | Solo los cambios de los pedidos de ese usuario |
 
 Ver [Actualización de datos](#6-actualización-de-datos).

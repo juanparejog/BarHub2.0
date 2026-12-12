@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Digits;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -113,6 +114,14 @@ public class Pedido {
     /** Usuario del personal que cancelo, o «cliente». */
     @Column(name = "cancelado_por", length = 60)
     private String canceladoPor;
+
+    /**
+     * Si al crearlo se descontaron sus unidades del stock (el local llevaba el stock). Solo entonces
+     * vuelven al cancelarlo, aunque luego se apague la funcion.
+     */
+    @ColumnDefault("false")
+    @Column(name = "stock_descontado", nullable = false)
+    private boolean stockDescontado;
 
     /** Cuenta de la mesa a la que se suma (solo pedidos en mesa). */
     @JsonIgnore

@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import com.daw2.barhub.service.StockService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -73,6 +74,9 @@ class PedidoServiceImplTest {
     private PasarelaPago pasarelaPago;
     @Mock
     private CuentaService cuentaService;
+
+    @Mock
+    private StockService stockService;
 
     @InjectMocks
     private PedidoServiceImpl servicio;

@@ -18,6 +18,7 @@ import com.daw2.barhub.service.PedidoService;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import com.daw2.barhub.service.StockService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -59,6 +60,9 @@ class PedidoCancelacionTest {
     private ReglasDelLocal reglasDelLocal;
     @Mock
     private PasarelaPago pasarelaPago;
+
+    @Mock
+    private StockService stockService;
 
     @InjectMocks
     private PedidoServiceImpl servicio;

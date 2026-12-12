@@ -27,6 +27,11 @@ export class ProductoService {
     return this.httpClient.get<Producto[]>(this.URL_PRODUCTOS);
   }
 
+  /** Ids de lo que ahora no se puede pedir (vacía si el local no lleva el stock). Pública, para la carta. */
+  agotados(): Observable<number[]> {
+    return this.httpClient.get<number[]>(`${this.URL_PRODUCTOS}agotados`);
+  }
+
   /**
    * Se busca un producto con el id que se pasa por parámetros
    * @param id del producto que va a buscar

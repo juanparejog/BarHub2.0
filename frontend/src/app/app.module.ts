@@ -14,6 +14,7 @@ import { GestionarCajaComponent } from './public/gestionar-caja/gestionar-caja.c
 import { GestionarComandasComponent } from './public/gestionar-comandas/gestionar-comandas.component';
 import { GestionarMesasEmpleadoComponent } from './public/gestionar-mesas-empleado/gestionar-mesas-empleado.component';
 import { PedidosEnSalaComponent } from './public/gestionar-mesas-empleado/pedidos-en-sala/pedidos-en-sala.component';
+import { GestionarStockComponent } from './public/gestionar-stock/gestionar-stock.component';
 import { GestionarPagosEfectivoComponent } from './public/gestionar-pagos-efectivo/gestionar-pagos-efectivo.component';
 import { SeguimientoPedidosComponent } from './public/seguimiento-pedidos/seguimiento-pedidos.component';
 import { PoliticaPrivacidadComponent } from './public/politica-privacidad/politica-privacidad.component';
@@ -38,6 +39,7 @@ import { PrecioPipe, TraducirPipe } from './shared/i18n/traducir.pipe';
         GestionarMesasEmpleadoComponent,
         PedidosEnSalaComponent,
         GestionarPagosEfectivoComponent,
+        GestionarStockComponent,
         SeguimientoPedidosComponent,
         HomeComponent,
         FooterComponent,
