@@ -807,3 +807,20 @@
 .partes-iguales input {
   width: 4.5rem;
 }
+
+/* Mesa ocupada con algo preparado en cocina que aún no se ha llevado */
+.aviso-preparado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #8a4b00;
+  background: #fff3bf;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+}
+
+.aviso-preparado .material-icons {
+  font-size: 1rem;
+}

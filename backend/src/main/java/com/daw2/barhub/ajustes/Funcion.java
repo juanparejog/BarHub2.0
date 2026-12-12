@@ -27,7 +27,10 @@ public enum Funcion {
             null, null),
     INGREDIENTES_PROVEEDORES("Ingredientes y proveedores", AjustesLocalDto::ingredientesProveedores,
             "Los ingredientes y proveedores están desactivados en los ajustes del local: los ingredientes son solo informativos.",
-            AjustesLocalDto::stockProductos, "Stock de productos");
+            AjustesLocalDto::stockProductos, "Stock de productos"),
+    MAPA_MESAS("Mapa de mesas", AjustesLocalDto::mapaMesas,
+            "El mapa de mesas está desactivado en los ajustes del local: las mesas se ven en lista.",
+            null, null);
 
     private final String nombre;
     private final Function<AjustesLocalDto, Boolean> casilla;

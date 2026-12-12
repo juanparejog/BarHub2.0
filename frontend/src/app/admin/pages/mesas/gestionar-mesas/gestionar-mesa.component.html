@@ -94,7 +94,7 @@
               <tr>
                 <!-- Código QR -->
                 <td class="ps-4 font-monospace fw-semibold text-body">
-                  {{ mesa.codigoqr }}
+                  @if (mesa.numero) { <span class="me-2">Mesa {{ mesa.numero }} ·</span> }{{ mesa.codigoqr }}
                 </td>
                 <!-- Estado -->
                 <td>

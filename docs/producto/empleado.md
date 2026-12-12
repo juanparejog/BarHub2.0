@@ -75,7 +75,7 @@ En la parte superior se muestran cuatro contadores: **total de mesas**, **dispon
 
 ### 2.2. Estado de la mesa
 
-Cada mesa se presenta en una tarjeta con su identificador, la sala y el estado actual:
+Cada mesa se presenta en una tarjeta con su número («Mesa 7»), su zona si el local tiene plano y el estado actual. Si tiene la cuenta abierta, dice desde hace cuánto y cuánto lleva, y avisa si tiene algo preparado sin servir:
 
 | Estado | Uso |
 | :--- | :--- |
@@ -113,6 +113,21 @@ Si el local no usa la pantalla de comandas (ajuste **Pantalla de comandas en coc
 <p align="center"><em>Código QR de una mesa, listo para descargar e imprimir.</em></p>
 
 El botón **Ver QR de Mesa** muestra el código QR de cada mesa, que los clientes escanean para pedir desde la carta con la mesa ya elegida. Se dibuja en el propio navegador con la dirección de la web en la que se está (en local, `http://localhost`; en producción, el dominio real), y **Descargar para imprimir** lo guarda como imagen PNG. El botón **Refrescar Sala** actualiza la información.
+
+### 2.4. Sala en plano
+
+Si el local tiene encendido el **Mapa de mesas** y el administrador ha dibujado el plano, arriba sale **Plano / Lista**. En **Plano** cada mesa está en su sitio, por zonas (una pestaña por zona, con un número si alguna mesa tiene algo preparado sin servir), con su color y su icono:
+
+| Estado | Qué enseña |
+| :--- | :--- |
+| **Disponible** | Solo el número |
+| **Reservada** | La nota de la reserva |
+| **Ocupada** | El tiempo que lleva abierta la cuenta y el total |
+| **Preparado sin servir** | Una marca en la esquina de la mesa |
+
+Al tocar una mesa (o con el tabulador e Intro) salen sus acciones: **Ver la cuenta**, **Cobrar**, **Añadir pedido** (abre la carta con la mesa elegida), **Reservar** (pide la nota) o **Quitar reserva**, **Cambiar de mesa** y **Ver el QR**. El plano se actualiza solo, como la lista. Las mesas que el administrador no ha colocado salen debajo, como botones.
+
+**Lista** es la vista de tarjetas de siempre. La elegida se recuerda en ese navegador; en el móvil se empieza en la lista, que también es la que se usa con un lector de pantalla si se prefiere.
 
 ## 3. Pagos en efectivo
 

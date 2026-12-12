@@ -2,9 +2,11 @@ package com.daw2.barhub.tiemporeal;
 
 import com.daw2.barhub.model.entity.Cuenta;
 import com.daw2.barhub.model.entity.DetallePedido;
+import com.daw2.barhub.model.entity.ElementoPlano;
 import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.entity.Pedido;
 import com.daw2.barhub.model.entity.RitmoPedidos;
+import com.daw2.barhub.model.entity.Zona;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.PostRemove;
 import jakarta.persistence.PostUpdate;
@@ -13,8 +15,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /**
- * Escucha en JPA las altas, cambios y bajas de pedidos, de sus lineas, de mesas y del ritmo de los
- * pedidos (pausas y minutos de mas), y publica un {@link CambioEnTiempoReal}. Asi da igual que
+ * Escucha en JPA las altas, cambios y bajas de pedidos, de sus lineas, de mesas, del ritmo de los
+ * pedidos (pausas y minutos de mas) y del plano de la sala (zonas y elementos), y publica un {@link CambioEnTiempoReal}. Asi da igual que
  * endpoint haga el cambio: no se puede olvidar avisar. {@link EventosEnTiempoReal} lo envia a los navegadores cuando la transaccion se confirma.
  *
  * <p>Con Spring Boot, Hibernate pide el listener a Spring (SpringBeanContainer), que lo crea con el
@@ -70,6 +72,10 @@ public class AvisoDeCambios {
         // Una pausa o los minutos de mas de una forma de pedir: las comandas lo ensenan
         if (entidad instanceof RitmoPedidos) {
             return new CambioEnTiempoReal(CambioEnTiempoReal.RITMO, null, null);
+        }
+        // Una zona o un elemento fijo del plano de la sala: la sala en plano lo vuelve a dibujar
+        if (entidad instanceof Zona || entidad instanceof ElementoPlano) {
+            return new CambioEnTiempoReal(CambioEnTiempoReal.PLANO, null, null);
         }
         return null;
     }

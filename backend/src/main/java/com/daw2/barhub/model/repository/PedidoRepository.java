@@ -16,16 +16,16 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     boolean existsByPagoId(String pagoId);
 
     /** Los pedidos de una cuenta de mesa, del primero al ultimo, con sus lineas. */
-    @EntityGraph(attributePaths = {"detalles", "detalles.producto"})
+    @EntityGraph(attributePaths = {"detalles", "detalles.producto", "mesa"})
     List<Pedido> findByCuentaIdOrderByFechaAscIdAsc(Long cuentaId);
 
     // Los controladores convierten los pedidos a DTO con sus detalles fuera de la transaccion
     // (open-in-view desactivado), asi que los detalles y sus productos vienen en la misma consulta.
     @Override
-    @EntityGraph(attributePaths = {"detalles", "detalles.producto"})
+    @EntityGraph(attributePaths = {"detalles", "detalles.producto", "mesa"})
     List<Pedido> findAll();
 
-    @EntityGraph(attributePaths = {"detalles", "detalles.producto"})
+    @EntityGraph(attributePaths = {"detalles", "detalles.producto", "mesa"})
     Pedido findById(long pedidoId);
 
     @Query("SELECT DISTINCT p FROM Pedido p " +
@@ -41,7 +41,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Pedido> findPedidosPendientesEfectivo();
 
     // Consulta para la vista de cobro en efectivo: sin los cancelados
-    @EntityGraph(attributePaths = {"detalles", "detalles.producto"})
+    @EntityGraph(attributePaths = {"detalles", "detalles.producto", "mesa"})
     List<Pedido> findByMetodoPagoIgnoreCaseAndEstadoPagoAndEstadoNot(String metodoPago, EstadoPago estadoPago,
                                                                      EstadoPedido estado);
 

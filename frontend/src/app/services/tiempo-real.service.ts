@@ -127,7 +127,10 @@ export async function leerAvisos(cuerpo: ReadableStream<Uint8Array>, avisar: () 
   }
 }
 
-/** Un bloque SSE es un aviso si su evento es «pedido», «mesa», «producto», «ingrediente», «proveedor» o «ritmo» (no «conectado» ni los latidos). */
+/**
+ * Un bloque SSE es un aviso si su evento es «pedido», «mesa», «producto», «ingrediente», «proveedor», «ritmo»
+ * o «plano» (no «conectado» ni los latidos).
+ */
 export function esAviso(bloque: string): boolean {
-  return bloque.split('\n').some(linea => /^event:\s*(pedido|mesa|producto|ingrediente|proveedor|ritmo)\s*$/.test(linea));
+  return bloque.split('\n').some(linea => /^event:\s*(pedido|mesa|producto|ingrediente|proveedor|ritmo|plano)\s*$/.test(linea));
 }

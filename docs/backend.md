@@ -87,17 +87,30 @@ Las rutas se muestran como las ve el backend. Desde fuera, Caddy las publica baj
 
 | Método | Endpoint | Descripción |
 | :--- | :--- | :--- |
-| `GET` | `/mesas/`, `/mesas/{id}` | Listado de mesas, o una, con su estado (`DISPONIBLE`, `OCUPADA`, `RESERVADA`), sin el token del QR. La nota de la reserva (`nota_reserva`) solo sale en el listado para el personal. Público |
+| `GET` | `/mesas/`, `/mesas/{id}` | Listado de mesas, o una, con su número visible (`numero`) y su estado (`DISPONIBLE`, `OCUPADA`, `RESERVADA`), sin el token del QR. La nota de la reserva (`nota_reserva`) solo sale en el listado para el personal. Público |
 | `GET` | `/mesas/{id}/qr` | Enlace del QR de la mesa: `{"mesa": id, "token": "…"}`. **Empleados y administradores** |
 | `POST` | `/mesas/{id}/qr` | Token nuevo para el QR: el impreso deja de valer. Queda en la auditoría (`QR_MESA_RENOVADO`). **Solo administradores** |
-| `POST` | `/mesas/` | Crea una mesa. **Solo administradores** |
-| `PUT` | `/mesas/{id}` | Actualiza una mesa (código y estado). Reservar una mesa con la cuenta abierta da `409`. **Solo administradores** |
+| `POST` | `/mesas/` | Crea una mesa. Sin `numero`, recibe el siguiente libre; uno repetido o fuera del 1 al 999 da `400`. **Solo administradores** |
+| `PUT` | `/mesas/{id}` | Actualiza una mesa (código, número y estado). Reservar una mesa con la cuenta abierta da `409`. **Solo administradores** |
 | `DELETE` | `/mesas/{id}` | Elimina una mesa. **Solo administradores** |
 | `PATCH` | `/mesas/{id}/estado` | Reserva la mesa o le quita la reserva (`{"estado": "RESERVADA", "nota": "García, 21:30"}`, nota de hasta 40 caracteres). `OCUPADA` da `400`; reservar una mesa con la cuenta abierta, `409`. **Empleados y administradores** |
 
 El QR de cada mesa lleva su id y su token (`/carta?mesa=ID&t=TOKEN`). Un pedido en mesa de un cliente (o sin sesión) tiene que traer ese token en `token_mesa`; si no coincide, `400` («El QR de la mesa no es válido»). El personal puede pedir en cualquier mesa sin token.
 
 **Estado de la mesa.** Solo se guardan `DISPONIBLE` y `RESERVADA`; `OCUPADA` se calcula: una mesa está ocupada mientras tiene su cuenta abierta. Una mesa reservada no admite pedidos (`400`, «La mesa está reservada: avisa al camarero») hasta que el personal quita la reserva. Al arrancar, las mesas que se pusieron ocupadas a mano antes de las cuentas pasan a disponibles (`EstadoMesasGuardado`).
+
+**Número de la mesa.** Cada mesa tiene un `numero` único que es el que ven el personal y los clientes («Mesa 7»): lo usan la sala, la cuenta, la carta, las comandas (`numero_mesa` en `PedidoDto`) y la auditoría. Al arrancar, las mesas sin número reciben el de su id, o el siguiente libre si ya está cogido (`NumerosDeMesa`).
+
+### 3.2.0. Plano del local · `/plano`
+
+Función **Mapa de mesas** (`PlanoService`); apagada, `/plano` responde `409` con el motivo y el plano se guarda. El plano son las zonas (`zonas`: nombre único de hasta 30 caracteres, orden y tamaño en casillas, de 6×4 a 40×30), los elementos fijos (`elementos_plano`: `BARRA`, `PUERTA`, `PARED` o `COLUMNA`, con zona, posición, tamaño y giro) y, en cada mesa, su zona, posición (`x`, `y`), tamaño (hasta 6 casillas por lado), `forma` (`CUADRADA`, `REDONDA` o `ALARGADA`), `giro` (0 o 90) y `plazas` (de 1 a 30). Una mesa sin zona está sin colocar.
+
+| Método | Endpoint | Quién | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/plano` | Personal | `{"version", "zonas": [{"id", "clave", "nombre", "orden", "ancho", "alto"}], "elementos": [{"id", "zona", "tipo", "x", "y", "ancho", "alto", "giro"}], "mesas": [{"id", "numero", "codigoqr", "zona", "x", "y", "ancho", "alto", "forma", "giro", "plazas"}]}`. `zona` es la `clave` de su zona: el id en las guardadas y un texto cualquiera en las nuevas |
+| `PUT` | `/plano` | Administradores | Guarda todo el plano a la vez, con la `version` que se leyó: si ha cambiado mientras tanto (la `version` es una huella del plano guardado), `409` y no se toca nada. Las zonas que no vienen se borran y sus mesas quedan sin colocar; los elementos se sustituyen por los que vienen; las mesas que vienen se colocan (y cambian de número si hace falta, también intercambiando dos) y las que no vienen no cambian. Una mesa con `id` `null` se crea con su número (o el siguiente libre), su token de QR y el código `M` + número. Comprueba que todo esté dentro de su zona, que nada se monte, que los números sean únicos y los límites (12 zonas, 300 elementos, 50 mesas nuevas de una vez); si no, `400` con el motivo. Auditoría `PLANO_GUARDADO` («2 zonas, 10 mesas colocadas y 3 elementos.») |
+
+Cada cambio de una zona o un elemento manda el aviso `plano` por `/eventos/personal`; el de las mesas, `mesa`.
 
 ### 3.2.1. Cuentas de las mesas · `/cuentas`
 
@@ -319,7 +332,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/eventos/personal` | Empleados y administradores | Flujo `text/event-stream` con un aviso por cada cambio de un pedido, de sus líneas, de una mesa, del stock de un producto, de un ingrediente, de un proveedor o de la pausa y los minutos de más de una forma de pedir (`ritmo`) |
+| `GET` | `/eventos/personal` | Empleados y administradores | Flujo `text/event-stream` con un aviso por cada cambio de un pedido, de sus líneas, de una mesa, del stock de un producto, de un ingrediente, de un proveedor, del plano del local (`plano`) o de la pausa y los minutos de más de una forma de pedir (`ritmo`) |
 | `GET` | `/eventos/mis-pedidos` | Cualquier usuario con sesión | Solo los cambios de los pedidos de ese usuario |
 
 Ver [Actualización de datos](#6-actualización-de-datos).

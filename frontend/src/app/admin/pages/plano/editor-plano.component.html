@@ -1,0 +1,284 @@
+<div class="editor-plano container-fluid py-4 px-2 px-md-4">
+  <header class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
+    <div>
+      <h1 class="h3 mb-1"><i class="bi bi-map me-2" aria-hidden="true"></i>Plano del local</h1>
+      <p class="text-body-secondary mb-0">
+        Dibuja el local por zonas: el camarero verá cada mesa en su sitio, con su estado, en «Estado mesas».
+      </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-outline-secondary" routerLink="/empleado/gestionar-mesas">
+        <i class="bi bi-eye me-1" aria-hidden="true"></i>Ver la sala
+      </a>
+      <button type="button" class="btn btn-outline-secondary" (click)="recargar()" [disabled]="cargando() || guardando()">
+        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ sinGuardar() ? 'Descartar cambios' : 'Recargar' }}
+      </button>
+      <button type="button" class="btn btn-primary" (click)="guardar()" data-testid="guardar-plano"
+        [disabled]="!sinGuardar() || guardando() || problemas().length > 0">
+        <i class="bi bi-save me-1" aria-hidden="true"></i>{{ guardando() ? 'Guardando…' : 'Guardar el plano' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert" [class.alert-warning]="conflicto()" [class.alert-danger]="!conflicto()" role="alert" data-testid="error-plano">
+      <p class="mb-0">{{ error() }}</p>
+      @if (conflicto()) {
+        <button type="button" class="btn btn-sm btn-warning mt-2" (click)="recargar()">Recargar el plano (se pierden tus cambios)</button>
+      }
+    </div>
+  }
+
+  @if (cargando()) {
+    <output class="text-body-secondary d-block">Cargando el plano…</output>
+  } @else if (plano(); as p) {
+    <div class="row g-3">
+      <!-- Zonas y lo que se puede añadir -->
+      <aside class="col-12 col-lg-3 d-flex flex-column gap-3">
+        <section class="card">
+          <div class="card-body">
+            <h2 class="h6">Zonas</h2>
+            <ul class="list-unstyled mb-2 lista-zonas">
+              @for (z of zonas(); track z.clave; let primera = $first; let ultima = $last) {
+                <li class="d-flex align-items-center gap-1">
+                  <button type="button" class="btn btn-sm flex-grow-1 text-start" [class.btn-primary]="zona()?.clave === z.clave"
+                    [class.btn-outline-secondary]="zona()?.clave !== z.clave" [attr.aria-pressed]="zona()?.clave === z.clave"
+                    (click)="elegirZona(z)">{{ z.nombre || 'Sin nombre' }}</button>
+                  <button type="button" class="btn btn-sm btn-link px-1" [disabled]="primera" (click)="moverZona(z, -1)"
+                    [attr.aria-label]="'Subir ' + z.nombre"><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
+                  <button type="button" class="btn btn-sm btn-link px-1" [disabled]="ultima" (click)="moverZona(z, 1)"
+                    [attr.aria-label]="'Bajar ' + z.nombre"><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
+                </li>
+              } @empty {
+                <li class="small text-body-secondary">Aún no hay zonas. Empieza por la sala.</li>
+              }
+            </ul>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="anadirZona()"
+              [disabled]="zonas().length >= limites.zonas" data-testid="anadir-zona">
+              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Añadir zona
+            </button>
+          </div>
+        </section>
+
+        @if (zona(); as z) {
+          <section class="card">
+            <div class="card-body">
+              <h2 class="h6">Zona «{{ z.nombre }}»</h2>
+              <label class="form-label small mb-1" for="zona-nombre">Nombre</label>
+              <input id="zona-nombre" class="form-control form-control-sm mb-2" [(ngModel)]="z.nombre" (ngModelChange)="cambiado()"
+                [maxlength]="limites.nombreZona" data-testid="zona-nombre">
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small mb-1" for="zona-ancho">Ancho (casillas)</label>
+                  <input id="zona-ancho" type="number" class="form-control form-control-sm" [(ngModel)]="z.ancho" (ngModelChange)="cambiado()"
+                    [min]="limites.anchoMinimo" [max]="limites.anchoMaximo">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1" for="zona-alto">Alto (casillas)</label>
+                  <input id="zona-alto" type="number" class="form-control form-control-sm" [(ngModel)]="z.alto" (ngModelChange)="cambiado()"
+                    [min]="limites.altoMinimo" [max]="limites.altoMaximo">
+                </div>
+              </div>
+              @if (borrandoZona()) {
+                <div class="alert alert-warning small mt-3 mb-0" role="alert">
+                  <p class="mb-2">Sus mesas quedarán sin colocar y se quitarán sus elementos. ¿Borrar «{{ z.nombre }}»?</p>
+                  <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-warning" (click)="borrarZona()">Sí, borrar la zona</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="borrandoZona.set(false)">No</button>
+                  </div>
+                </div>
+              } @else {
+                <button type="button" class="btn btn-sm btn-link text-danger px-0 mt-2" (click)="borrandoZona.set(true)">
+                  <i class="bi bi-trash me-1" aria-hidden="true"></i>Borrar esta zona
+                </button>
+              }
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-body d-flex flex-column gap-2">
+              <h2 class="h6 mb-0">Añadir a «{{ z.nombre }}»</h2>
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="anadirMesaNueva()" data-testid="anadir-mesa">
+                <i class="bi bi-plus-square me-1" aria-hidden="true"></i>Mesa nueva
+              </button>
+              <div class="d-flex gap-2">
+                <label class="visually-hidden" for="tipo-elemento">Elemento fijo</label>
+                <select id="tipo-elemento" class="form-select form-select-sm" [(ngModel)]="tipoNuevo">
+                  @for (t of tiposElemento; track t) {
+                    <option [ngValue]="t">{{ nombreElemento[t] }}</option>
+                  }
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" (click)="anadirElemento()">Añadir</button>
+              </div>
+              @if (sinColocar().length) {
+                <h3 class="small fw-semibold mt-2 mb-0">Mesas sin colocar</h3>
+                <ul class="list-unstyled mb-0 d-flex flex-wrap gap-1">
+                  @for (m of sinColocar(); track m.id ?? $index) {
+                    <li>
+                      <button type="button" class="btn btn-sm btn-outline-success" (click)="colocar(m)"
+                        [attr.aria-label]="'Colocar la mesa ' + (m.numero ?? m.codigoqr) + ' en ' + z.nombre">
+                        {{ m.numero ?? m.codigoqr }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </section>
+        }
+      </aside>
+
+      <!-- La cuadrícula de la zona -->
+      <section class="col-12 col-lg-6">
+        @if (zona(); as z) {
+          <div class="lienzo-editor">
+            <svg #lienzo [attr.viewBox]="'0 0 ' + z.ancho + ' ' + z.alto" class="svg-editor" preserveAspectRatio="xMidYMid meet"
+              [attr.aria-label]="'Plano de ' + z.nombre" data-testid="lienzo-plano"
+              (pointermove)="arrastrar($event)" (pointerup)="soltar()" (pointercancel)="soltar()" (pointerleave)="soltar()">
+              <defs>
+                <pattern id="rejilla-editor" width="1" height="1" patternUnits="userSpaceOnUse">
+                  <path d="M 1 0 L 0 0 0 1" class="rejilla-linea" />
+                </pattern>
+              </defs>
+              <rect x="0" y="0" [attr.width]="z.ancho" [attr.height]="z.alto" class="suelo" (pointerdown)="seleccionar(null)" />
+              <rect x="0" y="0" [attr.width]="z.ancho" [attr.height]="z.alto" fill="url(#rejilla-editor)" pointer-events="none" />
+
+              @for (e of elementosDeZona(); track $index) {
+                @let s = sitio(e);
+                <g class="elemento" [attr.data-tipo]="e.tipo" [class.seleccionado]="esSeleccionada(e)" tabindex="0" role="button"
+                  [attr.aria-label]="etiquetaElemento(e)" [attr.aria-pressed]="esSeleccionada(e)"
+                  (pointerdown)="empezarArrastre($event, { tipo: 'elemento', cosa: e })"
+                  (keydown)="teclear($event, { tipo: 'elemento', cosa: e })" (focus)="seleccionar({ tipo: 'elemento', cosa: e })">
+                  <rect [attr.x]="s.x" [attr.y]="s.y" [attr.width]="s.ancho" [attr.height]="s.alto" />
+                  @if (s.ancho >= 2 || s.alto >= 2) {
+                    <text [attr.x]="s.x + s.ancho / 2" [attr.y]="s.y + s.alto / 2" class="elemento-texto"
+                      [attr.transform]="s.alto > s.ancho ? 'rotate(-90 ' + (s.x + s.ancho / 2) + ' ' + (s.y + s.alto / 2) + ')' : null">
+                      {{ nombreElemento[e.tipo] }}
+                    </text>
+                  }
+                </g>
+              }
+
+              @for (m of mesasDeZona(); track m.id ?? $index) {
+                @let s = sitio(m);
+                <g class="mesa-editor" [class.seleccionado]="esSeleccionada(m)" [class.montada]="montadas().has(m)"
+                  tabindex="0" role="button" [attr.aria-label]="etiquetaMesa(m)" [attr.aria-pressed]="esSeleccionada(m)"
+                  [attr.data-testid]="'mesa-editor-' + m.numero"
+                  (pointerdown)="empezarArrastre($event, { tipo: 'mesa', cosa: m })"
+                  (keydown)="teclear($event, { tipo: 'mesa', cosa: m })" (focus)="seleccionar({ tipo: 'mesa', cosa: m })">
+                  @if (m.forma === 'REDONDA') {
+                    <ellipse class="mesa-forma" [attr.cx]="s.x + s.ancho / 2" [attr.cy]="s.y + s.alto / 2"
+                      [attr.rx]="s.ancho / 2 - 0.12" [attr.ry]="s.alto / 2 - 0.12" />
+                  } @else {
+                    <rect class="mesa-forma" [attr.x]="s.x + 0.12" [attr.y]="s.y + 0.12" [attr.width]="s.ancho - 0.24"
+                      [attr.height]="s.alto - 0.24" [attr.rx]="m.forma === 'ALARGADA' ? 0.45 : 0.22" />
+                  }
+                  <text class="mesa-numero" [attr.x]="s.x + s.ancho / 2" [attr.y]="s.y + s.alto / 2 - 0.12">{{ m.numero ?? '?' }}</text>
+                  <text class="mesa-plazas" [attr.x]="s.x + s.ancho / 2" [attr.y]="s.y + s.alto / 2 + 0.42">{{ m.plazas }} pl.</text>
+                </g>
+              }
+            </svg>
+          </div>
+          <p class="small text-body-secondary mt-2 mb-0" id="ayuda-editor">
+            Arrastra cada mesa o elemento a su sitio: se ajusta a la rejilla. Con el teclado: Tab para elegir, flechas para mover,
+            R para girar y Supr para quitarla del plano.
+          </p>
+        } @else {
+          <div class="alert alert-info">Añade la primera zona (por ejemplo, «Sala») para empezar a colocar las mesas.</div>
+        }
+
+        @if (problemas().length) {
+          <div class="alert alert-danger mt-3 mb-0" role="alert" data-testid="problemas-plano">
+            <p class="fw-semibold mb-1">Así no se puede guardar:</p>
+            <ul class="mb-0">
+              @for (problema of problemas(); track problema) {
+                <li>{{ problema }}</li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+
+      <!-- Lo elegido -->
+      <aside class="col-12 col-lg-3">
+        <section class="card">
+          <div class="card-body">
+            @if (seleccion(); as sel) {
+              @if (sel.tipo === 'mesa') {
+                @let m = sel.cosa;
+                <h2 class="h6">{{ nombre(m) }} @if (m.id === null) { <span class="badge text-bg-success">nueva</span> }</h2>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1" for="mesa-numero">Número</label>
+                    <input id="mesa-numero" type="number" min="1" max="999" class="form-control form-control-sm"
+                      [(ngModel)]="m.numero" (ngModelChange)="cambiado()" data-testid="mesa-numero">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1" for="mesa-plazas">Plazas</label>
+                    <input id="mesa-plazas" type="number" min="1" [max]="limites.plazas" class="form-control form-control-sm"
+                      [(ngModel)]="m.plazas" (ngModelChange)="cambiado()">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small mb-1" for="mesa-forma">Forma</label>
+                    <select id="mesa-forma" class="form-select form-select-sm" [(ngModel)]="m.forma" (ngModelChange)="cambiado()">
+                      @for (f of formas; track f) {
+                        <option [ngValue]="f">{{ nombreForma[f] }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1" for="mesa-ancho">Ancho</label>
+                    <input id="mesa-ancho" type="number" min="1" [max]="limites.ladoMesa" class="form-control form-control-sm"
+                      [(ngModel)]="m.ancho" (ngModelChange)="cambiado()">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1" for="mesa-alto">Alto</label>
+                    <input id="mesa-alto" type="number" min="1" [max]="limites.ladoMesa" class="form-control form-control-sm"
+                      [(ngModel)]="m.alto" (ngModelChange)="cambiado()">
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="girar(m)">
+                    <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Girar ({{ m.giro }}°)
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="quitar()">
+                    <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>Quitar del plano
+                  </button>
+                </div>
+                @if (m.id === null) {
+                  <p class="small text-body-secondary mt-2 mb-0">Se crea al guardar, con su código QR.</p>
+                }
+              } @else {
+                @let e = sel.cosa;
+                <h2 class="h6">{{ nombreElemento[e.tipo] }}</h2>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1" for="elemento-ancho">Ancho</label>
+                    <input id="elemento-ancho" type="number" min="1" [max]="zona()?.ancho ?? 40" class="form-control form-control-sm"
+                      [(ngModel)]="e.ancho" (ngModelChange)="cambiado()">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1" for="elemento-alto">Alto</label>
+                    <input id="elemento-alto" type="number" min="1" [max]="zona()?.alto ?? 30" class="form-control form-control-sm"
+                      [(ngModel)]="e.alto" (ngModelChange)="cambiado()">
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="girar(e)">
+                    <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Girar
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="quitar()">
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i>Quitar
+                  </button>
+                </div>
+              }
+            } @else {
+              <h2 class="h6">Nada elegido</h2>
+              <p class="small text-body-secondary mb-0">Toca una mesa o un elemento del plano para cambiar su número, sus plazas, su forma o su tamaño.</p>
+            }
+          </div>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

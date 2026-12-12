@@ -49,6 +49,12 @@ describe('funciones del local', () => {
     expect(funcionActiva({ stockProductos: true, ingredientesProveedores: true } as any, 'ingredientesProveedores')).toBe(true);
   });
 
+  it('el mapa de mesas empieza apagado: solo está si los ajustes lo encienden', () => {
+    expect(funcionActiva(null, 'mapaMesas')).toBe(false);
+    expect(funcionActiva({} as any, 'mapaMesas')).toBe(false);
+    expect(funcionActiva({ mapaMesas: true } as any, 'mapaMesas')).toBe(true);
+  });
+
   it('con el stock apagado la pantalla de stock no abre', async () => {
     const resultado = abrir(of({ cajaActiva: true }), 'stockProductos') as Observable<unknown>;
     expect(await firstValueFrom(resultado)).toBeInstanceOf(UrlTree);

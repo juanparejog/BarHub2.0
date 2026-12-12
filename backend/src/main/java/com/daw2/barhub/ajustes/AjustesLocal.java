@@ -124,6 +124,10 @@ public class AjustesLocal {
     /** Codigos postales a los que se reparte, separados por comas; null, a cualquiera. */
     @Column(name = "codigos_postales", length = AjustesLocalDto.MAX_TEXTO_CODIGOS)
     private String codigosPostales;
+    /** Si el local tiene el plano de la sala: el administrador lo dibuja y el camarero ve las mesas en el. */
+    @ColumnDefault("false")
+    @Column(name = "mapa_mesas", nullable = false)
+    private boolean mapaMesas;
 
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)

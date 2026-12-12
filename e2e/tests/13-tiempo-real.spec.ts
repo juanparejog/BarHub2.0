@@ -1,5 +1,5 @@
 import { type APIRequestContext, type Page } from '@playwright/test';
-import { test, expect, ADMIN, iniciarSesion, crearClienteConfirmado } from './fixtures';
+import { test, expect, ADMIN, iniciarSesion, crearClienteConfirmado, mesasEnLista } from './fixtures';
 
 /**
  * Tiempo real: las comandas, el seguimiento y las mesas se actualizan con los avisos del servidor
@@ -120,7 +120,7 @@ test('un empleado cambia el estado de una mesa y las demás pantallas lo ven sin
   await iniciarSesion(page, ADMIN.usuario, ADMIN.clave);
   const tokenAdmin = await page.evaluate(() => localStorage.getItem('token'));
   const mesas = (await (await request.get('/api/mesas/', { headers: { Authorization: `Bearer ${tokenAdmin}` } })).json()) as
-    Array<{ id: number; codigoqr: string | null; estado: string }>;
+    Array<{ id: number; numero: number | null; estado: string }>;
   // Una mesa sin la cuenta abierta: Ocupada no se pone a mano, la pone su cuenta
   const mesa = mesas.find(m => String(m.estado).toUpperCase() !== 'OCUPADA');
   expect(mesa, 'hace falta al menos una mesa sin la cuenta abierta').toBeTruthy();
@@ -134,11 +134,12 @@ test('un empleado cambia el estado de una mesa y las demás pantallas lo ven sin
   });
   expect(comoCliente.status()).toBe(403);
 
+  await mesasEnLista(context);
   await abrirConectada(page, '/empleado/gestionar-mesas', 'personal');
   const otra = await context.newPage();
   await abrirConectada(otra, '/empleado/gestionar-mesas', 'personal');
   const tarjeta = (p: Page) => p.locator('.mesa-card', {
-    has: p.locator('.mesa-numero', { hasText: new RegExp(`Mesa #${mesa.codigoqr || mesa.id}$`) }),
+    has: p.locator('.mesa-numero', { hasText: new RegExp(`^Mesa ${mesa.numero ?? mesa.id}$`) }),
   });
 
   const cambio = page.waitForResponse(r => r.url().endsWith(`/api/mesas/${mesa.id}/estado`) && r.request().method() === 'PATCH');

@@ -50,6 +50,8 @@ export interface AjustesLocal {
   minutosDomicilio?: number;
   /** Códigos postales a los que se reparte; vacía, a cualquiera. */
   codigosPostales?: string[];
+  /** Si el local tiene el plano de la sala: el administrador lo dibuja y el camarero ve las mesas en él. */
+  mapaMesas?: boolean;
   pagoEfectivo: boolean;
   cajaActiva: boolean;
   pantallaCocina: boolean;

@@ -1,4 +1,4 @@
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -308,4 +308,12 @@ export async function darDeAltaEmpleado(page: Page, empleado: { usuario: string;
   await expect(page).toHaveURL(/\/admin\/gestionar-usuarios$/);
   await buscarEnListado(page, empleado.usuario);
   await expect(filasConDatos(page).filter({ hasText: empleado.usuario })).toBeVisible();
+}
+
+/**
+ * «Estado mesas» en tarjetas aunque el mapa de mesas esté encendido: la pantalla recuerda en el
+ * navegador si se ve en plano o en lista, y en un escritorio con el mapa encendido empieza en plano.
+ */
+export async function mesasEnLista(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => localStorage.setItem('barhub.vistaMesas', 'lista'));
 }

@@ -12,6 +12,16 @@ import java.util.Optional;
 public interface MesaRepository extends JpaRepository<Mesa, Long> {
     Mesa findById(long id);
 
+    /** El numero mas alto que tiene una mesa (0 si ninguna tiene): la nueva lleva el siguiente. */
+    @Query("SELECT COALESCE(MAX(m.numero), 0) FROM Mesa m")
+    int numeroMasAlto();
+
+    boolean existsByNumeroAndIdNot(Integer numero, Long id);
+
+    boolean existsByNumero(Integer numero);
+
+    boolean existsByCodigoqr(String codigoqr);
+
     /**
      * La mesa bloqueada hasta el final de la transaccion: dos pedidos a la vez en una mesa libre no
      * abren dos cuentas.

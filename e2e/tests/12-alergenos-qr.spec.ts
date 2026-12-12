@@ -1,5 +1,5 @@
 import { type APIRequestContext } from '@playwright/test';
-import { test, expect, ADMIN, iniciarSesion } from './fixtures';
+import { test, expect, ADMIN, iniciarSesion, mesasEnLista } from './fixtures';
 
 /**
  * Alérgenos en la carta y QR propio de las mesas. Crea por la API dos productos de prueba (uno con
@@ -66,6 +66,7 @@ test('la carta muestra los iconos de los alérgenos, filtra por ellos y el QR de
   await expect(tarjeta(conAlergenos)).toHaveCount(1);
 
   // QR de una mesa: imagen dibujada en el navegador con la dirección de esta web
+  await mesasEnLista(page.context());
   await page.goto('/empleado/gestionar-mesas');
   await page.getByRole('button', { name: /Ver QR de Mesa/ }).first().click();
   const qr = page.getByRole('img', { name: /Código QR de la mesa/ });

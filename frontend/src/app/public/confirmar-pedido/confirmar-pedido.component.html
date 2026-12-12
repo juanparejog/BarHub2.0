@@ -39,7 +39,7 @@
               <div class="destino-details-box">
                 <div class="detail-item">
                   <span class="detail-label">{{ 'confirmar.ubicacion' | t }}</span>
-                  <strong class="detail-value text-accent">{{ 'confirmar.mesa' | t: { id: pedidoTemporal.idMesa ?? '' } }}</strong>
+                  <strong class="detail-value text-accent">{{ 'confirmar.mesa' | t: { id: pedidoTemporal.numeroMesa ?? pedidoTemporal.idMesa ?? '' } }}</strong>
                 </div>
               </div>
             }

@@ -40,6 +40,8 @@ interface ProductoSeleccionado {
 interface PedidoTemporal {
   tipoPedido: TipoPedido;
   idMesa?: number | null;
+  /** Número que se ve de la mesa («Mesa 7»), para enseñarlo; al servidor va el id. */
+  numeroMesa?: number | string | null;
   /** Token del QR de la mesa (?t= del enlace): el servidor lo pide en los pedidos en mesa de los clientes. */
   tokenMesa?: string | null;
   direccionEnvio?: string | null;

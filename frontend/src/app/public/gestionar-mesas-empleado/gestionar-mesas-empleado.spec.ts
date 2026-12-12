@@ -1,7 +1,10 @@
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
-import { GestionarMesasEmpleadoComponent } from './gestionar-mesas-empleado.component';
+import { GestionarMesasEmpleadoComponent, infoDeCuentas } from './gestionar-mesas-empleado.component';
+
+/** Ajustes de un local sin el mapa de mesas. */
+const AJUSTES: any = { obtener: () => of({}) };
 
 /** Deja correr las promesas pendientes (el QR se dibuja de forma asincrona). */
 const esperar = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -16,7 +19,7 @@ describe('GestionarMesasEmpleadoComponent: QR de la mesa', () => {
   function crear() {
     return new GestionarMesasEmpleadoComponent({ get: () => of([]), qr, renovarQr } as any, { comoImagen } as any,
       { markForCheck } as any, { recargas: () => NEVER } as any, { flotante: vi.fn() } as any,
-      { hasRole: () => true } as any, {} as any);
+      { hasRole: () => true } as any, {} as any, AJUSTES, {} as any);
   }
 
   beforeEach(() => {
@@ -65,7 +68,7 @@ describe('GestionarMesasEmpleadoComponent: QR nuevo', () => {
     const comoImagen = vi.fn((url: string) => Promise.resolve(`imagen de ${url}`));
     const pantalla = new GestionarMesasEmpleadoComponent({ get: () => of([]), qr, renovarQr } as any, { comoImagen } as any,
       { markForCheck: vi.fn() } as any, { recargas: () => NEVER } as any, { flotante: vi.fn() } as any,
-      { hasRole: () => true } as any, {} as any);
+      { hasRole: () => true } as any, {} as any, AJUSTES, {} as any);
     const mesa = { id: 7, codigoqr: 'QR007', estado: 'disponible' };
 
     pantalla.verQr(mesa);
@@ -87,7 +90,7 @@ describe('GestionarMesasEmpleadoComponent: estado y tiempo real', () => {
     const put = vi.fn();
     const pantalla = new GestionarMesasEmpleadoComponent({ get: () => of([]), cambiarEstado, put } as any, {} as any,
       { markForCheck: vi.fn() } as any, { recargas: () => NEVER } as any, { flotante: vi.fn() } as any,
-      { hasRole: () => false } as any, {} as any);
+      { hasRole: () => false } as any, {} as any, AJUSTES, {} as any);
     const mesa = { id: 3, codigoqr: 'QR003', estado: 'reservada' };
 
     pantalla.setEstado(mesa, 'disponible');
@@ -102,7 +105,8 @@ describe('GestionarMesasEmpleadoComponent: estado y tiempo real', () => {
     let llamadas = 0;
     const get = vi.fn(() => of([{ id: 1, codigoqr: 'QR001', estado: llamadas++ === 0 ? 'DISPONIBLE' : 'OCUPADA' }]));
     const pantalla = new GestionarMesasEmpleadoComponent({ get } as any, {} as any, { markForCheck: vi.fn() } as any,
-      { recargas: () => avisos } as any, { flotante: vi.fn() } as any, { hasRole: () => false } as any, {} as any);
+      { recargas: () => avisos } as any, { flotante: vi.fn() } as any, { hasRole: () => false } as any,
+      { abiertas: () => of([]) } as any, AJUSTES, {} as any);
 
     pantalla.ngOnInit();
     avisos.next();
@@ -121,7 +125,7 @@ describe('GestionarMesasEmpleadoComponent: reservas y cuenta', () => {
   function crear(mesas: any = {}, cuentas: any = {}, flotante = vi.fn()) {
     return new GestionarMesasEmpleadoComponent({ get: () => of([]), ...mesas } as any, {} as any,
       { markForCheck: vi.fn() } as any, { recargas: () => NEVER } as any, { flotante } as any,
-      { hasRole: () => false } as any, cuentas);
+      { hasRole: () => false } as any, cuentas, AJUSTES, {} as any);
   }
 
   const cuenta: any = {
@@ -215,5 +219,113 @@ describe('GestionarMesasEmpleadoComponent: reservas y cuenta', () => {
     expect(origen.estado).toBe('disponible');
     expect(libre.estado).toBe('ocupada');
     expect(pantalla.mesaCuenta).toBe(libre);
+  });
+});
+
+/** La sala en plano: con «Mapa de mesas», el plano, el tiempo, el total y lo preparado de cada mesa. */
+describe('GestionarMesasEmpleadoComponent: mapa de mesas', () => {
+  const plano: any = {
+    version: 'v1',
+    zonas: [{ id: 1, clave: '1', nombre: 'Terraza', orden: 0, ancho: 12, alto: 8 }],
+    elementos: [],
+    mesas: [{ id: 3, numero: 7, zona: '1', x: 0, y: 0, ancho: 2, alto: 2, forma: 'REDONDA', giro: 0, plazas: 2 },
+      { id: 4, numero: 8, zona: null, x: 0, y: 0, ancho: 2, alto: 2, forma: 'CUADRADA', giro: 0, plazas: 4 }]
+  };
+  const abierta: any = {
+    id: 9, mesaId: 3, mesa: '7', abiertaEn: '2026-12-12T21:00:00', total: 24.5, pagado: 0, pendiente: 24.5,
+    pedidos: [{ id: 1, estado: 'PREPARADO' }, { id: 2, estado: 'SERVIDO' }, { id: 3, estado: 'PREPARADO' }]
+  };
+
+  let avisos: Subject<void>;
+
+  function crear(mapaMesas: boolean, leer = vi.fn(() => of(plano)), extra: any = {}) {
+    avisos = new Subject<void>();
+    const get = () => of([{ id: 3, numero: 7, codigoqr: 'QR003', estado: 'OCUPADA' },
+      { id: 4, numero: 8, codigoqr: 'QR004', estado: 'DISPONIBLE' }]);
+    const pantalla = new GestionarMesasEmpleadoComponent({ get, cambiarEstado: vi.fn(() => of({})) } as any, {} as any,
+      { markForCheck: vi.fn() } as any, { recargas: () => avisos } as any, { flotante: vi.fn() } as any,
+      { hasRole: () => false } as any, { abiertas: () => of([abierta]), deMesa: () => of(abierta), ...extra } as any,
+      { obtener: () => of({ mapaMesas }) } as any, { leer } as any);
+    pantalla.ngOnInit();
+    avisos.next();
+    return pantalla;
+  }
+
+  it('cuenta de cada cuenta abierta desde cuándo está, cuánto lleva y cuántos pedidos están preparados sin servir', () => {
+    expect(infoDeCuentas([abierta])).toEqual({ 3: { abiertaEn: '2026-12-12T21:00:00', total: 24.5, preparados: 2 } });
+  });
+
+  it('con el mapa encendido carga el plano y dice la zona, el tiempo y el total de cada mesa', () => {
+    const pantalla = crear(true);
+    pantalla.vista = 'mapa';
+    pantalla.ahora = new Date(2026, 11, 12, 21, 35).getTime();
+
+    expect(pantalla.conMapa).toBe(true);
+    expect(pantalla.enMapa).toBe(true);
+    const mesa = pantalla.mesas[0];
+    expect(pantalla.nombre(mesa)).toBe('Mesa 7');
+    expect(pantalla.zonaDe(mesa)).toBe('Terraza');
+    expect(pantalla.zonaDe(pantalla.mesas[1])).toBe('Código QR004');
+    expect(pantalla.resumenCuenta(mesa)).toBe('Abierta hace 35 min · 24,50\u00a0€');
+    expect(pantalla.preparados(mesa)).toBe(2);
+    pantalla.ngOnDestroy();
+  });
+
+  it('con el mapa apagado no pide el plano y las mesas se ven en lista', () => {
+    const leer = vi.fn(() => of(plano));
+    const pantalla = crear(false, leer);
+    expect(leer).not.toHaveBeenCalled();
+    expect(pantalla.conMapa).toBe(false);
+    expect(pantalla.enMapa).toBe(false);
+    pantalla.ngOnDestroy();
+  });
+
+  it('si el plano no se puede leer (el administrador ha apagado el mapa), sigue con la lista', () => {
+    const pantalla = crear(true, vi.fn(() => throwError(() => ({ status: 409 }))));
+    expect(pantalla.mesas.length).toBe(2);
+    expect(pantalla.conMapa).toBe(false);
+    pantalla.ngOnDestroy();
+  });
+
+  it('al tocar una mesa del plano: cobrar abre su cuenta y reservar pide la nota', () => {
+    const pantalla = crear(true);
+    const [ocupada, libre] = pantalla.mesas;
+
+    pantalla.elegirMesa(ocupada);
+    expect(pantalla.mesaElegida).toBe(ocupada);
+    expect(pantalla.describir(ocupada)).toContain('2 pedidos preparados sin servir');
+    pantalla.abrirCuenta(ocupada, 'cobro');
+    expect(pantalla.mesaElegida).toBeNull();
+    expect(pantalla.mesaCuenta).toBe(ocupada);
+    expect(pantalla.cuenta?.id).toBe(9);
+
+    pantalla.elegirMesa(libre);
+    pantalla.reservarDesdePlano(libre, 'reservada');
+    expect(pantalla.reservando).toBe(libre);
+    pantalla.ngOnDestroy();
+  });
+
+  it('si llega un aviso mientras se escribe la nota de la reserva, el formulario sigue en la mesa recién leída', () => {
+    const pantalla = crear(true);
+    const libre = pantalla.mesas[1];
+    pantalla.elegirMesa(libre);
+    pantalla.reservarDesdePlano(libre, 'reservada');
+
+    avisos.next();
+
+    expect(pantalla.mesaElegida).not.toBe(libre);
+    expect(pantalla.reservando).toBe(pantalla.mesaElegida);
+    expect(pantalla.reservando?.id).toBe(4);
+    pantalla.ngOnDestroy();
+  });
+
+  it('la vista elegida se recuerda en el navegador', () => {
+    const pantalla = crear(true);
+    pantalla.cambiarVista('lista');
+    expect(localStorage.getItem('barhub.vistaMesas')).toBe('lista');
+    expect(pantalla.enMapa).toBe(false);
+    pantalla.cambiarVista('mapa');
+    expect(localStorage.getItem('barhub.vistaMesas')).toBe('mapa');
+    pantalla.ngOnDestroy();
   });
 });

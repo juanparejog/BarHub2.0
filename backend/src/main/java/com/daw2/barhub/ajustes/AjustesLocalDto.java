@@ -59,7 +59,8 @@ public record AjustesLocalDto(
         Integer minutosMesa,
         Integer minutosRecoger,
         Integer minutosDomicilio,
-        List<String> codigosPostales) {
+        List<String> codigosPostales,
+        Boolean mapaMesas) {
 
     static final int MAX_NOMBRE = 80;
     static final int MAX_PRESENTACION = 400;
@@ -111,7 +112,8 @@ public record AjustesLocalDto(
                 a.getDomicilioMinimo(), a.isDomicilioExigeComida(), a.getCancelacionClienteMinutos(),
                 a.isCuentaPorComensal(), a.isStockProductos(),
                 a.isIngredientesProveedores(), horarioDe(a.getHorarioPedidos()), a.getCierreAntesMinutos(),
-                a.getMinutosMesa(), a.getMinutosRecoger(), a.getMinutosDomicilio(), codigosDe(a.getCodigosPostales()));
+                a.getMinutosMesa(), a.getMinutosRecoger(), a.getMinutosDomicilio(), codigosDe(a.getCodigosPostales()),
+                a.isMapaMesas());
     }
 
     private static List<List<FranjaHoraria>> horarioDe(String texto) {
@@ -132,7 +134,7 @@ public record AjustesLocalDto(
                 otros.logo(), otros.fotoCarrusel1(), otros.fotoCarrusel2(), otros.fotoCarrusel3(), otros.fotoInterior(),
                 domicilioMinimo, domicilioExigeComida, cancelacionClienteMinutos, cuentaPorComensal, stockProductos,
                 ingredientesProveedores, horarioPedidos, cierreAntesMinutos, minutosMesa, minutosRecoger,
-                minutosDomicilio, codigosPostales);
+                minutosDomicilio, codigosPostales, mapaMesas);
     }
 
     /**
@@ -167,7 +169,9 @@ public record AjustesLocalDto(
                 minutosMesa == null ? 0 : minutosMesa,
                 minutosRecoger == null ? MINUTOS_RECOGER : minutosRecoger,
                 minutosDomicilio == null ? MINUTOS_DOMICILIO : minutosDomicilio,
-                codigos(codigosPostales));
+                codigos(codigosPostales),
+                // Apagado si no llega: el plano hay que dibujarlo antes
+                Boolean.TRUE.equals(mapaMesas));
     }
 
     /** Sin espacios ni repetidos y en orden; vacia si no hay ninguno (se reparte a cualquiera). */
@@ -322,6 +326,7 @@ public record AjustesLocalDto(
         a.setMinutosRecoger(minutosRecoger == null ? MINUTOS_RECOGER : minutosRecoger);
         a.setMinutosDomicilio(minutosDomicilio == null ? MINUTOS_DOMICILIO : minutosDomicilio);
         a.setCodigosPostales(codigosPostales == null || codigosPostales.isEmpty() ? null : String.join(",", codigosPostales));
+        a.setMapaMesas(Boolean.TRUE.equals(mapaMesas));
         a.setPagoEfectivo(pagoEfectivo);
         a.setCajaActiva(cajaActiva);
         a.setPantallaCocina(pantallaCocina);

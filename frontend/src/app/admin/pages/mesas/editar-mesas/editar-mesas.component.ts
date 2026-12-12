@@ -21,9 +21,13 @@ export class EditarMesaComponent implements OnInit {
   formulario: FormGroup = this.fb.group({
     id: [-1],
     codigoqr: [],
+    /** Número que se ve («Mesa 7»); vacío, el siguiente libre. */
+    numero: [null as number | null],
     estado: ['DISPONIBLE']
   });
   editar: boolean = false;
+  /** Lo que dice el servidor si no se guarda (un número repetido, por ejemplo). */
+  error = '';
 
   constructor(
     private readonly activatedRoute: ActivatedRoute,
@@ -67,29 +71,40 @@ export class EditarMesaComponent implements OnInit {
   
     const nuevaMesa: Mesa = {
       codigoqr: this.formulario.value.codigoqr,
+      numero: numeroDe(this.formulario.value.numero),
       estado: this.formulario.value.estado
     };
 
+    this.error = '';
     this.mesaService.post(nuevaMesa).subscribe({
       next: () => {
         void this.router.navigate(['/admin/gestionar-mesas']);
       },
       error: error => {
         console.error('Error al crear la mesa:', error);
+        this.error = error?.error?.message || 'No se ha podido crear la mesa.';
       }
     });
   }
 
   editarMesa() {
-    const datosMesa = this.formulario.getRawValue();
-  
+    const datosMesa = { ...this.formulario.getRawValue(), numero: numeroDe(this.formulario.value.numero) };
+
+    this.error = '';
     this.mesaService.put(datosMesa).subscribe({
       next: () => {
         void this.router.navigate(['/admin/gestionar-mesas']);
       },
       error: (err) => {
         console.error('Error en la petición PUT:', err);
+        this.error = err?.error?.message || 'No se ha podido guardar la mesa.';
       }
     });
   }  
+}
+
+/** Lo escrito en el número, o null si está vacío (el servidor pone el siguiente libre). */
+function numeroDe(valor: unknown): number | null {
+  const numero = Number(valor);
+  return valor === null || valor === '' || !Number.isFinite(numero) ? null : numero;
 }

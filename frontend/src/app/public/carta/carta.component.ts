@@ -87,6 +87,8 @@ export class CartaComponent implements OnInit, OnDestroy {
   
   tipoPedido: TipoPedido = 'MESA';
   idMesa: number | null = null;
+  /** La mesa llega por el QR antes que la lista de mesas: el aviso espera a tener su número. */
+  private avisoQrPendiente = false;
   mesaBloqueadaPorQr = false;
   /** Token del QR de la mesa (?t=): sin el, un cliente no puede pedir en mesa. */
   tokenMesa: string | null = null;
@@ -385,6 +387,7 @@ export class CartaComponent implements OnInit, OnDestroy {
     this.mesaService.get().subscribe({
       next: data => {
         this.mesas = data || [];
+        this.avisarMesaDelQr();
       },
       error: err => console.error('Error cargando mesas:', err)
     });
@@ -409,12 +412,28 @@ export class CartaComponent implements OnInit, OnDestroy {
           this.tokenMesa = token;
           this.tipoPedido = 'MESA';
           this.mesaBloqueadaPorQr = true;
-          this.showToastMessage(this.idiomas.t('carta.toast.qr', { id: mesa }), 'success');
+          this.avisoQrPendiente = true;
+          this.avisarMesaDelQr();
         } else {
           this.showToastMessage(this.idiomas.t('carta.toast.qrInvalido'), 'error');
         }
       }
     });
+  }
+
+  /** El número que se ve de una mesa («Mesa 7»), o su id mientras no han llegado las mesas. */
+  numeroMesa(id: number | null | undefined): number | string {
+    const mesa = this.mesas.find(m => m.id === id);
+    return mesa?.numero ?? id ?? '';
+  }
+
+  /** «Mesa 7 detectada por QR», con el número de la mesa: espera a que lleguen las mesas. */
+  private avisarMesaDelQr(): void {
+    if (!this.avisoQrPendiente || this.idMesa === null || !this.mesas.length) {
+      return;
+    }
+    this.avisoQrPendiente = false;
+    this.showToastMessage(this.idiomas.t('carta.toast.qr', { id: this.numeroMesa(this.idMesa) }), 'success');
   }
 
   showToastMessage(message: string, type: 'success' | 'error' | 'info' = 'info') {
@@ -748,6 +767,7 @@ export class CartaComponent implements OnInit, OnDestroy {
     const pedidoPayload = {
       tipoPedido: this.tipoPedido,
       idMesa: this.tipoPedido === 'MESA' ? this.idMesa : null,
+      numeroMesa: this.tipoPedido === 'MESA' && this.idMesa !== null ? this.numeroMesa(this.idMesa) : null,
       tokenMesa: this.tipoPedido === 'MESA' ? this.tokenMesa : null,
       direccionEnvio: this.tipoPedido === 'DOMICILIO' ? this.direccionCompleta : null,
       // Aparte de la dirección: el servidor lo comprueba con la zona de reparto

@@ -70,7 +70,8 @@ const ICONOS_ACCION: Readonly<Record<string, string>> = {
   COMPRA_RECIBIDA: 'bi-box-arrow-in-down',
   PEDIDOS_PAUSADOS: 'bi-pause-circle',
   PEDIDOS_REANUDADOS: 'bi-play-circle',
-  TIEMPO_ESTIMADO_CAMBIADO: 'bi-hourglass-split'
+  TIEMPO_ESTIMADO_CAMBIADO: 'bi-hourglass-split',
+  PLANO_GUARDADO: 'bi-map'
 };
 
 /**

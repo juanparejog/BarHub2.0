@@ -202,10 +202,10 @@ public class CuentaService {
         Mesa destino = mesaRepository.bloquear(mesaDestinoId)
                 .orElseThrow(() -> new IllegalArgumentException("La mesa especificada no existe"));
         if (destino.getEstado() == EstadoMesa.RESERVADA) {
-            throw new IllegalStateException("La mesa " + destino.getCodigoqr() + " está reservada.");
+            throw new IllegalStateException("La mesa " + destino.numeroVisible() + " está reservada.");
         }
         if (cuentaRepository.findFirstByMesaIdAndCerradaEnIsNull(destino.getId()).isPresent()) {
-            throw new IllegalStateException("La mesa " + destino.getCodigoqr() + " ya tiene su cuenta abierta.");
+            throw new IllegalStateException("La mesa " + destino.numeroVisible() + " ya tiene su cuenta abierta.");
         }
         List<Pedido> pedidos = pedidoRepository.findByCuentaIdOrderByFechaAscIdAsc(cuenta.getId());
         pedidos.forEach(p -> p.setMesa(destino));
@@ -213,7 +213,7 @@ public class CuentaService {
         cuenta.setMesa(destino);
         cuentaRepository.save(cuenta);
         Auditoria.objetivo("Cuenta #" + cuenta.getId());
-        Auditoria.detalle("De la mesa " + origen.getCodigoqr() + " a la " + destino.getCodigoqr() + ".");
+        Auditoria.detalle("De la mesa " + origen.numeroVisible() + " a la " + destino.numeroVisible() + ".");
         return resumen(cuenta, pedidos);
     }
 
@@ -261,7 +261,7 @@ public class CuentaService {
                 .map(Pedido::getPrecioTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         boolean porComensal = reglasDelLocal.cuentaPorComensal();
         Mesa mesa = cuenta.getMesa();
-        return new Resumen(cuenta.getId(), mesa.getId(), mesa.getCodigoqr(), cuenta.getAbiertaEn(), total,
+        return new Resumen(cuenta.getId(), mesa.getId(), mesa.numeroVisible(), cuenta.getAbiertaEn(), total,
                 total.subtract(pendiente), pendiente, porComensal,
                 cuenta.abierta() ? noSePuedeCerrar(pedidos) : "La cuenta ya está cerrada.",
                 porComensal ? comensales(pedidos) : List.of(), PedidoDto.from(pedidos));
@@ -344,7 +344,7 @@ public class CuentaService {
     }
 
     private static String etiqueta(Cuenta cuenta) {
-        return "Mesa " + cuenta.getMesa().getCodigoqr() + ", cuenta #" + cuenta.getId();
+        return "Mesa " + cuenta.getMesa().numeroVisible() + ", cuenta #" + cuenta.getId();
     }
 
     private static LocalDateTime ahora() {

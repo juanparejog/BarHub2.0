@@ -1,0 +1,93 @@
+<section class="sala-plano" aria-label="Plano de la sala">
+  @if (zonas().length > 1) {
+    <div class="zonas-pestanas" role="tablist" aria-label="Zonas del local">
+      @for (z of zonas(); track z.clave) {
+        <button type="button" role="tab" class="zona-pestana" [class.activa]="zona()?.clave === z.clave"
+          [attr.aria-selected]="zona()?.clave === z.clave" (click)="zonaActiva.set(z.clave)">
+          {{ z.nombre }}
+          @if (avisosPorZona()[z.clave]) {
+            <span class="zona-aviso" [title]="'Mesas con algo preparado sin servir: ' + avisosPorZona()[z.clave]">
+              {{ avisosPorZona()[z.clave] }}
+            </span>
+          }
+        </button>
+      }
+    </div>
+  }
+
+  @if (zona(); as z) {
+    <div class="lienzo-plano">
+      <svg [attr.viewBox]="'0 0 ' + z.ancho + ' ' + z.alto" preserveAspectRatio="xMidYMid meet"
+        class="svg-plano" [attr.aria-label]="'Zona ' + z.nombre" data-testid="plano-sala">
+        <defs>
+          <pattern id="rejilla-sala-plano" width="1" height="1" patternUnits="userSpaceOnUse">
+            <path d="M 1 0 L 0 0 0 1" class="rejilla-linea" />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" [attr.width]="z.ancho" [attr.height]="z.alto" class="suelo" />
+        <rect x="0" y="0" [attr.width]="z.ancho" [attr.height]="z.alto" fill="url(#rejilla-sala-plano)" />
+
+        @for (e of elementos(); track $index) {
+          <g class="elemento" [attr.data-tipo]="e.tipo" aria-hidden="true">
+            <rect [attr.x]="e.x" [attr.y]="e.y" [attr.width]="e.ancho" [attr.height]="e.alto" />
+            @if (e.ancho >= 2 || e.alto >= 2) {
+              <text [attr.x]="e.x + e.ancho / 2" [attr.y]="e.y + e.alto / 2" class="elemento-texto"
+                [attr.transform]="e.alto > e.ancho ? 'rotate(-90 ' + (e.x + e.ancho / 2) + ' ' + (e.y + e.alto / 2) + ')' : null">
+                {{ e.texto }}
+              </text>
+            }
+          </g>
+        }
+
+        @for (d of mesasDeZona(); track d.mesa.id) {
+          <g class="mesa-plano" [attr.data-estado]="d.estado" [class.seleccionada]="seleccionada() === d.mesa.id"
+            role="button" tabindex="0" [attr.aria-label]="d.etiqueta" [attr.data-testid]="'mesa-plano-' + d.mesa.numero"
+            (click)="tocar(d.mesa)" (keydown)="teclear($event, d.mesa)">
+            <title>{{ d.etiqueta }}</title>
+            @if (d.plano.forma === 'REDONDA') {
+              <ellipse class="mesa-forma" [attr.cx]="d.x + d.ancho / 2" [attr.cy]="d.y + d.alto / 2"
+                [attr.rx]="d.ancho / 2 - 0.12" [attr.ry]="d.alto / 2 - 0.12" />
+            } @else {
+              <rect class="mesa-forma" [attr.x]="d.x + 0.12" [attr.y]="d.y + 0.12" [attr.width]="d.ancho - 0.24"
+                [attr.height]="d.alto - 0.24" [attr.rx]="d.plano.forma === 'ALARGADA' ? 0.45 : 0.22" />
+            }
+            <text class="mesa-icono material-icons" [attr.x]="d.x + 0.28" [attr.y]="d.y + 0.72" aria-hidden="true">
+              {{ iconos[d.estado] }}
+            </text>
+            <text class="mesa-numero" [attr.x]="d.x + d.ancho / 2"
+              [attr.y]="d.y + d.alto / 2 - (d.detalle.length ? 0.18 * d.detalle.length : -0.05)">{{ d.mesa.numero ?? d.mesa.codigoqr }}</text>
+            @for (linea of d.detalle; track $index) {
+              <text class="mesa-detalle" [attr.x]="d.x + d.ancho / 2" [attr.y]="d.y + d.alto / 2 + 0.3 + $index * 0.36">{{ linea }}</text>
+            }
+            @if ((d.info?.preparados ?? 0) > 0) {
+              <g class="marca-preparado" aria-hidden="true">
+                <circle [attr.cx]="d.x + d.ancho - 0.3" [attr.cy]="d.y + 0.3" r="0.3" />
+                <text [attr.x]="d.x + d.ancho - 0.3" [attr.y]="d.y + 0.31">{{ d.info?.preparados }}</text>
+              </g>
+            }
+          </g>
+        }
+      </svg>
+    </div>
+  } @else {
+    <p class="text-body-secondary small mb-0">El plano aún no tiene zonas: el administrador lo dibuja en «Plano del local».</p>
+  }
+
+  <ul class="leyenda-plano" aria-label="Leyenda">
+    @for (estado of ['disponible', 'ocupada', 'reservada']; track estado) {
+      <li><span class="leyenda-muestra" [attr.data-estado]="estado"></span>{{ nombres[estado] }}</li>
+    }
+    <li><span class="leyenda-muestra preparado"></span>Preparado sin servir</li>
+  </ul>
+
+  @if (sinColocar().length) {
+    <div class="sin-colocar">
+      <span class="small text-body-secondary">Sin colocar en el plano:</span>
+      @for (m of sinColocar(); track m.id) {
+        <button type="button" class="btn btn-sm btn-outline-secondary" [attr.data-estado]="m.estado" (click)="tocar(m)">
+          {{ nombre(m) }} · {{ nombres[m.estado] ?? m.estado }}
+        </button>
+      }
+    </div>
+  }
+</section>

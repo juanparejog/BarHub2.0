@@ -9,6 +9,7 @@ import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.entity.Pedido;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.hibernate.Hibernate;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -33,6 +34,10 @@ public class PedidoDto {
     @JsonProperty("id_mesa")
     @JsonAlias({"idMesa", "mesaId", "mesa_id"})
     private Long idMesa;
+
+    /** Numero que se ve de la mesa («Mesa 7»), si la mesa viene cargada con el pedido. */
+    @JsonProperty(value = "numero_mesa", access = JsonProperty.Access.READ_ONLY)
+    private Integer numeroMesa;
 
     /** Token del QR de la mesa (?t= en el enlace). Obligatorio en los pedidos en mesa de los clientes. */
     @JsonProperty("token_mesa")
@@ -126,6 +131,10 @@ public class PedidoDto {
 
         if (pedido.getMesa() != null) {
             dto.setIdMesa(pedido.getMesa().getId());
+            // Sin cargar (fuera de la sesion) no se pide: la pantalla usa el id
+            if (Hibernate.isInitialized(pedido.getMesa())) {
+                dto.setNumeroMesa(pedido.getMesa().getNumero());
+            }
         }
 
         dto.setTipoPedido(pedido.getTipoPedido());

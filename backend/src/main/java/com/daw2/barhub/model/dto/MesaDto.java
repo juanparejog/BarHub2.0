@@ -22,6 +22,8 @@ import java.util.Set;
 public class MesaDto {
     private Long id;
     private String codigoqr;
+    /** Numero que se ve («Mesa 7»). */
+    private Integer numero;
     private EstadoMesa estado;
 
     @JsonProperty("nota_reserva")
@@ -40,6 +42,7 @@ public class MesaDto {
             dto = new MesaDto();
             dto.setId(mesa.getId());
             dto.setCodigoqr(mesa.getCodigoqr());
+            dto.setNumero(mesa.getNumero());
             dto.setEstado(estadoReal(mesa.getEstado(), conCuentaAbierta));
             if (paraElPersonal && mesa.getEstado() == EstadoMesa.RESERVADA) {
                 dto.setNotaReserva(mesa.getNotaReserva());
@@ -78,6 +81,7 @@ public class MesaDto {
 
         mesa.setId(this.id);
         mesa.setCodigoqr(this.codigoqr);
+        mesa.setNumero(this.numero);
         mesa.setEstado(this.estado);
         mesa.setNotaReserva(this.notaReserva);
 

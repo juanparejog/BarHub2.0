@@ -28,6 +28,8 @@ erDiagram
     users |o--o{ pedidos : realiza
     mesas |o--o{ pedidos : recibe
     mesas ||--o{ cuentas : "abre"
+    zonas |o--o{ mesas : coloca
+    zonas ||--o{ elementos_plano : tiene
     cuentas |o--o{ pedidos : suma
     pedidos ||--|{ detalles_pedidos : contiene
     productos ||--o{ detalles_pedidos : "aparece en"
@@ -89,10 +91,32 @@ Clientes, empleados y administradores.
 | :--- | :--- | :--- |
 | `id` | `bigint` PK | Identificador; es lo que lleva el QR de la mesa |
 | `codigoqr` | `varchar(255)`, único | Código de la mesa |
+| `numero` | `int`, único | Número que ven el personal y los clientes («Mesa 7»), del 1 al 999. Las mesas sin número lo reciben al arrancar (`NumerosDeMesa`): el de su id o el siguiente libre |
 | `token_qr` | `varchar(255)`, único | Token aleatorio del enlace del QR (`?mesa=ID&t=TOKEN`), que se comprueba en los pedidos en mesa de los clientes. Se crea con la mesa (y al arrancar para las que no lo tienen) y nunca sale en el JSON de la mesa ([seguridad.md](seguridad.md#3-modelo-de-amenazas-básico), amenaza 8) |
 | `estado` | `enum` | Solo `DISPONIBLE` o `RESERVADA`. `OCUPADA` no se guarda: se calcula (la mesa tiene una cuenta abierta). Las mesas guardadas como `OCUPADA` pasan a `DISPONIBLE` al arrancar (`EstadoMesasGuardado`) |
 | `nota_reserva` | `varchar(40)` | Nota de la reserva («García, 21:30»); solo la ve el personal. Se borra al quitar la reserva |
+| `zona_id` | `bigint` FK → `zonas.id`, *nullable* | Zona del plano; sin zona, la mesa está sin colocar |
+| `plano_x`, `plano_y` | `int` (`0`) | Casilla de su esquina de arriba a la izquierda, dentro de la zona |
+| `plano_ancho`, `plano_alto` | `int` (`2`) | Tamaño en casillas, de 1 a 6 |
+| `forma` | `varchar(10)` (`CUADRADA`) | Cómo se dibuja |
+| `giro` | `int` (`0`) | 0 o 90 grados |
+| `plazas` | `int` (`4`) | Comensales que caben, de 1 a 30 |
 | `created_at`, `updated_at` | `datetime(6)` | Alta y última modificación |
+
+### `zonas` y `elementos_plano` · Plano del local
+
+Con la función **Mapa de mesas**. Se guardan todas a la vez desde el editor (`PUT /plano`).
+
+| Campo | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `zonas.id` | `bigint` PK | Identificador |
+| `zonas.nombre` | `varchar(30)`, único | Sala, Terraza… |
+| `zonas.orden` | `int` | Orden de las pestañas |
+| `zonas.ancho`, `zonas.alto` | `int` (`24` y `16`) | Tamaño en casillas, de 6×4 a 40×30 |
+| `elementos_plano.id` | `bigint` PK | Identificador |
+| `elementos_plano.zona_id` | `bigint` FK → `zonas.id` | Su zona |
+| `elementos_plano.tipo` | `varchar(10)` | `BARRA`, `PUERTA`, `PARED` o `COLUMNA` |
+| `elementos_plano.x`, `y`, `ancho`, `alto`, `giro` | `int` | Posición y tamaño en casillas, y giro de 0 o 90 |
 
 ### `cuentas` · Cuentas de las mesas
 
@@ -237,6 +261,7 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `pantalla_cocina` | `bit` | Pantalla de comandas en cocina o barra |
 | `cuentas_cliente` | `bit` | Con `0`, los clientes piden sin cuenta |
 | `ingredientes_proveedores` | `bit` | Catálogo de ingredientes con sus agotados, proveedores y lista de la compra (`0` por defecto; necesita `stock_productos`). Con `0`, los ingredientes son solo informativos |
+| `mapa_mesas` | `bit` | Mapa de mesas: plano del local y sala en plano (`0` por defecto). Con `0`, las mesas se ven en lista y `/plano` responde `409` |
 | `color_principal`, `color_acento` | `varchar(7)` | `#rrggbb`, o `null` para los colores de serie |
 | `titular`, `nif` | `varchar(120)`, `varchar(9)` | Para el aviso legal de la web del bar |
 | `logo`, `foto_carrusel1`, `foto_carrusel2`, `foto_carrusel3`, `foto_interior` | `varchar(120)` | Nombre del fichero de cada imagen del local en `uploads_local`; `null` para usar la de demostración |
@@ -306,6 +331,7 @@ Ninguna guarda un secreto en claro: de los tokens y los códigos solo se guarda 
 | `users` → `pedidos` | 1:N | Un usuario hace muchos pedidos; un pedido sin sesión no tiene usuario |
 | `mesas` → `pedidos` | 1:N | Una mesa acumula pedidos a lo largo del tiempo |
 | `mesas` → `cuentas` | 1:N | Una cuenta cada vez que se sientan clientes; como mucho una abierta por mesa |
+| `zonas` → `mesas`, `elementos_plano` | 1:N | Lo que hay dibujado en cada zona; una mesa sin zona está sin colocar |
 | `cuentas` → `pedidos` | 1:N | Los pedidos de la cuenta de la mesa |
 | `pedidos` ↔ `productos` | N:M | Resuelta con `detalles_pedidos` |
 | `productos` → `producto_alergenos` | 1:N | Alérgenos de cada producto |
@@ -324,6 +350,8 @@ Se guardan con su nombre (`@Enumerated(EnumType.STRING)`), salvo `users.tipo_viv
 | :--- | :--- |
 | `roles.name` | `ROLE_ADMIN`, `ROLE_EMPLEADO`, `ROLE_CLIENTE`, `ROLE_USER` |
 | `mesas.estado` | `DISPONIBLE`, `RESERVADA` (`OCUPADA` existe en la API, calculado por la cuenta) |
+| `mesas.forma` | `CUADRADA`, `REDONDA`, `ALARGADA` |
+| `elementos_plano.tipo` | `BARRA`, `PUERTA`, `PARED`, `COLUMNA` |
 | `productos.tipo_producto` | `BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE` |
 | `ingredientes.estado` | `DISPONIBLE`, `QUEDA_POCO`, `AGOTADO` |
 | `producto_alergenos.alergeno` | `GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS` |

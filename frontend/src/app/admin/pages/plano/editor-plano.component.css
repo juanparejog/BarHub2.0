@@ -1,0 +1,106 @@
+.lienzo-editor {
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  overflow: auto;
+}
+
+.svg-editor {
+  display: block;
+  width: 100%;
+  min-width: 480px;
+  max-height: 72vh;
+  touch-action: none;
+  user-select: none;
+}
+
+.suelo {
+  fill: var(--bs-body-bg);
+}
+
+.rejilla-linea {
+  fill: none;
+  stroke: var(--bs-border-color);
+  stroke-width: 0.04;
+}
+
+.elemento,
+.mesa-editor {
+  cursor: grab;
+  outline: none;
+}
+
+.elemento rect {
+  fill: #adb5bd;
+  stroke: #6c757d;
+  stroke-width: 0.05;
+}
+
+.elemento[data-tipo='BARRA'] rect {
+  fill: #8d6e63;
+  stroke: #5d4037;
+}
+
+.elemento[data-tipo='PUERTA'] rect {
+  fill: #e9ecef;
+  stroke-dasharray: 0.2 0.12;
+}
+
+.elemento[data-tipo='PARED'] rect {
+  fill: #495057;
+}
+
+.elemento-texto {
+  font-size: 0.42px;
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.elemento[data-tipo='PUERTA'] .elemento-texto {
+  fill: #495057;
+}
+
+.mesa-forma {
+  fill: #e7f5ff;
+  stroke: #1c7ed6;
+  stroke-width: 0.08;
+}
+
+.mesa-numero {
+  font-size: 0.62px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #212529;
+  pointer-events: none;
+}
+
+.mesa-plazas {
+  font-size: 0.3px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #495057;
+  pointer-events: none;
+}
+
+.mesa-editor.montada .mesa-forma {
+  fill: #ffe3e3;
+  stroke: #c92a2a;
+  stroke-dasharray: 0.15 0.1;
+}
+
+.seleccionado rect,
+.seleccionado .mesa-forma,
+.elemento:focus-visible rect,
+.mesa-editor:focus-visible .mesa-forma {
+  stroke: #f08c00;
+  stroke-width: 0.16;
+}
+
+.lista-zonas li + li {
+  margin-top: 0.25rem;
+}

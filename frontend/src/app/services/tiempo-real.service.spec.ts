@@ -27,6 +27,7 @@ describe('Avisos en tiempo real: lectura del flujo', () => {
     expect(esAviso('event:ingrediente\ndata:{"id":4}')).toBe(true);
     expect(esAviso('event:proveedor\ndata:{"id":5}')).toBe(true);
     expect(esAviso('event:ritmo\ndata:{"id":null}')).toBe(true);
+    expect(esAviso('event:plano\ndata:{"id":null}')).toBe(true);
     expect(esAviso('event:conectado\ndata:{}\nretry:3000')).toBe(false);
     expect(esAviso(':latido')).toBe(false);
     expect(esAviso('data:event:pedido')).toBe(false);

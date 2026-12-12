@@ -77,7 +77,8 @@ export const ACCIONES_AUDITORIA: Readonly<Record<string, string>> = {
   COMPRA_RECIBIDA: 'Pedido a un proveedor recibido',
   PEDIDOS_PAUSADOS: 'Pedidos en pausa',
   PEDIDOS_REANUDADOS: 'Pedidos reanudados',
-  TIEMPO_ESTIMADO_CAMBIADO: 'Minutos de más en el tiempo estimado'
+  TIEMPO_ESTIMADO_CAMBIADO: 'Minutos de más en el tiempo estimado',
+  PLANO_GUARDADO: 'Plano de la sala guardado'
 };
 
 export const RESULTADOS_AUDITORIA: Readonly<Record<ResultadoAuditoria, string>> = {

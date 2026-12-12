@@ -14,6 +14,7 @@ Esta guía describe las funciones exclusivas del rol de administrador. Además d
 8. [Acciones protegidas](#8-acciones-protegidas)
 9. [Funciones del local](#9-funciones-del-local)
 10. [Horario y tiempos de pedidos](#10-horario-y-tiempos-de-pedidos)
+11. [Plano del local](#11-plano-del-local)
 
 ---
 
@@ -271,6 +272,7 @@ En **Admin → Ajustes del local**, la sección **Funciones** enciende o apaga l
 | **Cuenta de la mesa por comensal** | No se pide el nombre al pedir en mesa y la cuenta se cobra entera. Necesita **Pedido en mesa con QR**: sin él se apaga sola y no se puede encender |
 | **Stock de productos** (apagada por defecto) | Todo se puede pedir y no hay pantalla **Stock**; las unidades y los agotados se guardan para cuando se encienda. Encendida, ver la [guía del empleado](empleado.md#8-stock) |
 | **Ingredientes y proveedores** (apagada por defecto) | Los ingredientes son solo informativos y no hay pantallas **Ingredientes** ni **Proveedores**; su estado, los proveedores y a quién se le pide cada cosa se guardan. Necesita **Stock de productos**: sin él se apaga sola y no se puede encender. Encendida, ver la guía del empleado: [Ingredientes](empleado.md#9-ingredientes) y [Proveedores y lista de la compra](empleado.md#10-proveedores-y-lista-de-la-compra). El administrador da de alta los proveedores y elige el de cada ingrediente y cada producto |
+| **Mapa de mesas** (apagada por defecto) | No hay **Plano del local** y el camarero ve las mesas en lista; el plano dibujado se guarda. Encendida, ver [Plano del local](#11-plano-del-local) |
 | **Carrusel de fotos en la portada** | La portada no enseña las fotos grandes |
 
 Las formas de pedir y de pagar (en mesa, para recoger, a domicilio y sus condiciones, efectivo y los minutos para que el cliente cancele) están en la sección **Pedidos y pagos**.
@@ -287,3 +289,15 @@ En **Admin → Ajustes del local**, arriba, **Pedidos ahora** pausa cada forma d
 | **Zona de reparto** | Códigos postales a los que se lleva a domicilio, separados por comas o espacios. Vacía, a cualquiera. Con zona, el cliente tiene que poner el código postal y la carta le avisa si no llega |
 
 Los gastos de envío no están todavía.
+
+## 11. Plano del local
+
+Con la función **Mapa de mesas** encendida, **Admin → Plano del local** dibuja el local para que el camarero vea cada mesa en su sitio ([guía del empleado](empleado.md#24-sala-en-plano)).
+
+- **Zonas**: el local se divide en zonas (Sala, Terraza…, hasta 12), cada una con su nombre y su tamaño en casillas. Las flechas cambian el orden de las pestañas. **Borrar esta zona** pide confirmación, quita sus elementos y deja sus mesas **sin colocar** (no las borra).
+- **Mesas**: **Mesa nueva** crea una mesa con el siguiente número libre en un hueco de la zona; las mesas sin colocar salen en una lista para ponerlas en la zona que se está viendo. Cada mesa tiene número (el que ven el camarero y los clientes, del 1 al 999 y sin repetir), forma (cuadrada, redonda o alargada), ancho, alto, giro de 0 o 90° y plazas. **Quitar del plano** la deja sin colocar; para borrarla del todo, desde **Mesas**.
+- **Elementos fijos**: barra, puerta, pared y columna, solo para orientarse.
+- **Mover**: se arrastran con el ratón o el dedo y se ajustan a la rejilla. Con el teclado: se elige una con el tabulador, las **flechas** la mueven una casilla, **R** la gira, **Supr** la quita del plano y **Esc** la suelta.
+- **Guardar el plano** guarda todo a la vez y el camarero lo ve al momento. No deja guardar si dos cosas se montan, algo se sale de su zona o dos mesas tienen el mismo número, y dice qué falla. Si otro administrador lo ha guardado mientras tanto, avisa y ofrece recargarlo (se pierden los cambios propios). Cerrar o recargar la pestaña con cambios sin guardar pide confirmación.
+
+El número de cada mesa también se cambia en **Mesas → Editar**. Las mesas que ya existían cuando se instaló esta versión tienen el número de su id.

@@ -82,7 +82,7 @@
               <select id="idMesaSelect" class="form-select-custom" [(ngModel)]="idMesa" [disabled]="mesaBloqueadaPorQr || !esPersonal">
                 <option [ngValue]="null" disabled>{{ 'carta.mesa.elegir' | t }}</option>
                 @for (mesa of mesas; track mesa) {
-                  <option [value]="mesa.id">{{ 'carta.mesa.opcion' | t: { id: mesa.id ?? '', estado: estadoMesa(mesa.estado) } }}</option>
+                  <option [value]="mesa.id">{{ 'carta.mesa.opcion' | t: { id: mesa.numero ?? mesa.id ?? '', estado: estadoMesa(mesa.estado) } }}</option>
                 }
               </select>
             </div>

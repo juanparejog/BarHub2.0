@@ -1,0 +1,218 @@
+.sala-plano {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.zonas-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.zona-pestana {
+  border: 1px solid var(--bs-border-color);
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.zona-pestana.activa {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: #fff;
+}
+
+.zona-aviso {
+  background: #f59f00;
+  color: #1f1300;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  min-width: 1.3rem;
+  padding: 0 0.35rem;
+}
+
+.lienzo-plano {
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  overflow: auto;
+}
+
+.svg-plano {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  min-width: 520px;
+}
+
+.suelo {
+  fill: var(--bs-body-bg);
+}
+
+.rejilla-linea {
+  fill: none;
+  stroke: var(--bs-border-color);
+  stroke-width: 0.03;
+}
+
+.elemento rect {
+  fill: #adb5bd;
+  stroke: #6c757d;
+  stroke-width: 0.05;
+}
+
+.elemento[data-tipo='BARRA'] rect {
+  fill: #8d6e63;
+  stroke: #5d4037;
+}
+
+.elemento[data-tipo='PUERTA'] rect {
+  fill: #e9ecef;
+  stroke-dasharray: 0.2 0.12;
+}
+
+.elemento[data-tipo='PARED'] rect {
+  fill: #495057;
+}
+
+.elemento-texto {
+  font-size: 0.42px;
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 600;
+}
+
+.elemento[data-tipo='PUERTA'] .elemento-texto {
+  fill: #495057;
+}
+
+.mesa-plano {
+  cursor: pointer;
+  outline: none;
+}
+
+.mesa-forma {
+  stroke-width: 0.08;
+  transition: stroke-width 0.15s ease;
+}
+
+/* Un color por estado, con el icono para no depender solo del color */
+.mesa-plano[data-estado='disponible'] .mesa-forma {
+  fill: #d3f9d8;
+  stroke: #2b8a3e;
+}
+
+.mesa-plano[data-estado='ocupada'] .mesa-forma {
+  fill: #ffe3e3;
+  stroke: #c92a2a;
+}
+
+.mesa-plano[data-estado='reservada'] .mesa-forma {
+  fill: #fff3bf;
+  stroke: #e67700;
+}
+
+.mesa-plano:hover .mesa-forma,
+.mesa-plano:focus-visible .mesa-forma,
+.mesa-plano.seleccionada .mesa-forma {
+  stroke-width: 0.16;
+}
+
+.mesa-plano:focus-visible .mesa-forma,
+.mesa-plano.seleccionada .mesa-forma {
+  stroke: #1c7ed6;
+}
+
+.mesa-icono {
+  font-family: 'Material Icons';
+  font-size: 0.5px;
+  fill: #343a40;
+}
+
+.mesa-numero {
+  font-size: 0.62px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #212529;
+}
+
+.mesa-detalle {
+  font-size: 0.3px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #343a40;
+}
+
+.marca-preparado circle {
+  fill: #f59f00;
+  stroke: #fff;
+  stroke-width: 0.05;
+}
+
+.marca-preparado text {
+  font-size: 0.34px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #1f1300;
+}
+
+.leyenda-plano {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.leyenda-plano li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.leyenda-muestra {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 0.2rem;
+  border: 2px solid;
+}
+
+.leyenda-muestra[data-estado='disponible'] {
+  background: #d3f9d8;
+  border-color: #2b8a3e;
+}
+
+.leyenda-muestra[data-estado='ocupada'] {
+  background: #ffe3e3;
+  border-color: #c92a2a;
+}
+
+.leyenda-muestra[data-estado='reservada'] {
+  background: #fff3bf;
+  border-color: #e67700;
+}
+
+.leyenda-muestra.preparado {
+  background: #f59f00;
+  border-color: #fff;
+  border-radius: 50%;
+}
+
+.sin-colocar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}

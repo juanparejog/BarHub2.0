@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { EMPTY, Subject, from } from 'rxjs';
+import { EMPTY, Subject, forkJoin, from, of } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { MesaService } from '../../admin/pages/mesas/services/mesa';
 import { TiempoRealService } from '../../services/tiempo-real.service';
@@ -8,6 +8,30 @@ import { Mesa } from '../../admin/pages/mesas/interface/mesa';
 import { CodigoQrService } from '../../auth/dos-factores/codigo-qr.service';
 import { AuthService } from '../../auth/auth.service';
 import { CuentaMesa, CuentaService, ComensalCuenta, MetodoCobro, PedidoCuenta, partesIguales } from '../../admin/pages/mesas/services/cuenta';
+import { AjustesService } from '../../services/ajustes.service';
+import { funcionActiva } from '../../shared/funciones';
+import { PlanoService } from '../../shared/plano/plano.service';
+import { Plano, nombreMesa, numeroMesa } from '../../shared/plano/plano';
+import { InfoMesa, describirMesa, duracion, minutosAbierta } from './sala-plano/sala-plano.component';
+
+/** Cómo se ven las mesas: en el plano de la sala o en tarjetas. Se recuerda en este navegador. */
+export type VistaMesas = 'mapa' | 'lista';
+const CLAVE_VISTA = 'barhub.vistaMesas';
+/** Por debajo de este ancho (móvil) se empieza en la lista: el plano no se lee bien en pequeño. */
+const ANCHO_MINIMO_MAPA = 768;
+
+/** Lo que se sabe de cada mesa ocupada por su cuenta abierta: desde cuándo, cuánto y si hay algo para llevar. */
+export function infoDeCuentas(cuentas: CuentaMesa[]): Record<number, InfoMesa> {
+  const info: Record<number, InfoMesa> = {};
+  for (const cuenta of cuentas) {
+    info[cuenta.mesaId] = {
+      abiertaEn: cuenta.abiertaEn,
+      total: cuenta.total,
+      preparados: (cuenta.pedidos ?? []).filter(p => p.estado === 'PREPARADO').length
+    };
+  }
+  return info;
+}
 
 /** Nota de la reserva: como en el servidor. */
 const NOTA_RESERVA_MAXIMA = 40;
@@ -54,6 +78,19 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
   personas = 2;
   /** Mesa libre a la que pasar la cuenta. */
   moverA: number | null = null;
+  /** Parte de la cuenta a la que se va al abrirla desde el plano («Cobrar» o «Cambiar de mesa»). */
+  private irA: 'cobro' | 'mover' | null = null;
+
+  /** Plano de la sala, si el local tiene «Mapa de mesas» y el administrador lo ha dibujado. */
+  plano: Plano | null = null;
+  vista: VistaMesas = vistaInicial();
+  /** Por id de mesa, lo de su cuenta abierta (tiempo, total y pedidos preparados sin servir). */
+  info: Record<number, InfoMesa> = {};
+  /** Para el tiempo que llevan abiertas las mesas: se actualiza cada 30 s. */
+  ahora = Date.now();
+  private reloj: ReturnType<typeof setInterval> | null = null;
+  /** Mesa tocada en el plano: se enseña lo que se puede hacer con ella. */
+  mesaElegida: Mesa | null = null;
 
   constructor(
     private readonly mesaService: MesaService,
@@ -62,7 +99,9 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
     private readonly tiempoReal: TiempoRealService,
     private readonly avisos: AvisoService,
     private readonly auth: AuthService,
-    private readonly cuentas: CuentaService
+    private readonly cuentas: CuentaService,
+    private readonly ajustes: AjustesService,
+    private readonly planos: PlanoService
   ) {}
 
   get esAdmin(): boolean {
@@ -71,26 +110,128 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
-  /** Se recarga cuando otro empleado cambia una mesa (aviso del servidor) y, sin conexión, cada 5 s. */
+  /**
+   * Se recarga cuando otro empleado cambia una mesa (aviso del servidor) y, sin conexión, cada 5 s: las
+   * mesas, sus cuentas abiertas (para el tiempo, el total y lo preparado sin servir) y, con «Mapa de
+   * mesas», el plano.
+   */
   ngOnInit() {
     this.tiempoReal.recargas('personal').pipe(
-      switchMap(() => this.mesaService.get().pipe(catchError(err => {
+      switchMap(() => this.ajustes.obtener().pipe(catchError(() => of(null)))),
+      switchMap(ajustes => forkJoin({
+        mesas: this.mesaService.get(),
+        cuentas: this.cuentas.abiertas().pipe(catchError(() => of([] as CuentaMesa[]))),
+        plano: funcionActiva(ajustes, 'mapaMesas') ? this.planos.leer().pipe(catchError(() => of(null))) : of(null)
+      }).pipe(catchError(err => {
         console.error('Error al cargar mesas:', err);
         return EMPTY;
       }))),
       takeUntil(this.destroy$)
-    ).subscribe(data => {
-      this.ponerMesas(data);
+    ).subscribe(({ mesas, cuentas, plano }) => {
+      this.plano = plano;
+      this.info = infoDeCuentas(cuentas);
+      this.ahora = Date.now();
+      this.ponerMesas(mesas);
+      // La mesa elegida en el plano cambia con las demás (otro camarero la reserva o le abre la cuenta)
+      if (this.mesaElegida) {
+        this.mesaElegida = this.mesas.find(m => m.id === this.mesaElegida?.id) ?? null;
+      }
+      // La reserva a medias sigue abierta: se guarda sobre la mesa recién leída
+      if (this.reservando) {
+        this.reservando = this.mesas.find(m => m.id === this.reservando?.id) ?? null;
+      }
       // La cuenta abierta en el panel también cambia (un pedido nuevo, un cobro desde otro móvil)
       if (this.mesaCuenta) {
         this.recargarCuenta();
       }
     });
+    this.reloj = setInterval(() => {
+      this.ahora = Date.now();
+      this.cdr.markForCheck();
+    }, 30_000);
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    if (this.reloj) {
+      clearInterval(this.reloj);
+    }
+  }
+
+  // ---------- Plano o lista ----------
+
+  /** El plano se enseña si hay plano con alguna zona y se ha elegido verlo. */
+  get conMapa(): boolean {
+    return !!this.plano && this.plano.zonas.length > 0;
+  }
+
+  get enMapa(): boolean {
+    return this.conMapa && this.vista === 'mapa';
+  }
+
+  cambiarVista(vista: VistaMesas): void {
+    this.vista = vista;
+    this.mesaElegida = null;
+    try {
+      localStorage.setItem(CLAVE_VISTA, vista);
+    } catch {
+      // Sin almacenamiento (modo privado): vale para esta visita
+    }
+  }
+
+  elegirMesa(mesa: Mesa): void {
+    this.mesaElegida = mesa;
+    this.reservando = null;
+  }
+
+  cerrarMesaElegida(): void {
+    this.mesaElegida = null;
+    this.reservando = null;
+  }
+
+  /** «Mesa 7» (o su código si aún no tiene número). */
+  nombre(mesa: Mesa): string {
+    return nombreMesa(mesa);
+  }
+
+  /** «7» (o su código si aún no tiene número), para «la mesa 7». */
+  numero(mesa: Mesa): string {
+    return numeroMesa(mesa);
+  }
+
+  /** La zona del plano de la mesa, para la tarjeta; sin plano, su código. */
+  zonaDe(mesa: Mesa): string {
+    const suya = this.plano?.mesas.find(m => m.id === mesa.id);
+    const zona = suya?.zona ? this.plano?.zonas.find(z => z.clave === suya.zona) : null;
+    return zona ? zona.nombre : `Código ${mesa.codigoqr}`;
+  }
+
+  /** «Abierta hace 35 min · 24,50 €», para las mesas ocupadas. */
+  resumenCuenta(mesa: Mesa): string {
+    const info = mesa.id == null ? null : this.info[mesa.id];
+    if (!info) return '';
+    return `Abierta hace ${duracion(minutosAbierta(info.abiertaEn, this.ahora))} · ${this.euros(info.total)}`;
+  }
+
+  preparados(mesa: Mesa): number {
+    return mesa.id == null ? 0 : this.info[mesa.id]?.preparados ?? 0;
+  }
+
+  describir(mesa: Mesa): string {
+    return describirMesa(mesa, mesa.id == null ? null : this.info[mesa.id] ?? null, this.ahora);
+  }
+
+  /** Desde el plano: la cuenta, yendo a cobrar o a cambiarla de mesa. */
+  abrirCuenta(mesa: Mesa, irA: 'cobro' | 'mover' | null = null): void {
+    this.mesaElegida = null;
+    this.irA = irA;
+    this.verCuenta(mesa);
+  }
+
+  /** Desde el plano: reservar pide la nota; quitar la reserva se hace al momento. */
+  reservarDesdePlano(mesa: Mesa, estado: 'reservada' | 'disponible'): void {
+    this.setEstado(mesa, estado);
   }
 
   private ponerMesas(data: Mesa[]): void {
@@ -143,7 +284,7 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
         mesa.nota_reserva = nota;
         this.cdr.markForCheck();
         const etiqueta = this.estados.find(e => e.value === String(estado).toLowerCase())?.label ?? estado;
-        this.avisos.flotante(`Mesa ${mesa.codigoqr || mesa.id}: ${etiqueta}`);
+        this.avisos.flotante(`${nombreMesa(mesa)}: ${etiqueta}`);
       },
       error: (err) => {
         console.error('Detalle del error del backend:', err);
@@ -162,6 +303,18 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
     this.recargarCuenta();
   }
 
+  /** Lleva el foco a la parte de la cuenta que se pidió desde el plano, cuando ya está dibujada. */
+  private irAParte(): void {
+    const parte = this.irA;
+    this.irA = null;
+    if (!parte) return;
+    setTimeout(() => {
+      const destino = document.getElementById(parte === 'cobro' ? 'cuenta-cobro' : 'mover-cuenta');
+      destino?.scrollIntoView({ block: 'center' });
+      destino?.focus();
+    });
+  }
+
   cerrarPanelCuenta(): void {
     this.mesaCuenta = null;
     this.cuenta = null;
@@ -177,13 +330,14 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
           this.cuenta = cuenta;
           this.personas = Math.max(this.personas, 1);
           this.cdr.markForCheck();
+          this.irAParte();
         }
       },
       error: err => {
         if (this.mesaCuenta !== mesa) return;
         // Sin cuenta abierta (otro empleado la ha cerrado o movido): el panel se cierra
         this.avisos.flotante(err?.status === 404
-          ? `La mesa ${mesa.codigoqr || mesa.id} no tiene la cuenta abierta.`
+          ? `La mesa ${numeroMesa(mesa)} no tiene la cuenta abierta.`
           : 'No se ha podido cargar la cuenta. Inténtalo de nuevo.', err?.status === 404 ? 'info' : 'error');
         this.cerrarPanelCuenta();
         this.cdr.markForCheck();
@@ -238,7 +392,7 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
         this.mesaCuenta = destino;
         this.moverA = null;
         this.terminar(nueva);
-        this.avisos.flotante(`Cuenta pasada a la mesa ${destino.codigoqr || destino.id}`);
+        this.avisos.flotante(`Cuenta pasada a la mesa ${numeroMesa(destino)}`);
       },
       error: err => this.fallo(err, 'No se ha podido pasar la cuenta. Inténtalo de nuevo.')
     });
@@ -351,7 +505,7 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
     this.mesaService.renovarQr(mesa.id ?? 0).subscribe({
       next: () => {
         this.renovando = false;
-        this.avisos.flotante(`QR nuevo para la mesa ${mesa.codigoqr || mesa.id}: imprime este, el anterior ya no vale`);
+        this.avisos.flotante(`QR nuevo para la mesa ${numeroMesa(mesa)}: imprime este, el anterior ya no vale`);
         this.verQr(mesa);
       },
       error: () => {
@@ -379,6 +533,19 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
   }
 
   nombreArchivoQr(mesa: Mesa): string {
-    return `barhub-mesa-${mesa.id}-qr.png`;
+    return `barhub-mesa-${mesa.numero ?? mesa.id}-qr.png`;
   }
+}
+
+/** La vista guardada en este navegador o, la primera vez, el plano salvo en pantallas pequeñas. */
+function vistaInicial(): VistaMesas {
+  try {
+    const guardada = localStorage.getItem(CLAVE_VISTA);
+    if (guardada === 'mapa' || guardada === 'lista') {
+      return guardada;
+    }
+  } catch {
+    // Sin almacenamiento: se decide por el ancho
+  }
+  return typeof window !== 'undefined' && window.innerWidth < ANCHO_MINIMO_MAPA ? 'lista' : 'mapa';
 }

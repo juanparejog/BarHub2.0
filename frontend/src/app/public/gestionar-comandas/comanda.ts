@@ -15,8 +15,9 @@ export function tipoComanda(pedido: any): TipoPedido {
   return tipoDePedido(pedido?.tipoPedido ?? pedido?.tipo_pedido);
 }
 
+/** El número que se ve de la mesa («Mesa 7»); si el pedido no lo trae, su id, como antes. */
 function mesaDe(pedido: any): number | null {
-  const mesa = Number(pedido?.mesaId ?? pedido?.id_mesa ?? pedido?.idMesa);
+  const mesa = Number(pedido?.numero_mesa ?? pedido?.mesaId ?? pedido?.id_mesa ?? pedido?.idMesa);
   return Number.isInteger(mesa) && mesa > 0 ? mesa : null;
 }
 

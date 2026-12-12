@@ -1,4 +1,4 @@
-import { test, expect, ADMIN, iniciarSesion } from './fixtures';
+import { test, expect, ADMIN, iniciarSesion, mesasEnLista } from './fixtures';
 
 /**
  * Cuenta de una mesa: dos clientes piden desde el QR con su nombre, el camarero ve la cuenta separada
@@ -14,7 +14,7 @@ test('el camarero cobra la cuenta de la mesa por comensal y la cierra', async ({
   await iniciarSesion(page, ADMIN.usuario, ADMIN.clave);
   const token = await page.evaluate(() => localStorage.getItem('token'));
   const personal = { Authorization: `Bearer ${token}` };
-  const mesas = (await (await request.get('/api/mesas/')).json()) as { id: number; codigoqr: string | null; estado: string }[];
+  const mesas = (await (await request.get('/api/mesas/')).json()) as { id: number; numero: number | null; estado: string }[];
   const mesa = mesas.find(m => m.estado === 'DISPONIBLE');
   test.skip(!mesa, 'hace falta una mesa libre');
   if (!mesa) return;
@@ -32,9 +32,10 @@ test('el camarero cobra la cuenta de la mesa por comensal y la cierra', async ({
     pedidos.push(((await respuesta.json()) as { id: number }).id);
   }
 
+  await mesasEnLista(page.context());
   await page.goto('/empleado/gestionar-mesas');
   const tarjeta = page.locator('.mesa-card', {
-    has: page.locator('.mesa-numero', { hasText: new RegExp(`Mesa #${mesa.codigoqr || mesa.id}$`) }),
+    has: page.locator('.mesa-numero', { hasText: new RegExp(`^Mesa ${mesa.numero ?? mesa.id}$`) }),
   });
   await expect(tarjeta).toHaveClass(/estado-ocupada/);
   await tarjeta.getByRole('button', { name: 'Ver cuenta' }).click();

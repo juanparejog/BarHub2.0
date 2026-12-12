@@ -111,6 +111,7 @@ export class AjustesLocalComponent implements OnInit {
     cuentaPorComensal: [true],
     stockProductos: [false],
     ingredientesProveedores: [false],
+    mapaMesas: [false],
     // Horario y tiempos de pedidos: el horario va aparte (siete días con dos franjas)
     horarioActivo: [false],
     horario: this.fb.nonNullable.array(DIAS_SEMANA.map(() => this.fb.nonNullable.group({
@@ -338,6 +339,7 @@ export class AjustesLocalComponent implements OnInit {
     valores['cuentaPorComensal'] = a.cuentaPorComensal !== false;
     valores['stockProductos'] = a.stockProductos === true;
     valores['ingredientesProveedores'] = a.ingredientesProveedores === true;
+    valores['mapaMesas'] = a.mapaMesas === true;
     valores['cierreAntesMinutos'] = a.cierreAntesMinutos ?? 0;
     valores['minutosMesa'] = a.minutosMesa ?? 0;
     valores['minutosRecoger'] = a.minutosRecoger ?? 20;

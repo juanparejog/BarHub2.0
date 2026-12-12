@@ -44,6 +44,10 @@ public class MesaController {
 
     @PostMapping("/")
     public ResponseEntity<?> create(@RequestBody MesaDto mesaDto) {
+        String problema = mesaService.problemaConNumero(mesaDto.getNumero(), null);
+        if (problema != null) {
+            return ResponseEntity.badRequest().body(ErrorDto.from(problema));
+        }
         try {
             Mesa mesa = mesaDto.to();
             mesaService.save(mesa);
@@ -98,7 +102,7 @@ public class MesaController {
         }
         mesa.setTokenQr(TokenMesa.nuevo());
         mesa = mesaService.save(mesa);
-        Auditoria.detalle("Mesa " + mesa.getId() + " (" + mesa.getCodigoqr() + ")");
+        Auditoria.detalle("Mesa " + mesa.numeroVisible() + " (" + mesa.getCodigoqr() + ")");
         return ResponseEntity.ok(new QrMesa(mesa.getId(), mesa.getTokenQr()));
     }
 
@@ -106,6 +110,10 @@ public class MesaController {
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Mesa mesa) {
         if (mesa.getEstado() == EstadoMesa.RESERVADA && cuentaService.tieneCuentaAbierta(id)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorDto.from(CON_CUENTA));
+        }
+        String problema = mesaService.problemaConNumero(mesa.getNumero(), id);
+        if (problema != null) {
+            return ResponseEntity.badRequest().body(ErrorDto.from(problema));
         }
         try {
             Mesa mesaActualizada =  mesaService.update(id, mesa);

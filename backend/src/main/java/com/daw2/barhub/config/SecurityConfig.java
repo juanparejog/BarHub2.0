@@ -115,6 +115,9 @@ public class SecurityConfig {
                         // Proveedores y lista de la compra: el personal la ve, la envia y marca lo recibido; dar de alta
                         // proveedores y asignarlos, solo admins (@PreAuthorize)
                         .requestMatchers("/proveedores", "/proveedores/**").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
+                        // Plano de la sala: el personal lo ve; dibujarlo y guardarlo, solo admins
+                        .requestMatchers(HttpMethod.GET, "/plano").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
+                        .requestMatchers("/plano").hasRole(ROL_ADMIN)
 
                         // --- REGISTRO DE JORNADA: cada empleado su turno; el listado completo, solo admins ---
                         .requestMatchers(HttpMethod.GET, "/turnos").hasRole(ROL_ADMIN)

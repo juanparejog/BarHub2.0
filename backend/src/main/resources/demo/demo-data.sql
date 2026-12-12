@@ -1,13 +1,31 @@
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR001', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR002', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR003', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR004', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR005', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR006', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR007', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR008', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR009', 'DISPONIBLE', NOW(), NOW());
-INSERT INTO mesas (codigoQR, estado, created_at, updated_at) VALUES ('QR010', 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR001', 1, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR002', 2, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR003', 3, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR004', 4, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR005', 5, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR006', 6, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR007', 7, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR008', 8, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR009', 9, 'DISPONIBLE', NOW(), NOW());
+INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR010', 10, 'DISPONIBLE', NOW(), NOW());
+
+-- Plano de la sala de ejemplo (sale con «Mapa de mesas» encendido en los ajustes)
+INSERT INTO zonas (nombre, orden, ancho, alto) VALUES ('Sala', 0, 24, 16);
+INSERT INTO zonas (nombre, orden, ancho, alto) VALUES ('Terraza', 1, 16, 10);
+INSERT INTO elementos_plano (zona_id, tipo, x, y, ancho, alto, giro) VALUES ((SELECT id FROM zonas WHERE nombre = 'Sala'), 'BARRA', 0, 0, 10, 2, 0);
+INSERT INTO elementos_plano (zona_id, tipo, x, y, ancho, alto, giro) VALUES ((SELECT id FROM zonas WHERE nombre = 'Sala'), 'PUERTA', 20, 15, 3, 1, 0);
+INSERT INTO elementos_plano (zona_id, tipo, x, y, ancho, alto, giro) VALUES ((SELECT id FROM zonas WHERE nombre = 'Sala'), 'COLUMNA', 11, 8, 1, 1, 0);
+INSERT INTO elementos_plano (zona_id, tipo, x, y, ancho, alto, giro) VALUES ((SELECT id FROM zonas WHERE nombre = 'Terraza'), 'PARED', 0, 0, 16, 1, 0);
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Sala'), plano_x = 2, plano_y = 4, plano_ancho = 2, plano_alto = 2, forma = 'CUADRADA', giro = 0, plazas = 4 WHERE codigoQR = 'QR001';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Sala'), plano_x = 6, plano_y = 4, plano_ancho = 2, plano_alto = 2, forma = 'CUADRADA', giro = 0, plazas = 4 WHERE codigoQR = 'QR002';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Sala'), plano_x = 10, plano_y = 4, plano_ancho = 2, plano_alto = 2, forma = 'REDONDA', giro = 0, plazas = 2 WHERE codigoQR = 'QR003';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Sala'), plano_x = 14, plano_y = 4, plano_ancho = 4, plano_alto = 2, forma = 'ALARGADA', giro = 0, plazas = 6 WHERE codigoQR = 'QR004';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Sala'), plano_x = 2, plano_y = 10, plano_ancho = 2, plano_alto = 2, forma = 'CUADRADA', giro = 0, plazas = 4 WHERE codigoQR = 'QR005';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Sala'), plano_x = 6, plano_y = 10, plano_ancho = 2, plano_alto = 2, forma = 'REDONDA', giro = 0, plazas = 2 WHERE codigoQR = 'QR006';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Sala'), plano_x = 14, plano_y = 9, plano_ancho = 4, plano_alto = 2, forma = 'ALARGADA', giro = 90, plazas = 6 WHERE codigoQR = 'QR007';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Sala'), plano_x = 19, plano_y = 4, plano_ancho = 2, plano_alto = 2, forma = 'CUADRADA', giro = 0, plazas = 4 WHERE codigoQR = 'QR008';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Terraza'), plano_x = 2, plano_y = 3, plano_ancho = 2, plano_alto = 2, forma = 'REDONDA', giro = 0, plazas = 2 WHERE codigoQR = 'QR009';
+UPDATE mesas SET zona_id = (SELECT id FROM zonas WHERE nombre = 'Terraza'), plano_x = 6, plano_y = 3, plano_ancho = 2, plano_alto = 2, forma = 'REDONDA', giro = 0, plazas = 2 WHERE codigoQR = 'QR010';
 
 INSERT INTO productos (nombre, descripcion, precio, imagen, tipo_producto, created_at, updated_at) VALUES ('Agua Mineral', 'Agua natural del tiempo', 1.0, 'agua_mineral.jpg', 'BEBIDA', NOW(), NOW());
 INSERT INTO productos (nombre, descripcion, precio, imagen, tipo_producto, created_at, updated_at) VALUES ('Café', 'Café colombiano en grano', 1.2, 'cafe.jpg', 'BEBIDA', NOW(), NOW());

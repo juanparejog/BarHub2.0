@@ -34,6 +34,8 @@ import { MetricasComponent } from './pages/metricas/metricas.component';
 import { RegistroJornadaComponent } from './pages/registro-jornada/registro-jornada.component';
 import { AuditoriaComponent } from './pages/auditoria/auditoria.component';
 import { AjustesLocalComponent } from './pages/ajustes-local/ajustes-local.component';
+import { EditorPlanoComponent } from './pages/plano/editor-plano.component';
+import { funcionGuard } from '../shared/funciones';
 
 const routes: Routes = [
   {
@@ -75,6 +77,8 @@ const routes: Routes = [
       { path: 'registro-jornada', component: RegistroJornadaComponent },
       { path: 'auditoria', component: AuditoriaComponent },
       { path: 'ajustes', component: AjustesLocalComponent },
+      // Plano de la sala: solo con «Mapa de mesas» encendido
+      { path: 'plano', component: EditorPlanoComponent, canActivate: [funcionGuard], data: { funcion: 'mapaMesas' } },
 
       { path: '**', redirectTo: '' }
     ]
