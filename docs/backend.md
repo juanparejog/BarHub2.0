@@ -129,6 +129,9 @@ Todas las rutas, **empleados y administradores**:
 | `GET` | `/stock` | Todos los productos por nombre: `agotado`, `unidades`, `minimo`, `bajoMinimo` y `sinExistencias` |
 | `PUT` | `/stock/{id}` | Pone `unidades` y `minimo` (de 0 a 99.999, o `null`) y `agotado`. Auditoría `STOCK_AJUSTADO` con el antes y el después |
 | `POST` | `/stock/{id}/sumar` | Suma o resta unidades (`{"cantidad": -1}`, hasta 1.000) sin pisar lo vendido mientras tanto; `400` si el producto no lleva la cuenta o se quedaría por debajo de 0. Auditoría `STOCK_AJUSTADO` |
+| `PUT` | `/stock/{id}/proveedor` | Solo administradores, con **Ingredientes y proveedores** encendido: `{"proveedorId": 3}` (o `null`, a nadie). Auditoría `PROVEEDOR_ASIGNADO` (ver [3.2.4](#324-proveedores-y-lista-de-la-compra--proveedores)) |
+
+Con **Ingredientes y proveedores** encendido, cada producto de `GET /stock` lleva además `proveedorId` y `proveedor` (su nombre), o `null`.
 
 Cada cambio de stock (pedido, cancelación o ajuste) manda el aviso `producto` por `/eventos/personal`.
 
@@ -151,8 +154,26 @@ Apagada, los ingredientes son solo informativos: todo responde `409` con el moti
 | `POST` | `/ingredientes` | Administradores | Añade uno (`{"nombre"}`, de 1 a 40 caracteres, sin comas); `400` si ya existe. Auditoría `INGREDIENTE_EDITADO` |
 | `PUT` | `/ingredientes/{id}` | Administradores | Lo renombra en el catálogo y, con él, en todos sus productos; `400` si el nombre ya es de otro. Auditoría `INGREDIENTE_EDITADO` |
 | `DELETE` | `/ingredientes/{id}` | Administradores | Lo borra si no lo lleva ningún producto (si no, `409`). Auditoría `INGREDIENTE_EDITADO` |
+| `PUT` | `/ingredientes/{id}/proveedor` | Administradores | A quién se le pide: `{"proveedorId": 3}` (o `null`, a nadie); `404` si el proveedor no existe. Auditoría `PROVEEDOR_ASIGNADO` |
 
-Cada cambio manda el aviso `ingrediente` por `/eventos/personal`.
+Cada ingrediente de `GET /ingredientes` lleva también `proveedorId` y `proveedor` (su nombre), o `null`. Cada cambio manda el aviso `ingrediente` por `/eventos/personal`.
+
+### 3.2.4. Proveedores y lista de la compra · `/proveedores`
+
+Dentro de la misma función, **Ingredientes y proveedores** (`ProveedorService`); apagada, o sin el stock, todo responde `409` con el motivo y los datos se guardan. Cada proveedor tiene `nombre` (de 1 a 60 caracteres, único sin distinguir mayúsculas), `telefono` de WhatsApp (se guarda solo con cifras y un `+` delante si lleva prefijo, de 9 a 15 cifras; `400` si no), `correo` y `notas` (días de reparto, pedido mínimo; hasta 300 caracteres), todos opcionales menos el nombre. Cada ingrediente y cada producto con unidades puede tener el suyo (`proveedor_id`).
+
+La **lista de la compra** junta, por proveedor (por nombre y, al final, lo que no tiene proveedor), los ingredientes en `QUEDA_POCO` o `AGOTADO` y los productos que llevan la cuenta de unidades y están a 0 («Sin unidades») o en su mínimo o por debajo («Bajo mínimo»). En los productos propone `sugerido`: lo que falta para llegar al doble del mínimo, y al menos 1. El mensaje para el proveedor lo escribe el navegador con lo que marque el personal y lo abre en WhatsApp (`https://wa.me/<número>?text=...`) o en el programa de correo (`mailto:`): **el servidor no envía nada ni llama a ningún servicio de fuera**.
+
+| Método | Endpoint | Quién | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/proveedores` | Personal | Todos por nombre, con cuántos `ingredientes` y `productos` se le piden |
+| `GET` | `/proveedores/lista-compra` | Personal | `[{ "proveedor": {...} \| null, "lineas": [{ "tipo": "INGREDIENTE" \| "PRODUCTO", "id", "nombre", "motivo", "unidades", "minimo", "sugerido" }] }]`; solo salen los proveedores con algo que pedir |
+| `POST` | `/proveedores/recibir` | Personal | Ha llegado el pedido: `{"proveedorId", "productos": [{"id", "unidades"}], "ingredientes": [ids]}`. Suma las unidades (de 1 a 1.000 por producto, sin pisar lo vendido mientras tanto) y deja los ingredientes en `DISPONIBLE`. Primero lo comprueba todo: un producto que no lleva la cuenta de unidades, uno repetido o nada marcado dan `400` y no cambia nada. Responde `{"cambios": ["Coca-Cola +24", "Cebolla disponible"]}`. Auditoría `COMPRA_RECIBIDA` |
+| `POST` | `/proveedores` | Administradores | Alta (`{"nombre", "telefono", "correo", "notas"}`; vacío es «sin»). Auditoría `PROVEEDOR_EDITADO` |
+| `PUT` | `/proveedores/{id}` | Administradores | Cambia sus datos. Auditoría `PROVEEDOR_EDITADO` con el antes y el después |
+| `DELETE` | `/proveedores/{id}` | Administradores | Lo borra; sus ingredientes y productos se quedan sin proveedor. Auditoría `PROVEEDOR_EDITADO` |
+
+Cada alta, cambio o borrado manda el aviso `proveedor` por `/eventos/personal`; recibir manda los de `producto` e `ingrediente`.
 
 ### 3.3. Productos · `/productos`
 
@@ -276,7 +297,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/eventos/personal` | Empleados y administradores | Flujo `text/event-stream` con un aviso por cada cambio de un pedido, de sus líneas, de una mesa, del stock de un producto o de un ingrediente |
+| `GET` | `/eventos/personal` | Empleados y administradores | Flujo `text/event-stream` con un aviso por cada cambio de un pedido, de sus líneas, de una mesa, del stock de un producto, de un ingrediente o de un proveedor |
 | `GET` | `/eventos/mis-pedidos` | Cualquier usuario con sesión | Solo los cambios de los pedidos de ese usuario |
 
 Ver [Actualización de datos](#6-actualización-de-datos).

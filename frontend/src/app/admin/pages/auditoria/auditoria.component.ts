@@ -64,7 +64,10 @@ const ICONOS_ACCION: Readonly<Record<string, string>> = {
   MESA_CUENTA_MOVIDA: 'bi-arrow-left-right',
   STOCK_AJUSTADO: 'bi-box-seam',
   INGREDIENTE_ESTADO_CAMBIADO: 'bi-basket',
-  INGREDIENTE_EDITADO: 'bi-pencil-square'
+  INGREDIENTE_EDITADO: 'bi-pencil-square',
+  PROVEEDOR_EDITADO: 'bi-truck',
+  PROVEEDOR_ASIGNADO: 'bi-link-45deg',
+  COMPRA_RECIBIDA: 'bi-box-arrow-in-down'
 };
 
 /**

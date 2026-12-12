@@ -13,6 +13,7 @@ Esta guía describe las vistas operativas disponibles para el personal del estab
 7. [Desde el móvil](#7-desde-el-móvil)
 8. [Stock](#8-stock)
 9. [Ingredientes](#9-ingredientes)
+10. [Proveedores y lista de la compra](#10-proveedores-y-lista-de-la-compra)
 
 ---
 
@@ -57,6 +58,7 @@ La barra superior muestra las secciones habituales del cliente (**Inicio**, **Ca
 | **Caja** | Apertura, seguimiento y cierre del turno de caja |
 | **Stock** | Unidades y agotados de los productos (solo si el local lleva el stock) |
 | **Ingredientes** | Qué ingredientes quedan, quedan pocos o se han agotado (solo si el local lleva los ingredientes) |
+| **Proveedores** | La lista de la compra por proveedor, para enviarla por WhatsApp o correo y marcar lo recibido (con los ingredientes) |
 
 ## 2. Estado de las mesas
 
@@ -266,3 +268,14 @@ Si el local lleva sus ingredientes (ajuste **Ingredientes y proveedores**), el m
 - **Solo queda poco o agotados** deja lo que hay que reponer; el número dice cuántos son.
 
 Los ingredientes nuevos se añaden solos al escribirlos en la ficha de un producto. El administrador también puede añadirlos aquí, renombrarlos (el nombre cambia en todos los productos) y borrar los que ya no lleva ningún producto. La lista se actualiza sola con los cambios de otro compañero, y cada cambio queda en la auditoría.
+
+## 10. Proveedores y lista de la compra
+
+Con los ingredientes viene también **Proveedores**. Arriba está la **lista de la compra**: lo que hay que pedir, separado por proveedor.
+
+- Sale cada ingrediente que **queda poco** o está **agotado** y cada producto con unidades que está **sin unidades** o **bajo mínimo**. En los productos ya viene puesta una cantidad (lo que falta para llegar al doble del mínimo); en los ingredientes se escribe lo que se quiera («2 kg», «una caja»). Lo que no se quiera pedir se desmarca.
+- **Enviar por WhatsApp** abre WhatsApp con el mensaje escrito para ese proveedor, y **Enviar por correo** abre el correo con el asunto y la lista. Lo envías tú: BarHub no manda nada por su cuenta.
+- Cuando llega el pedido, **Recibido** suma las unidades marcadas al stock y deja los ingredientes marcados en **Disponible**. Si algo no cuadra (un producto que no lleva la cuenta de unidades, por ejemplo), no cambia nada y lo dice.
+- Lo que aún no tiene proveedor sale al final, en **Sin proveedor**: se puede marcar como recibido, pero para enviarlo hay que asignarle uno.
+
+Debajo están los **proveedores**, con su WhatsApp, su correo, sus notas (días de reparto, pedido mínimo) y cuántas cosas se le piden. El administrador los da de alta, los cambia y los borra (sus cosas se quedan sin proveedor), y elige a quién se le pide cada ingrediente en **Ingredientes** y cada producto en **Stock** (columna **Proveedor**). Todo se actualiza solo con los cambios de otro compañero, y cada alta, cambio y recepción queda en la auditoría.

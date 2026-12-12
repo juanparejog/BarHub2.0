@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { EMPTY, Subject } from 'rxjs';
+import { EMPTY, Subject, of } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
+import { AuthService } from '../../auth/auth.service';
+import { AjustesService } from '../../services/ajustes.service';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { AvisoService } from '../../shared/avisos/aviso.service';
+import { funcionActiva } from '../../shared/funciones';
+import { type Proveedor, ProveedorService } from '../gestionar-proveedores/proveedor.service';
 import { type AjusteStock, StockService, type StockProducto } from './stock.service';
 
 /** Lo que se está escribiendo en una fila: las unidades y el mínimo como texto (vacío: sin contar / sin aviso). */
@@ -39,8 +43,9 @@ export function coincide(producto: StockProducto, busqueda: string, soloBajoMini
 
 /**
  * Pantalla «Stock» del personal: buscar, +1 / −1, poner las unidades y el mínimo, marcar agotado y
- * ver lo que está bajo mínimo. Se recarga sola con cada pedido o ajuste (tiempo real). Solo se abre
- * con «Stock de productos» encendido en los ajustes (funcionGuard).
+ * ver lo que está bajo mínimo. Con «Ingredientes y proveedores» encendido, también a quién se le pide
+ * cada producto (lo elige el administrador). Se recarga sola con cada pedido o ajuste (tiempo real).
+ * Solo se abre con «Stock de productos» encendido en los ajustes (funcionGuard).
  */
 @Component({
   selector: 'app-gestionar-stock',
@@ -53,10 +58,16 @@ export class GestionarStockComponent implements OnInit, OnDestroy {
   private readonly stockService = inject(StockService);
   private readonly tiempoReal = inject(TiempoRealService);
   private readonly avisos = inject(AvisoService);
+  private readonly servicioProveedores = inject(ProveedorService);
+  private readonly ajustes = inject(AjustesService).ajustes;
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
+  readonly esAdmin = inject(AuthService).hasRole(['ROLE_ADMIN']);
+
   productos: StockProducto[] = [];
+  /** Para elegir el proveedor de cada producto (solo administradores, con los proveedores encendidos). */
+  proveedores: Proveedor[] = [];
   cargando = true;
   busqueda = '';
   soloBajoMinimo = false;
@@ -79,6 +90,22 @@ export class GestionarStockComponent implements OnInit, OnDestroy {
       this.cargando = false;
       this.cdr.markForCheck();
     });
+    if (this.esAdmin) {
+      this.tiempoReal.recargas('personal').pipe(
+        switchMap(() => this.conProveedores
+          ? this.servicioProveedores.listar().pipe(catchError(() => of([] as Proveedor[])))
+          : of([] as Proveedor[])),
+        takeUntil(this.destroy$)
+      ).subscribe(proveedores => {
+        this.proveedores = proveedores;
+        this.cdr.markForCheck();
+      });
+    }
+  }
+
+  /** Si el local lleva los proveedores: sale la columna «Proveedor». */
+  get conProveedores(): boolean {
+    return funcionActiva(this.ajustes(), 'ingredientesProveedores');
   }
 
   ngOnDestroy(): void {
@@ -104,6 +131,15 @@ export class GestionarStockComponent implements OnInit, OnDestroy {
   alternarAgotado(producto: StockProducto): void {
     this.enviar(producto, this.stockService.ajustar(producto.id,
       { unidades: producto.unidades, minimo: producto.minimo, agotado: !producto.agotado }));
+  }
+
+  /** A quién se le piden las unidades (null: a nadie). */
+  asignarProveedor(producto: StockProducto, valor: string): void {
+    const proveedorId = valor ? Number(valor) : null;
+    if ((producto.proveedorId ?? null) === proveedorId) {
+      return;
+    }
+    this.enviar(producto, this.servicioProveedores.asignarProducto<StockProducto>(producto.id, proveedorId));
   }
 
   editar(producto: StockProducto): void {

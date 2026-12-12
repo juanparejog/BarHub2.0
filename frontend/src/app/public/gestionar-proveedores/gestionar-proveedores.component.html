@@ -1,0 +1,222 @@
+<div class="crud-container">
+  <div class="crud-header mb-4">
+    <div>
+      <h1 class="crud-title">Proveedores</h1>
+      <p class="text-muted small mb-0">
+        La lista de la compra junta lo que queda poco o está agotado y lo que está bajo mínimo, por proveedor. Elige qué
+        pedir y cuánto, y envíalo por WhatsApp o por correo: se abre con el mensaje escrito y lo mandas tú. Cuando llegue,
+        «Recibido» suma las unidades y deja los ingredientes disponibles.
+      </p>
+    </div>
+  </div>
+
+  <h2 class="h5 mb-3">Lista de la compra</h2>
+
+  @if (cargando) {
+    <div class="text-center py-5">
+      <output class="spinner-border text-primary"><span class="visually-hidden">Cargando...</span></output>
+    </div>
+  } @else if (!grupos.length) {
+    <div class="crud-card mb-4">
+      <p class="text-muted p-4 mb-0" data-testid="compra-vacia">No falta nada: no hay ingredientes que queden poco o estén
+        agotados ni productos bajo mínimo.</p>
+    </div>
+  } @else {
+    @for (g of grupos; track g.proveedor?.id ?? 'sin') {
+      <section class="crud-card mb-4" [attr.data-testid]="'compra-' + (g.proveedor?.id ?? 'sin')"
+               [attr.aria-label]="g.proveedor ? 'Pedido a ' + g.proveedor.nombre : 'Sin proveedor'">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 p-3 border-bottom">
+          <div>
+            <h3 class="h6 mb-1">{{ g.proveedor?.nombre ?? 'Sin proveedor' }}</h3>
+            @if (g.proveedor) {
+              @if (g.proveedor.notas) {
+                <div class="small text-muted compra-notas">{{ g.proveedor.notas }}</div>
+              }
+            } @else {
+              <div class="small text-muted">Asígnales un proveedor en Stock o en Ingredientes para poder enviarlo.</div>
+            }
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            @if (g.proveedor?.telefono) {
+              @if (whatsApp(g); as enlace) {
+                <a class="btn btn-sm btn-success" [href]="enlace" target="_blank" rel="noopener noreferrer"
+                   [attr.data-testid]="'whatsapp-' + g.proveedor?.id">
+                  <i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Enviar por WhatsApp
+                </a>
+              } @else {
+                <button type="button" class="btn btn-sm btn-success" disabled>
+                  <i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Enviar por WhatsApp
+                </button>
+              }
+            }
+            @if (g.proveedor?.correo) {
+              @if (correo(g); as enlace) {
+                <a class="btn btn-sm btn-outline-primary" [href]="enlace" [attr.data-testid]="'correo-' + g.proveedor?.id">
+                  <i class="bi bi-envelope me-1" aria-hidden="true"></i>Enviar por correo
+                </a>
+              } @else {
+                <button type="button" class="btn btn-sm btn-outline-primary" disabled>
+                  <i class="bi bi-envelope me-1" aria-hidden="true"></i>Enviar por correo
+                </button>
+              }
+            }
+            <button type="button" class="btn btn-sm btn-primary" (click)="recibir(g)"
+                    [disabled]="guardando === 'recibir-' + (g.proveedor?.id ?? 'sin')"
+                    [attr.data-testid]="'recibir-' + (g.proveedor?.id ?? 'sin')">
+              <i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Recibido
+            </button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="crud-table mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4"><span class="visually-hidden">Pedir</span></th>
+                <th>Qué</th>
+                <th>Por qué</th>
+                <th class="pe-4">Cuánto</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of g.lineas; track clave(l)) {
+                @if (ediciones[clave(l)]; as e) {
+                  <tr [attr.data-testid]="'linea-' + clave(l)" [class.compra-fuera]="!e.incluir">
+                    <td class="ps-4">
+                      <input class="form-check-input" type="checkbox" [id]="'incluir-' + clave(l)" [(ngModel)]="e.incluir">
+                      <label class="visually-hidden" [for]="'incluir-' + clave(l)">Pedir {{ l.nombre }}</label>
+                    </td>
+                    <td>
+                      <div class="fw-semibold">{{ l.nombre }}</div>
+                      <div class="small text-muted">
+                        {{ l.tipo === 'PRODUCTO' ? 'Producto · quedan ' + l.unidades + (l.minimo != null ? ', mínimo ' + l.minimo : '') : 'Ingrediente' }}
+                      </div>
+                    </td>
+                    <td>
+                      <span class="badge" [class.text-bg-danger]="l.motivo === 'Agotado' || l.motivo === 'Sin unidades'"
+                            [class.text-bg-warning]="l.motivo === 'Queda poco' || l.motivo === 'Bajo mínimo'">{{ l.motivo }}</span>
+                    </td>
+                    <td class="pe-4">
+                      <label class="visually-hidden" [for]="'cantidad-' + clave(l)">Cuánto pedir de {{ l.nombre }}</label>
+                      @if (l.tipo === 'PRODUCTO') {
+                        <div class="input-group input-group-sm compra-cantidad">
+                          <input [id]="'cantidad-' + clave(l)" class="form-control" inputmode="numeric" [(ngModel)]="e.cantidad">
+                          <span class="input-group-text">uds.</span>
+                        </div>
+                      } @else {
+                        <input [id]="'cantidad-' + clave(l)" class="form-control form-control-sm compra-cantidad"
+                               [(ngModel)]="e.cantidad" maxlength="30" placeholder="p. ej. 2 kg">
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+
+  <h2 class="h5 mb-3 mt-5">Proveedores</h2>
+
+  @if (esAdmin) {
+    <form class="crud-card p-3 mb-4" (ngSubmit)="guardar()" data-testid="proveedor-formulario">
+      <h3 class="h6 mb-3">{{ editando === null ? 'Nuevo proveedor' : 'Cambiar proveedor' }}</h3>
+      <div class="row g-3">
+        <div class="col-md-6 col-lg-3">
+          <label for="proveedor-nombre" class="form-label">Nombre</label>
+          <input id="proveedor-nombre" name="nombre" class="form-control" [(ngModel)]="formulario.nombre" maxlength="60"
+                 required autocomplete="off">
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <label for="proveedor-telefono" class="form-label">WhatsApp</label>
+          <input id="proveedor-telefono" name="telefono" type="tel" class="form-control" [(ngModel)]="formulario.telefono"
+                 maxlength="25" placeholder="600 11 22 33" autocomplete="off">
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <label for="proveedor-correo" class="form-label">Correo</label>
+          <input id="proveedor-correo" name="correo" type="email" class="form-control" [(ngModel)]="formulario.correo"
+                 maxlength="120" autocomplete="off">
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <label for="proveedor-notas" class="form-label">Notas</label>
+          <input id="proveedor-notas" name="notas" class="form-control" [(ngModel)]="formulario.notas" maxlength="300"
+                 placeholder="Reparte martes y viernes" autocomplete="off">
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-primary" [disabled]="guardando === 'formulario'">
+          {{ editando === null ? 'Añadir' : 'Guardar' }}
+        </button>
+        @if (editando !== null) {
+          <button type="button" class="btn btn-outline-secondary" (click)="cancelarEdicion()">Cancelar</button>
+        }
+      </div>
+    </form>
+  }
+
+  <div class="crud-card">
+    @if (!cargando && !proveedores.length) {
+      <p class="text-muted p-4 mb-0" data-testid="proveedores-vacio">
+        {{ esAdmin ? 'Aún no hay proveedores: añade el primero arriba.' : 'Aún no hay proveedores: los da de alta el administrador.' }}
+      </p>
+    } @else if (proveedores.length) {
+      <div class="table-responsive">
+        <table class="crud-table mb-0">
+          <thead>
+            <tr>
+              <th class="ps-4">Proveedor</th>
+              <th>Contacto</th>
+              <th>Se le pide</th>
+              @if (esAdmin) {
+                <th class="text-end pe-4"><span class="visually-hidden">Acciones</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of proveedores; track p.id) {
+              <tr [attr.data-testid]="'proveedor-' + p.id">
+                <td class="ps-4">
+                  <div class="fw-semibold">{{ p.nombre }}</div>
+                  @if (p.notas) {
+                    <div class="small text-muted compra-notas">{{ p.notas }}</div>
+                  }
+                </td>
+                <td class="small">
+                  @if (p.telefono) {
+                    <div><i class="bi bi-whatsapp me-1" aria-hidden="true"></i>{{ p.telefono }}</div>
+                  }
+                  @if (p.correo) {
+                    <div><i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ p.correo }}</div>
+                  }
+                  @if (!p.telefono && !p.correo) {
+                    <span class="text-muted">Sin contacto</span>
+                  }
+                </td>
+                <td class="small">{{ asignados(p) }}</td>
+                @if (esAdmin) {
+                  <td class="text-end pe-4">
+                    <div class="d-inline-flex gap-2">
+                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="editar(p)"
+                              [attr.aria-label]="'Cambiar ' + p.nombre">Cambiar</button>
+                      @if (confirmandoBorrar === p.id) {
+                        <button type="button" class="btn btn-sm btn-danger" (click)="borrar(p)"
+                                [disabled]="guardando === 'borrar-' + p.id" [attr.aria-label]="'Confirmar borrar ' + p.nombre">
+                          ¿Borrar? Sí
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirmandoBorrar = null">No</button>
+                      } @else {
+                        <button type="button" class="btn btn-sm btn-outline-danger" (click)="borrar(p)"
+                                [attr.aria-label]="'Borrar ' + p.nombre">Borrar</button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

@@ -42,6 +42,9 @@
               <th>Unidades</th>
               <th>Mínimo</th>
               <th>Agotado</th>
+              @if (conProveedores) {
+                <th>Proveedor</th>
+              }
               <th class="text-end pe-4"><span class="visually-hidden">Acciones</span></th>
             </tr>
           </thead>
@@ -103,6 +106,24 @@
                     <label class="visually-hidden" [for]="'stock-agotado-' + p.id">{{ p.nombre }} agotado</label>
                   </div>
                 </td>
+
+                @if (conProveedores) {
+                  <td>
+                    @if (esAdmin) {
+                      <label class="visually-hidden" [for]="'stock-proveedor-' + p.id">Proveedor de {{ p.nombre }}</label>
+                      <select [id]="'stock-proveedor-' + p.id" class="form-select form-select-sm stock-proveedor"
+                              [value]="p.proveedorId ?? ''" [disabled]="guardando === p.id"
+                              (change)="asignarProveedor(p, $any($event.target).value)">
+                        <option value="">Sin proveedor</option>
+                        @for (prov of proveedores; track prov.id) {
+                          <option [value]="prov.id" [selected]="prov.id === p.proveedorId">{{ prov.nombre }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <span class="small" [class.text-muted]="!p.proveedor">{{ p.proveedor ?? 'Sin proveedor' }}</span>
+                    }
+                  </td>
+                }
 
                 <td class="text-end pe-4">
                   @if (ediciones[p.id]) {

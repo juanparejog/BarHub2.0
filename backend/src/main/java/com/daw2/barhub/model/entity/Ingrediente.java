@@ -7,7 +7,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -50,6 +53,12 @@ public class Ingrediente {
     @ColumnDefault("'DISPONIBLE'")
     @Column(name = "estado", nullable = false, length = 20)
     private EstadoIngrediente estado = EstadoIngrediente.DISPONIBLE;
+
+    /** A quien se le pide (lista de la compra); null, a nadie todavia. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "proveedor_id")
+    @ToString.Exclude
+    private Proveedor proveedor;
 
     @CreationTimestamp
     private Instant createdAt;

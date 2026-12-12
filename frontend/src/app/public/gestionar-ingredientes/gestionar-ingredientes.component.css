@@ -14,3 +14,7 @@ tr.ingrediente-agotado td {
 tr.ingrediente-poco td {
   background-color: var(--bs-warning-bg-subtle);
 }
+
+.ingrediente-proveedor {
+  min-width: 10rem;
+}

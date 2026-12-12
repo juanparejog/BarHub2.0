@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { EMPTY, Observable, Subject } from 'rxjs';
+import { EMPTY, Observable, Subject, of } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { AuthService } from '../../auth/auth.service';
 import { TiempoRealService } from '../../services/tiempo-real.service';
 import { AvisoService } from '../../shared/avisos/aviso.service';
 import { type EstadoIngrediente, type IngredienteCatalogo, IngredienteService } from './ingrediente.service';
+import { type Proveedor, ProveedorService } from '../gestionar-proveedores/proveedor.service';
 
 /** Los tres estados, en el orden de los botones. */
 export const ESTADOS: readonly { valor: EstadoIngrediente; texto: string }[] = [
@@ -36,7 +37,8 @@ export function coincide(ingrediente: IngredienteCatalogo, busqueda: string, sol
 /**
  * Pantalla «Ingredientes» del personal: cada ingrediente del catálogo está Disponible, Queda poco o
  * Agotado. Uno agotado que no se puede quitar deja sus productos agotados en la carta; uno quitable
- * hace que se sirvan sin él. El administrador además añade, renombra y borra los que no se usan. Se
+ * hace que se sirvan sin él. El administrador además añade, renombra, borra los que no se usan y elige
+ * a qué proveedor se le pide cada uno (lista de la compra). Se
  * recarga sola con cada cambio (tiempo real). Solo se abre con «Ingredientes y proveedores» encendido.
  */
 @Component({
@@ -48,6 +50,7 @@ export function coincide(ingrediente: IngredienteCatalogo, busqueda: string, sol
 })
 export class GestionarIngredientesComponent implements OnInit, OnDestroy {
   private readonly servicio = inject(IngredienteService);
+  private readonly servicioProveedores = inject(ProveedorService);
   private readonly tiempoReal = inject(TiempoRealService);
   private readonly avisos = inject(AvisoService);
   private readonly auth = inject(AuthService);
@@ -59,6 +62,8 @@ export class GestionarIngredientesComponent implements OnInit, OnDestroy {
   readonly esAdmin = this.auth.hasRole(['ROLE_ADMIN']);
 
   ingredientes: IngredienteCatalogo[] = [];
+  /** Para elegir el proveedor de cada uno (solo administradores). */
+  proveedores: Proveedor[] = [];
   cargando = true;
   busqueda = '';
   soloPorPedir = false;
@@ -82,6 +87,15 @@ export class GestionarIngredientesComponent implements OnInit, OnDestroy {
       this.cargando = false;
       this.cdr.markForCheck();
     });
+    if (this.esAdmin) {
+      this.tiempoReal.recargas('personal').pipe(
+        switchMap(() => this.servicioProveedores.listar().pipe(catchError(() => of([] as Proveedor[])))),
+        takeUntil(this.destroy$)
+      ).subscribe(proveedores => {
+        this.proveedores = proveedores;
+        this.cdr.markForCheck();
+      });
+    }
   }
 
   ngOnDestroy(): void {
@@ -146,6 +160,16 @@ export class GestionarIngredientesComponent implements OnInit, OnDestroy {
     this.enviar(ingrediente.id, this.servicio.borrar(ingrediente.id), () => {
       this.ingredientes = this.ingredientes.filter(i => i.id !== ingrediente.id);
     });
+  }
+
+  /** A quién se le pide (null: a nadie). */
+  asignarProveedor(ingrediente: IngredienteCatalogo, valor: string): void {
+    const proveedorId = valor ? Number(valor) : null;
+    if ((ingrediente.proveedorId ?? null) === proveedorId) {
+      return;
+    }
+    this.enviar(ingrediente.id, this.servicioProveedores.asignarIngrediente<IngredienteCatalogo>(ingrediente.id, proveedorId),
+      actualizado => this.poner(actualizado));
   }
 
   private poner(actualizado: IngredienteCatalogo): void {

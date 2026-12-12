@@ -1,0 +1,11 @@
+.compra-cantidad {
+  max-width: 9rem;
+}
+
+.compra-notas {
+  white-space: pre-line;
+}
+
+tr.compra-fuera td {
+  opacity: 0.55;
+}

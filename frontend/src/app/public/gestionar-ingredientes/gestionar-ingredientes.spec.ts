@@ -8,6 +8,7 @@ import { TiempoRealService } from '../../services/tiempo-real.service';
 import { AvisoService } from '../../shared/avisos/aviso.service';
 import { GestionarIngredientesComponent, coincide, nombreValido } from './gestionar-ingredientes.component';
 import { IngredienteService, type IngredienteCatalogo } from './ingrediente.service';
+import { ProveedorService } from '../gestionar-proveedores/proveedor.service';
 
 function ingrediente(datos: Partial<IngredienteCatalogo>): IngredienteCatalogo {
   return { id: 1, nombre: 'Cebolla', estado: 'DISPONIBLE', productos: [], ...datos };
@@ -45,6 +46,8 @@ describe('GestionarIngredientesComponent', () => {
   let crear: ReturnType<typeof vi.fn>;
   let renombrar: ReturnType<typeof vi.fn>;
   let borrar: ReturnType<typeof vi.fn>;
+  let asignarIngrediente: ReturnType<typeof vi.fn>;
+  let listarProveedores: ReturnType<typeof vi.fn>;
   let flotante: ReturnType<typeof vi.fn>;
   let avisos: Subject<void>;
   let admin: boolean;
@@ -53,6 +56,7 @@ describe('GestionarIngredientesComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: IngredienteService, useValue: { listar, cambiarEstado, crear, renombrar, borrar } },
+        { provide: ProveedorService, useValue: { listar: listarProveedores, asignarIngrediente } },
         { provide: TiempoRealService, useValue: { recargas: () => avisos } },
         { provide: AvisoService, useValue: { flotante } },
         { provide: AuthService, useValue: { hasRole: () => admin } },
@@ -77,6 +81,9 @@ describe('GestionarIngredientesComponent', () => {
     crear = vi.fn((nombre: string) => of(ingrediente({ id: 9, nombre })));
     renombrar = vi.fn((id: number, nombre: string) => of(ingrediente({ id, nombre })));
     borrar = vi.fn(() => of(undefined));
+    listarProveedores = vi.fn(() => of([{ id: 7, nombre: 'Huerta', telefono: null, correo: null, notas: null, ingredientes: 0, productos: 0 }]));
+    asignarIngrediente = vi.fn((id: number, proveedorId: number | null) =>
+      of(ingrediente({ id, proveedorId, proveedor: proveedorId ? 'Huerta' : null })));
     flotante = vi.fn();
   });
 
@@ -132,6 +139,27 @@ describe('GestionarIngredientesComponent', () => {
     c.borrar(c.ingredientes.find(i => i.id === 3)!);
     expect(borrar).toHaveBeenCalledWith(3);
     expect(c.ingredientes.some(i => i.id === 3)).toBe(false);
+  });
+
+  it('el administrador elige el proveedor; el personal no carga la lista de proveedores', () => {
+    const empleado = crearComponente();
+    avisos.next();
+    expect(listarProveedores).not.toHaveBeenCalled();
+    expect(empleado.proveedores).toEqual([]);
+
+    TestBed.resetTestingModule();
+    admin = true;
+    const c = crearComponente();
+    avisos.next();
+    expect(c.proveedores.map(p => p.nombre)).toEqual(['Huerta']);
+    c.asignarProveedor(c.ingredientes[0], '7');
+    expect(asignarIngrediente).toHaveBeenCalledWith(1, 7);
+    expect(c.ingredientes[0].proveedor).toBe('Huerta');
+    // El mismo no se envía; vacío es «sin proveedor»
+    c.asignarProveedor(c.ingredientes[0], '7');
+    expect(asignarIngrediente).toHaveBeenCalledTimes(1);
+    c.asignarProveedor(c.ingredientes[0], '');
+    expect(asignarIngrediente).toHaveBeenLastCalledWith(1, null);
   });
 
   it('enseña el motivo del servidor (función apagada o error al guardar)', () => {

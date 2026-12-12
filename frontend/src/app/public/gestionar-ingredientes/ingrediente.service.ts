@@ -6,12 +6,15 @@ import { environment } from 'src/environments/environment';
 /** Como está un ingrediente: no se pesan cantidades, el personal lo marca a ojo. */
 export type EstadoIngrediente = 'DISPONIBLE' | 'QUEDA_POCO' | 'AGOTADO';
 
-/** Un ingrediente del catálogo (GET /ingredientes), con los productos que lo llevan. */
+/** Un ingrediente del catálogo (GET /ingredientes), con los productos que lo llevan y a quién se le pide. */
 export interface IngredienteCatalogo {
   id: number;
   nombre: string;
   estado: EstadoIngrediente;
   productos: string[];
+  /** Su proveedor (id y nombre); null, a nadie todavía. */
+  proveedorId?: number | null;
+  proveedor?: string | null;
 }
 
 /** API del catálogo de ingredientes (solo personal; añadir, renombrar y borrar, solo administradores). */

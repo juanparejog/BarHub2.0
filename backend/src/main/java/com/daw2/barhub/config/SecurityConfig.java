@@ -109,6 +109,9 @@ public class SecurityConfig {
                         .requestMatchers("/stock", "/stock/**").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
                         // Catalogo de ingredientes: el estado lo cambia el personal; el resto, solo admins (@PreAuthorize)
                         .requestMatchers("/ingredientes", "/ingredientes/**").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
+                        // Proveedores y lista de la compra: el personal la ve, la envia y marca lo recibido; dar de alta
+                        // proveedores y asignarlos, solo admins (@PreAuthorize)
+                        .requestMatchers("/proveedores", "/proveedores/**").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
 
                         // --- REGISTRO DE JORNADA: cada empleado su turno; el listado completo, solo admins ---
                         .requestMatchers(HttpMethod.GET, "/turnos").hasRole(ROL_ADMIN)

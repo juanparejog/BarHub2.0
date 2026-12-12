@@ -143,6 +143,16 @@ public class Producto {
     @Column(name = "stock_minimo")
     private Integer stockMinimo;
 
+    /**
+     * A quien se le piden las unidades (lista de la compra); null, a nadie todavia. Solo cuenta si el
+     * local lleva los proveedores. Lo cambia la pantalla de stock, no el formulario del producto.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "proveedor_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Proveedor proveedor;
+
     /** Si no se puede pedir: marcado a mano o sin unidades. */
     public boolean sinExistencias() {
         return agotado || (stock != null && stock <= 0);

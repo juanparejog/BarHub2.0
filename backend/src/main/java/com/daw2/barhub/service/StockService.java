@@ -57,19 +57,23 @@ public class StockService {
      *
      * @param ingredienteAgotado el ingrediente que no se puede quitar y se ha agotado (el producto no se
      *                           puede pedir por el), o null; solo si el local lleva los ingredientes
+     * @param proveedorId        a quien se le piden las unidades, o null; solo si el local lleva los
+     *                           proveedores (como {@code proveedor}, su nombre)
      */
     public record StockDto(Long id, String nombre, String tipoProducto, String imagen, boolean agotado,
                            Integer unidades, Integer minimo, boolean bajoMinimo, boolean sinExistencias,
-                           String ingredienteAgotado) {
+                           String ingredienteAgotado, Long proveedorId, String proveedor) {
 
         /** Con estas unidades en lugar de las que tenga el producto en memoria. */
         static StockDto from(Producto p, Integer unidades, boolean conIngredientes) {
             boolean bajo = unidades != null && p.getStockMinimo() != null && unidades <= p.getStockMinimo();
             String ingrediente = conIngredientes ? p.ingredienteAgotado() : null;
             boolean sin = p.isAgotado() || (unidades != null && unidades <= 0) || ingrediente != null;
+            boolean conProveedor = conIngredientes && p.getProveedor() != null;
             return new StockDto(p.getId(), p.getNombre(),
                     p.getTipoProducto() == null ? null : p.getTipoProducto().name(), p.getImagen(),
-                    p.isAgotado(), unidades, p.getStockMinimo(), bajo, sin, ingrediente);
+                    p.isAgotado(), unidades, p.getStockMinimo(), bajo, sin, ingrediente,
+                    conProveedor ? p.getProveedor().getId() : null, conProveedor ? p.getProveedor().getNombre() : null);
         }
     }
 
@@ -209,6 +213,14 @@ public class StockService {
                 .sorted(Comparator.comparing(Producto::getNombre, String.CASE_INSENSITIVE_ORDER))
                 .map(p -> StockDto.from(p, p.getStock(), conIngredientes))
                 .toList();
+    }
+
+    /** Uno solo, como sale en la lista (despues de asignarle proveedor, por ejemplo). */
+    @Transactional(readOnly = true)
+    public StockDto vistaDe(long id) {
+        comprobarActivo();
+        Producto producto = buscar(id);
+        return StockDto.from(producto, producto.getStock(), ingredientesActivos());
     }
 
     /**

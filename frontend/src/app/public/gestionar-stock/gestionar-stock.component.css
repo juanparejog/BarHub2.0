@@ -15,3 +15,7 @@
 tr.stock-sin td {
   background-color: var(--bs-danger-bg-subtle);
 }
+
+.stock-proveedor {
+  min-width: 10rem;
+}

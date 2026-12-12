@@ -5,6 +5,7 @@ import com.daw2.barhub.auditoria.Auditar;
 import com.daw2.barhub.model.dto.ErrorDto;
 import com.daw2.barhub.model.enums.EstadoIngrediente;
 import com.daw2.barhub.service.IngredienteService;
+import com.daw2.barhub.service.ProveedorService;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,15 +32,21 @@ import java.util.function.Supplier;
 public class IngredienteController {
 
     private final IngredienteService ingredienteService;
+    private final ProveedorService proveedorService;
 
-    public IngredienteController(IngredienteService ingredienteService) {
+    public IngredienteController(IngredienteService ingredienteService, ProveedorService proveedorService) {
         this.ingredienteService = ingredienteService;
+        this.proveedorService = proveedorService;
     }
 
     public record PeticionEstado(EstadoIngrediente estado) {
     }
 
     public record PeticionNombre(String nombre) {
+    }
+
+    /** A quien se le pide; null, a nadie. */
+    public record PeticionProveedor(Long proveedorId) {
     }
 
     @GetMapping({"", "/"})
@@ -65,6 +72,16 @@ public class IngredienteController {
     @Auditar(AccionAuditoria.INGREDIENTE_EDITADO)
     public ResponseEntity<?> renombrar(@PathVariable long id, @RequestBody PeticionNombre peticion) {
         return responder(() -> ingredienteService.renombrar(id, peticion == null ? null : peticion.nombre()));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{id}/proveedor")
+    @Auditar(AccionAuditoria.PROVEEDOR_ASIGNADO)
+    public ResponseEntity<?> asignarProveedor(@PathVariable long id, @RequestBody PeticionProveedor peticion) {
+        return responder(() -> {
+            proveedorService.asignarIngrediente(id, peticion == null ? null : peticion.proveedorId());
+            return ingredienteService.vistaDe(id);
+        });
     }
 
     @PreAuthorize("hasRole('ADMIN')")

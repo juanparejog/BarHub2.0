@@ -20,6 +20,9 @@ export interface StockProducto {
   sinExistencias: boolean;
   /** El ingrediente que no se puede quitar y se ha agotado (con «Ingredientes y proveedores»); si no, null. */
   ingredienteAgotado?: string | null;
+  /** A quién se le piden las unidades (con «Ingredientes y proveedores»); null, a nadie. */
+  proveedorId?: number | null;
+  proveedor?: string | null;
 }
 
 /** Lo que se guarda de un producto: unidades y mínimo (null: sin contar / sin aviso) y agotado a mano. */

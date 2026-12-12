@@ -50,8 +50,18 @@ public class IngredienteService {
         this.eventos = eventos;
     }
 
-    /** Un ingrediente del catalogo como lo ve el personal, con los productos que lo llevan. */
-    public record IngredienteVista(Long id, String nombre, EstadoIngrediente estado, List<String> productos) {
+    /**
+     * Un ingrediente del catalogo como lo ve el personal, con los productos que lo llevan y a quien se
+     * le pide (proveedorId y proveedor null: a nadie todavia).
+     */
+    public record IngredienteVista(Long id, String nombre, EstadoIngrediente estado, List<String> productos,
+                                   Long proveedorId, String proveedor) {
+
+        static IngredienteVista de(Ingrediente i, List<String> productos) {
+            return new IngredienteVista(i.getId(), i.getNombre(), i.getEstado(), productos,
+                    i.getProveedor() == null ? null : i.getProveedor().getId(),
+                    i.getProveedor() == null ? null : i.getProveedor().getNombre());
+        }
     }
 
     public boolean activo() {
@@ -100,9 +110,15 @@ public class IngredienteService {
         }
         return ingredientes.findAll().stream()
                 .sorted(Comparator.comparing(Ingrediente::getNombre, String.CASE_INSENSITIVE_ORDER))
-                .map(i -> new IngredienteVista(i.getId(), i.getNombre(), i.getEstado(),
-                        productos.getOrDefault(i.getId(), List.of())))
+                .map(i -> IngredienteVista.de(i, productos.getOrDefault(i.getId(), List.of())))
                 .toList();
+    }
+
+    /** Uno solo, como sale en la lista (despues de asignarle proveedor, por ejemplo). */
+    @Transactional(readOnly = true)
+    public IngredienteVista vistaDe(long id) {
+        comprobarActivo();
+        return vista(buscar(id));
     }
 
     /** Disponible, Queda poco o Agotado. Queda en la auditoria con el antes y el despues. */
@@ -181,7 +197,7 @@ public class IngredienteService {
                 .filter(fila -> Objects.equals(fila[0], ingrediente.getId()))
                 .map(fila -> (String) fila[1])
                 .toList();
-        return new IngredienteVista(ingrediente.getId(), ingrediente.getNombre(), ingrediente.getEstado(), productos);
+        return IngredienteVista.de(ingrediente, productos);
     }
 
     private void comprobarActivo() {

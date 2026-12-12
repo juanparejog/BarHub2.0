@@ -1,9 +1,12 @@
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
+import { AuthService } from '../../auth/auth.service';
+import { AjustesService, type AjustesLocal } from '../../services/ajustes.service';
 import { TiempoRealService } from '../../services/tiempo-real.service';
+import { ProveedorService } from '../gestionar-proveedores/proveedor.service';
 import { AvisoService } from '../../shared/avisos/aviso.service';
 import { GestionarStockComponent, coincide, leerUnidades } from './gestionar-stock.component';
 import { StockService, type StockProducto } from './stock.service';
@@ -50,11 +53,18 @@ describe('GestionarStockComponent', () => {
   let sumar: ReturnType<typeof vi.fn>;
   let flotante: ReturnType<typeof vi.fn>;
   let avisos: Subject<void>;
+  let admin: boolean;
+  let ajustes: ReturnType<typeof signal<AjustesLocal | null>>;
+  let listarProveedores: ReturnType<typeof vi.fn>;
+  let asignarProducto: ReturnType<typeof vi.fn>;
 
   function crear() {
     TestBed.configureTestingModule({
       providers: [
         { provide: StockService, useValue: { listar, ajustar, sumar } },
+        { provide: AuthService, useValue: { hasRole: () => admin } },
+        { provide: AjustesService, useValue: { ajustes } },
+        { provide: ProveedorService, useValue: { listar: listarProveedores, asignarProducto } },
         { provide: TiempoRealService, useValue: { recargas: () => avisos } },
         { provide: AvisoService, useValue: { flotante } },
         { provide: ChangeDetectorRef, useValue: { markForCheck: vi.fn() } }
@@ -76,6 +86,29 @@ describe('GestionarStockComponent', () => {
       of(producto({ id, unidades: a.unidades, minimo: a.minimo, agotado: a.agotado, sinExistencias: a.agotado })));
     sumar = vi.fn((id: number, cantidad: number) => of(producto({ id, unidades: 2 + cantidad, minimo: 3 })));
     flotante = vi.fn();
+    admin = false;
+    ajustes = signal<AjustesLocal | null>(null);
+    listarProveedores = vi.fn(() => of([{ id: 4, nombre: 'Bebidas', telefono: null, correo: null, notas: null, ingredientes: 0, productos: 0 }]));
+    asignarProducto = vi.fn((id: number, proveedorId: number | null) =>
+      of(producto({ id, unidades: 2, minimo: 3, proveedorId, proveedor: proveedorId ? 'Bebidas' : null })));
+  });
+
+  it('la columna de proveedor solo sale con los proveedores encendidos; el administrador lo elige', () => {
+    admin = true;
+    const c = crear();
+    avisos.next();
+    expect(c.conProveedores).toBe(false);
+    expect(listarProveedores).not.toHaveBeenCalled();
+
+    ajustes.set({ stockProductos: true, ingredientesProveedores: true } as AjustesLocal);
+    avisos.next();
+    expect(c.conProveedores).toBe(true);
+    expect(c.proveedores.map(p => p.nombre)).toEqual(['Bebidas']);
+    c.asignarProveedor(c.productos[0], '4');
+    expect(asignarProducto).toHaveBeenCalledWith(1, 4);
+    expect(c.productos[0].proveedor).toBe('Bebidas');
+    c.asignarProveedor(c.productos[0], '4');
+    expect(asignarProducto).toHaveBeenCalledTimes(1);
   });
 
   it('carga con cada aviso del servidor y filtra lo bajo mínimo', () => {

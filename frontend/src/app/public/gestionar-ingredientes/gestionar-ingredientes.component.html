@@ -48,6 +48,7 @@
             <tr>
               <th class="ps-4">Ingrediente</th>
               <th>Estado</th>
+              <th>Proveedor</th>
               @if (esAdmin) {
                 <th class="text-end pe-4"><span class="visually-hidden">Acciones</span></th>
               }
@@ -82,6 +83,21 @@
                               [disabled]="guardando === i.id" (click)="cambiarEstado(i, e.valor)">{{ e.texto }}</button>
                     }
                   </div>
+                </td>
+                <td>
+                  @if (esAdmin) {
+                    <label class="visually-hidden" [for]="'ingrediente-proveedor-' + i.id">Proveedor de {{ i.nombre }}</label>
+                    <select [id]="'ingrediente-proveedor-' + i.id" class="form-select form-select-sm ingrediente-proveedor"
+                            [value]="i.proveedorId ?? ''" [disabled]="guardando === i.id"
+                            (change)="asignarProveedor(i, $any($event.target).value)">
+                      <option value="">Sin proveedor</option>
+                      @for (p of proveedores; track p.id) {
+                        <option [value]="p.id" [selected]="p.id === i.proveedorId">{{ p.nombre }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <span class="small" [class.text-muted]="!i.proveedor">{{ i.proveedor ?? 'Sin proveedor' }}</span>
+                  }
                 </td>
                 @if (esAdmin) {
                   <td class="text-end pe-4">

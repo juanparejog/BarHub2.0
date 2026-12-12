@@ -6,6 +6,7 @@ import { funcionGuard } from './shared/funciones';
 
 import { GestionarStockComponent } from './public/gestionar-stock/gestionar-stock.component';
 import { GestionarIngredientesComponent } from './public/gestionar-ingredientes/gestionar-ingredientes.component';
+import { GestionarProveedoresComponent } from './public/gestionar-proveedores/gestionar-proveedores.component';
 import { CartaComponent } from './public/carta/carta.component';
 import { ContactoComponent } from './public/contacto/contacto.component';
 import { ConfirmarPedidoComponent } from './public/confirmar-pedido/confirmar-pedido.component';
@@ -91,6 +92,12 @@ const routes: Routes = [
   {
     path: 'empleado/ingredientes',
     component: GestionarIngredientesComponent,
+    canActivate: [RoleGuard, funcionGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'ingredientesProveedores' }
+  },
+  {
+    path: 'empleado/proveedores',
+    component: GestionarProveedoresComponent,
     canActivate: [RoleGuard, funcionGuard],
     data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'ingredientesProveedores' }
   },
