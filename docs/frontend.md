@@ -49,7 +49,7 @@ Versiones y decisiones de la migración a Angular 22 (versión 2.1):
 | CSP | La build de producción desactiva `inlineCritical`: Angular cargaría la hoja de estilos con un `onload` en línea, que la CSP de Caddy bloquea. No hay scripts en línea ni `eval`; los estilos de los componentes sí van en línea (`style-src 'unsafe-inline'`) |
 | Tests | Vitest con jsdom (sin navegador), desde el builder `@angular/build:unit-test`; se ejecutan en el CI y su cobertura va a SonarCloud. Los recorridos completos en navegador están en [`e2e/`](../e2e/README.md) (Playwright) |
 
-Tests unitarios: **401 en 64 archivos** (Vitest). Por áreas:
+Tests unitarios: **más de 400 en 64 archivos** (Vitest). Por áreas:
 
 | Área | Archivos `*.spec.ts` | Qué comprueban |
 | :--- | :--- | :--- |
@@ -77,9 +77,9 @@ flowchart TB
 
 | Área | Acceso | Contenido |
 | :--- | :--- | :--- |
-| Pública | Visitantes y clientes; vistas de personal con guarda | Carta, pedidos, mesas, contacto, políticas |
+| Pública | Visitantes y clientes; vistas de personal con guarda | Portada, carta, pedido, seguimiento, perfil, contacto y textos legales; y, para el personal, sala, cobros, comandas, caja, stock, ingredientes y proveedores |
 | Autenticación | Abierta | Login, registro, verificación en dos pasos y enlaces del correo |
-| Administración | Rol admin | CRUD del negocio y métricas |
+| Administración | Rol admin | Tablas del negocio, ajustes del local, plano, métricas, registro de jornada y auditoría |
 
 ## 3. Módulo de autenticación
 
@@ -129,7 +129,7 @@ sequenceDiagram
 | `home` | Página de inicio con carrusel | Todos |
 | `carta` | Carta con buscador, filtro de alérgenos, paginación y carrito; la mesa sale del QR (`?mesa=`). El nombre de cada producto abre su ficha: ingredientes en el idioma del cliente (`shared/i18n/ingredientes.ts`, un diccionario de los habituales), casillas para quitar los quitables y una nota para la cocina; cada combinación va en su propia línea del pedido. Solo ofrece las formas de pedir que acepta el local y la recogida es en su dirección (ajustes del local). Pide `GET /pedidos/disponibilidad` al abrirse y cada minuto (`DisponibilidadService`): una forma de pedir en pausa o fuera de horario sale desactivada, con el motivo y cuándo se vuelve a poder pedir (`shared/disponibilidad.ts`), y no deja añadir ni seguir; enseña el tiempo estimado de la forma elegida. A domicilio pide el código postal y avisa al escribirlo si no es de la zona de reparto | Cliente |
 | `confirmar-pedido` | Revisión y confirmación del pedido y pago. Con tarjeta (`PagoService`): pide al servidor si hay pago con tarjeta y su clave publicable, carga Stripe.js solo al elegirla, crea el intento de pago en el servidor, lo confirma con `confirmCardPayment` y crea el pedido con el id del pago. Un pago cobrado cuyo pedido no llega a crearse se guarda en `barhub.pagoPendiente` y se reutiliza al reintentar (si el carrito es el mismo), para no cobrar dos veces. Si el local solo acepta tarjeta, no ofrece el efectivo. El ticket lleva los datos del local (`ticket.ts`) y, si el local cobra con su TPV, sale como resumen del pedido, no como ticket simplificado. Enseña el tiempo estimado y, hecho el pedido, la hora («para las 21:40»); un `409` en efectivo dice que ahora no se aceptan pedidos de esa forma | Cliente |
-| `seguimiento-pedidos` | Estado actual del pedido y hora estimada | Cliente |
+| `seguimiento-pedidos` | Estado de cada pedido y su hora estimada, en curso arriba y terminados debajo, con **Cancelar pedido** en los primeros minutos. Con sesión, los de la cuenta, en tiempo real; sin cuenta, los guardados en el navegador (`pedidos-guardados.ts`: id y token de las últimas 24 horas), que se piden cada 15 s por su enlace (`/pedidos/{id}/seguimiento?t=`) | Cliente |
 | `perfil` | Mi perfil: cabecera con foto y estado de la cuenta, y pestañas como rutas hijas (`datos`, `direccion`, `cuenta`, `seguridad`, `privacidad`). `PerfilService` (proveído en el componente) comparte el perfil entre la cabecera y las pestañas | Todos con sesión |
 | `contacto` | Formulario e información de contacto | Todos |
 | `politica-privacidad`, `terminos-condiciones` | Páginas legales | Todos |
@@ -137,6 +137,9 @@ sequenceDiagram
 | `gestionar-mesas-empleado` | Estado de las mesas, en tarjetas o, con el mapa de mesas, en plano (`<app-sala-plano>`, SVG sin librerías, en un tablero oscuro: mapa general con todas las zonas y una pestaña por zona, mesas con sus sillas y un color por estado, nota de la reserva, tiempo abierta, marca de preparado sin servir, resaltar por estado y acercar o alejar). Al tocar una mesa, un panel al lado (abajo en el móvil) con sus datos y sus acciones (cobrar, cuenta, añadir pedido, reservar, cambiar de mesa, QR). Los colores del tablero están en `shared/plano/plano-tablero.css` y el dibujo, igual que en el editor, en `plano-dibujo.css`. La vista se guarda en `barhub.vistaMesas`; en el móvil empieza en lista | Empleado |
 | `gestionar-pagos-efectivo` | Registro de pagos en efectivo | Empleado |
 | `gestionar-caja` | Apertura, arqueo y cierre, e historial por semana, mes o año con sus totales | Empleado |
+| `gestionar-stock` | Unidades, mínimo y agotado de cada producto, con +1 / −1, «Poner unidades», solo bajo mínimo y, con los ingredientes, su proveedor | Empleado |
+| `gestionar-ingredientes` | Estado de cada ingrediente (disponible, queda poco, agotado) con los productos que lo llevan; el administrador añade, renombra, borra y elige el proveedor | Empleado |
+| `gestionar-proveedores` | Lista de la compra por proveedor (enlaces `wa.me` y `mailto:` con el mensaje escrito, «Recibido») y, para el administrador, el alta y los cambios de proveedores | Empleado |
 
 ## 5. Área de administración
 
@@ -144,10 +147,10 @@ sequenceDiagram
 
 | Módulo | Componentes | Función |
 | :--- | :--- | :--- |
-| `bienvenida` | — | Dashboard inicial |
+| `bienvenida` | — | Panel de Administración: indicadores y accesos a las tablas |
 | `productos` | `gestionar-productos`, `editar-productos`, `ver-producto` | Catálogo de la carta |
-| `pedidos` | `gestionar-pedidos`, `editar-pedidos`, `ver-pedido` | Control general de pedidos |
-| `detalles_pedidos` | `gestionar-detalles`, `editar-detalles`, `ver-detalle` | Líneas de cada pedido |
+| `pedidos` | `gestionar-pedidos`, `editar-pedidos`, `ver-pedido` | Control general de pedidos: sin alta ni borrado; se edita el estado, el cobro, la dirección y el teléfono, y se cancela con motivo |
+| `detalles_pedidos` | `gestionar-detalles`, `ver-detalle` | Líneas de cada pedido, solo de consulta |
 | `mesas` | `gestionar-mesas`, `editar-mesas`, `ver-mesa` | Mesas, con su número visible y su estado |
 | `plano` | `editor-plano` | Plano del local por zonas con nombre libre (Planta 1, Terraza 1…), en pestañas, cada una interior o terraza: mesas (con sus sillas, `mesaConSillas`) y elementos fijos que se arrastran ajustados a la rejilla o se mueven con el teclado, propiedades de cada uno y guardado de todo a la vez con la versión leída (`PlanoService`, `shared/plano`). Solo con el mapa de mesas encendido |
 | `usuarios` | `gestionar-usuarios`, `editar-usuarios`, `ver-usuario` | Cuentas, roles y permisos |
@@ -175,13 +178,13 @@ sequenceDiagram
 
 ## 7. Actualización de datos en el cliente
 
-Las comandas, las mesas, los pagos en efectivo y el seguimiento del cliente se actualizan con los avisos del servidor (Server-Sent Events, ver [backend.md](backend.md#6-actualización-de-datos)). `TiempoRealService.recargas(canal)` devuelve un `Observable` que emite cuando hay que volver a pedir los datos; cada pantalla lo combina con su petición de siempre (`switchMap`). Las escrituras se hacen siempre por REST.
+Las comandas, la sala (lista y plano), las cuentas, los pagos en efectivo, el stock, los ingredientes, los proveedores y el seguimiento del cliente con sesión se actualizan con los avisos del servidor (Server-Sent Events, ver [backend.md](backend.md#6-actualización-de-datos)). `TiempoRealService.recargas(canal)` devuelve un `Observable` que emite cuando hay que volver a pedir los datos; cada pantalla lo combina con su petición de siempre (`switchMap`). Las escrituras se hacen siempre por REST.
 
 | Aspecto | Detalle |
 | :--- | :--- |
 | Conexión | `fetch` leyendo el cuerpo como flujo, y no `EventSource`, que no deja enviar la cabecera `Authorization`: así el token no va en la URL ni en los logs |
-| Canales | `personal` (comandas, mesas y pagos) y `mis-pedidos` (seguimiento del cliente) |
-| Cuándo recarga | Al entrar, con cada aviso de `pedido`, `mesa` (y los demás: `producto`, `ingrediente`, `proveedor`, `ritmo`) (los que llegan juntos en 250 ms se agrupan), al reconectar y, por si se perdiera alguno, cada 60 s |
+| Canales | `personal` (todas las pantallas del personal) y `mis-pedidos` (seguimiento del cliente con sesión; sin cuenta no hay flujo y se pregunta cada 15 s) |
+| Cuándo recarga | Al entrar, con cada aviso de `pedido`, `mesa` (y los demás: `producto`, `ingrediente`, `proveedor`, `plano`, `ritmo`) (los que llegan juntos en 250 ms se agrupan), al reconectar y, por si se perdiera alguno, cada 60 s |
 | Sin conexión | Se reconecta sola esperando 1, 2, 4… hasta 30 s y, mientras tanto, recarga cada 5 s como antes. Un token caducado se renueva en la siguiente recarga, que va por `HttpClient` y su interceptor |
 | Listas | `@for` con `track` por id: una recarga no vuelve a pintar las tarjetas ni cierra lo que estaba abierto |
 | Buenas prácticas | La suscripción se cancela al salir de la pantalla (`takeUntil` en `ngOnDestroy`), lo que cierra la conexión |

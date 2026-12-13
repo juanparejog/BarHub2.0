@@ -16,6 +16,27 @@ Estado al cerrar la versión 2.1 (28 de noviembre de 2026):
 | **Pruebas dinámicas** | Control de acceso, IDOR, precios, tokens, fuerza bruta, CSP, correo, dos pasos, perfil, tiempo real, pagos, ajustes del local y QR de las mesas | 154 OK, 0 fallos |
 | **Pasada final** | Todas las pruebas automáticas | Backend 373, Vitest 208, E2E 53 y SOC 29, sin fallos ([evidencia](evidencias/cierre-2.1-2026-11-28.md)) |
 
+### Antes y después
+
+Lo que encontró cada herramienta la primera vez y lo que queda ahora:
+
+| Herramienta | Alcance | Antes | Después |
+| :--- | :--- | :---: | :---: |
+| **SonarQube** (local) | Backend | 48 incidencias | 0 abiertas, Quality Gate superado |
+| **SonarQube** (local) | Frontend | 1 de seguridad, 145 de fiabilidad, 173 de mantenibilidad | 0 abiertas, Quality Gate superado |
+| **SonarCloud** (CI, 15-nov-2026) | Repositorio completo | 10 de seguridad (C), 49 de fiabilidad (C), 363 de mantenibilidad (A) | 0 de seguridad (A), 45 de fiabilidad (A), 363 de mantenibilidad (A) |
+| **SonarCloud** (CI, cierre de la 2.1, 28-nov-2026) | Código nuevo de la 2.1 | 131 incidencias, fiabilidad D y seguridad D, Quality Gate no superado | 0 abiertas, todo A, cobertura 81,6 %, Quality Gate superado ([detalle](#revisión-del-28-de-noviembre-de-2026-cierre-de-la-21)) |
+| **Snyk** | Dependencias del backend | 136 incidencias | 2 (reanálisis del 28-nov-2026, con Spring Boot 4.2): ninguna crítica y ninguna explotable, sin parche publicado ([detalle](#1-snyk)) |
+| **Snyk** | Dependencias del frontend y de los E2E | 29 incidencias | 0 (reanálisis del 28-nov-2026, con Angular 22) |
+| **Trivy** | Dockerfiles | 1 HIGH y 2 LOW | 0 (usuario no root y `HEALTHCHECK`) |
+| **Trivy** | Dependencias de todo el repositorio | — | 0 altas o críticas (28-nov-2026) |
+| **Dependabot** | Alertas de GitHub | 53 abiertas | 0 (28-nov-2026) |
+
+> El Quality Gate de SonarCloud se evalúa sobre el código nuevo de cada versión (`sonar.projectVersion`) y está superado desde la 2.0.3: la cobertura se mide en el backend con JaCoCo y los avisos que quedan están revisados. Desde la 2.1 el frontend también tiene tests (Vitest) y su cobertura se envía a SonarCloud, de modo que el código nuevo del frontend tiene que cumplir el mismo 80 % que el backend.
+
+> [!IMPORTANT]
+> Los avisos de Spring Framework 6.2, Spring Security 6.5 y Angular 14 solo tenían corrección migrando de versión mayor. En la 2.1 el backend ya está en Spring Boot 4.2 (Spring Framework 7 y Spring Security 7) y el frontend en Angular 22: Dependabot ha pasado de 53 alertas abiertas a 0, y Snyk de 54 incidencias (29 + 25) a 2 en el backend, que no son explotables en BarHub y no tienen parche ([detalle](#1-snyk)).
+
 ## Índice
 
 1. [Snyk](#1-snyk)
@@ -382,6 +403,8 @@ Además de las herramientas estáticas, se probó la API en ejecución con un sc
 Resultado de la última ejecución (6 de diciembre de 2026, con el token del QR de las mesas): **154 OK, 0 fallos**, en 15 secciones; en el cierre de la 2.1, 138 OK en 13. Informes: [seguridad-2026-12-06](evidencias/seguridad-2026-12-06.md), [seguridad-2026-12-02](evidencias/seguridad-2026-12-02.md), [seguridad-2026-11-28](evidencias/seguridad-2026-11-28.md), [seguridad-2026-11-22](evidencias/seguridad-2026-11-22.md), [seguridad-2026-11-15](evidencias/seguridad-2026-11-15.md), [seguridad-2026-11-14](evidencias/seguridad-2026-11-14.md) y [subidas-y-errores](evidencias/subidas-y-errores.md).
 
 La pasada final del cierre de la 2.1, con todas las pruebas automáticas (backend, Vitest, build, E2E, script y SOC), está en [cierre-2.1-2026-11-28](evidencias/cierre-2.1-2026-11-28.md).
+
+La 2.2 añade al script las secciones de las cuentas de las mesas, el stock, los ingredientes, los proveedores, la pausa y el horario de los pedidos y el plano del local. Su pasada conjunta, con el resto de pruebas automáticas (hoy más de 500 tests del backend, más de 400 de Vitest y 63 E2E), queda para el cierre de la 2.2 y se guardará en `evidencias/` como la de la 2.1.
 
 ---
 

@@ -11,4 +11,4 @@ npm run build -- --configuration=production   # build de producción en dist/bar
 npm test                                  # tests unitarios
 ```
 
-Para levantar la aplicación completa (frontend, backend, base de datos y Caddy) se usa Docker Compose desde `infra/docker`; ver el [README principal](../README.md).
+Para levantar la aplicación completa (frontend, backend, base de datos y Caddy) se usa Docker Compose desde `infra/docker`; ver los [primeros pasos](../docs/primeros-pasos.md).

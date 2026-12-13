@@ -6,7 +6,7 @@
 
 ### Carta digital por QR y gestión operativa para bares y restaurantes
 
-Pedidos desde el móvil, comandas con actualización automática, control de caja y un ciclo de desarrollo pensado con la seguridad en mente.
+El cliente pide desde el móvil sin instalar nada; el personal lleva la sala, las comandas, la caja y el almacén en tiempo real; y el bar lo ajusta todo desde su panel, sin tocar código.
 
 <br>
 
@@ -21,7 +21,7 @@ Pedidos desde el móvil, comandas con actualización automática, control de caj
 ![SonarQube](https://img.shields.io/badge/Calidad-SonarQube_·_SonarCloud-4E9BCD?style=flat-square&logo=sonarqubeserver&logoColor=white)
 ![Snyk](https://img.shields.io/badge/Dependencias-Snyk-4C4A73?style=flat-square&logo=snyk&logoColor=white)
 ![Trivy](https://img.shields.io/badge/Contenedores-Trivy-1904DA?style=flat-square&logo=aqua&logoColor=white)
-![Versión](https://img.shields.io/badge/Versión-2.1.0-0A2342?style=flat-square)
+![Versión](https://img.shields.io/badge/Versión-2.2_en_main_·_2.1.0_publicada-0A2342?style=flat-square)
 ![Licencia](https://img.shields.io/badge/Licencia-Propietaria-lightgrey?style=flat-square)
 
 [Funcionalidades](#funcionalidades) ·
@@ -38,57 +38,59 @@ Pedidos desde el móvil, comandas con actualización automática, control de caj
 
 ## Sobre el proyecto
 
-BarHub 2.0 es una aplicación full-stack para establecimientos de hostelería. El cliente escanea un QR, mira la carta y pide desde su móvil sin instalar nada. El personal gestiona mesas, comandas y cobros en efectivo con actualización automática, y la gerencia lleva el control de la caja y consulta estadísticas del negocio.
+BarHub 2.0 es una aplicación web para bares y restaurantes. El cliente escanea el QR de su mesa (o entra en la web del bar), mira la carta en su idioma, pide en mesa, para recoger o a domicilio y paga en efectivo o con tarjeta. El pedido llega al momento a la pantalla de comandas, el camarero ve la sala en un plano con el estado de cada mesa y cobra la cuenta, y la gerencia controla la caja, el stock, los proveedores y las estadísticas. Cada bar pone su nombre, sus colores, sus fotos, su horario y las funciones que quiere usar desde los ajustes del panel.
 
-Es la segunda versión de mi TFC. Esta vez me he centrado en tres cosas: rediseñar la interfaz, añadir los módulos de caja y analítica, y trabajar el ciclo de vida seguro del software, con auditorías de dependencias, calidad de código y contenedores, integración continua y bastionado del servidor.
+Es la segunda versión de mi TFC. Además de rehacer la interfaz y añadir la lógica de un bar de verdad, he trabajado el ciclo de vida seguro del software: auditorías de dependencias, de código y de contenedores, pruebas de seguridad propias, integración continua, un SOC que avisa de los ataques y el bastionado del servidor.
 
 > [!NOTE]
-> **Estado actual:** la aplicación funciona y está auditada en local, con un SOC automático que avisa de los ataques. El despliegue en VPS sigue pendiente. Más abajo está el [estado detallado](#estado-del-proyecto).
+> **Estado:** la 2.2 está terminada en `main` y probada en local. Falta publicarla: el despliegue en VPS con HTTPS y la demo pública están en preparación. Detalle en [Estado del proyecto](#estado-del-proyecto) y en la [hoja de ruta](docs/hoja-de-ruta.md).
 
 ---
 
 ## Funcionalidades
 
+Cada perfil tiene su guía de uso con capturas en [`docs/`](docs/README.md).
+
 <table>
 <tr>
 <td width="33%" valign="top">
 
-#### Cliente
+#### Cliente · [guía](docs/producto/cliente.md)
 
-- Carta digital por QR: el QR de la mesa abre la carta con la mesa ya elegida, y lleva un token que el servidor comprueba al pedir
-- Buscador, categorías y los 14 alérgenos del reglamento europeo, con filtro para ocultar lo que lleve cada uno
-- Pedido en mesa, a recoger o a domicilio
-- Seguimiento del pedido en tiempo real
-- Pago en efectivo y con tarjeta (Stripe en modo de pruebas, sin cargos reales), con el pago comprobado en el servidor
-- Registro con confirmación del correo, recuperación de la contraseña y verificación en dos pasos opcional
-- Perfil por pestañas: datos personales, dirección de entrega, cuenta y correo (cambio de correo con enlace de confirmación), seguridad (contraseña, verificación en dos pasos y sesiones abiertas) y privacidad (descargar mis datos y eliminar la cuenta)
-- Historial de pedidos
-- Todo lo del cliente en español, portugués e inglés, con selector de banderas, y productos traducidos por el bar
-
-</td>
-<td width="33%" valign="top">
-
-#### Personal y sala
-
-- Comandas, estado de mesas y pagos en tiempo real, con aviso sonoro opcional
-- Comanda impresa en formato ticket (impresora térmica de 80 mm) con los alérgenos
-- Confirmación de pagos en efectivo en barra y en mesa
-- Apertura y cierre de caja con arqueo, ventas del turno al momento e historial por semana, mes o año
-- Control de descuadres por turno
-- Turno de cada empleado, que empieza al iniciar sesión y termina con «Terminar turno»
-- Verificación en dos pasos obligatoria para el personal
+- Carta por QR: la mesa sale del código, que lleva un token que el servidor comprueba
+- Buscador, categorías, los 14 alérgenos con filtro, y ficha de cada producto para quitar ingredientes y dejar una nota
+- Lo agotado sale en gris y no se puede pedir
+- En mesa, para recoger o a domicilio, con la hora estimada y las condiciones del bar (pedido mínimo, zona de reparto)
+- Pago en efectivo o con tarjeta (Stripe en modo de pruebas); en mesa, a la cuenta y al final
+- Seguimiento en tiempo real, también sin cuenta, y cancelación en los primeros minutos
+- Cuenta opcional con verificación en dos pasos, sesiones, descarga de datos y baja
+- Español, portugués e inglés
 
 </td>
 <td width="33%" valign="top">
 
-#### Administración
+#### Personal · [guía](docs/producto/empleado.md)
 
-- Gestión de productos, precios, alérgenos y traducciones
-- Gestión de mesas, pedidos y usuarios, con paginación; alta de empleados y restablecimiento de su verificación en dos pasos
-- Roles: `admin`, `empleado` y `cliente`
-- Métricas: ingresos, productos más vendidos y horas pico
-- Registro de jornada del personal
-- Registro de auditoría: quién hizo qué, cuándo y desde dónde
+- Sala en lista o en plano por zonas, con el color de cada mesa, sus reservas y su tiempo
+- Cuenta de cada mesa: cobro total o por comensal, en efectivo o con datáfono, partes iguales, cambiar de mesa y cerrar
+- Comandas en tiempo real, con aviso sonoro, impresión en ticket de 80 mm y cancelación con motivo
+- «Pedidos ahora»: pausar cada forma de pedir y sumar minutos cuando hay jaleo
+- Cobros en efectivo y caja con arqueo e historial
+- Stock de productos, ingredientes agotados y lista de la compra por WhatsApp o correo
+- Turno con «Terminar turno» y verificación en dos pasos obligatoria
+
+</td>
+<td width="33%" valign="top">
+
+#### Administración · [guía](docs/producto/admin.md)
+
+- Ajustes del local: datos, textos en tres idiomas, redes, colores, logo y fotos
+- Funciones que el bar enciende o apaga (cocina, caja, cuentas, stock, ingredientes, mapa de mesas…), comprobadas también en el servidor
+- Horario de pedidos, tiempo estimado y zona de reparto
+- Editor del plano del local por zonas
+- Productos con alérgenos, ingredientes y traducciones; pedidos, usuarios y mesas
+- Métricas, registro de jornada y auditoría de quién hizo qué
+- Acciones críticas con confirmación de identidad
 
 </td>
 </tr>
@@ -110,17 +112,17 @@ flowchart LR
     B -->|pagos| T["Stripe"]
 ```
 
-### Stack
-
 | Capa | Tecnologías |
 | :--- | :--- |
 | **Backend** | Java 21, Spring Boot 4.2, Spring Security 7, JWT (jjwt 0.13), Gradle |
 | **Frontend** | Angular 22 (build con esbuild), TypeScript 6, Bootstrap 5.3, Bootstrap Icons |
 | **Base de datos** | MariaDB, con TLS |
 | **Tests** | JUnit y Mockito (backend), Vitest (frontend), Playwright (E2E) |
-| **Infraestructura** | Docker (multi-stage), Docker Compose, Caddy, DuckDNS, Uptime Kuma, Mailpit (correo en local) |
-| **SOC** | Grafana Alloy, Loki, Alertmanager y Grafana ([`seguridad/soc/`](./seguridad/soc)) |
+| **Infraestructura** | Docker (multi-stage), Docker Compose, Caddy, DuckDNS, Uptime Kuma, Mailpit (correo en local), copias con systemd |
+| **SOC** | Grafana Alloy, Loki, Alertmanager y Grafana |
 | **Calidad y seguridad** | SonarQube / SonarCloud, Snyk, Trivy, GitHub Actions, Dependabot |
+
+El detalle está en [backend](docs/backend.md), [frontend](docs/frontend.md), [base de datos](docs/base-de-datos.md) e [infraestructura](docs/infraestructura.md).
 
 ---
 
@@ -145,7 +147,6 @@ He intentado tratar la seguridad como parte del desarrollo y no como algo que se
 > [!IMPORTANT]
 > Los avisos de Spring Framework 6.2, Spring Security 6.5 y Angular 14 solo tenían corrección migrando de versión mayor. En la 2.1 el backend ya está en Spring Boot 4.2 (Spring Framework 7 y Spring Security 7) y el frontend en Angular 22: Dependabot ha pasado de 53 alertas abiertas a 0, y Snyk de 54 incidencias (29 + 25) a 2 en el backend, que no son explotables en BarHub y no tienen parche ([detalle](docs/auditorias.md)).
 
-<!-- autenticacion -->
 ### Autenticación y sesiones
 
 - Contraseñas con hash en la base de datos. Sesión con token de acceso JWT de 15 minutos y token de renovación rotatorio en una cookie `HttpOnly` y `SameSite=Strict`, con detección de reutilización. La sesión vive en el servidor: cerrar sesión la revoca al momento, y cada rol tiene su límite de inactividad y de duración (administrador 15 min / 8 h, empleado 30 min / 10 h, cliente 1 h / 12 h).
@@ -181,6 +182,9 @@ Además de las auditorías estáticas, he probado el backend en ejecución (inst
 | Dos pasos, perfil y privacidad | Desafíos inventados, reautenticación, sesiones ajenas, descarga de datos sin secretos y eliminación de la cuenta | Verificado |
 | Tiempo real | Canales cerrados sin sesión, el del personal cerrado a clientes y cada cliente solo con sus pedidos | Verificado |
 | Ajustes del local | Se leen sin sesión y solo con los datos públicos; sin sesión o como cliente no se cambian; el servidor aplica las formas de pedir y de pago del local | Verificado |
+| QR de las mesas | El token no sale en el JSON público, el enlace del QR es solo del personal y un pedido en mesa sin token válido se rechaza | Verificado |
+
+La 2.2 añade al script las cuentas de las mesas, el stock, los ingredientes, los proveedores, la pausa y el horario de los pedidos y el plano del local; su pasada conjunta se guardará como evidencia al cerrar la 2.2.
 
 ### SOC: detección y alertas
 
@@ -209,7 +213,7 @@ flowchart LR
     E --> F["Docker Hub"]
 ```
 
-El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (JUnit), con cobertura de los dos, y lo analiza todo en SonarCloud. En paralelo levanta la aplicación completa con Docker Compose y la recorre con Playwright: registro, pedido con ticket en PDF, comandas, caja y panel de administración ([`e2e/`](./e2e)). El job `soc` prueba la configuración del SOC y sus reglas en un Loki real. La imagen solo se publica en Docker Hub si pasa todo.
+El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (JUnit), con cobertura de los dos, y lo analiza todo en SonarCloud. En paralelo levanta la aplicación completa con Docker Compose y la recorre con Playwright: registro, pedido con ticket en PDF, comandas, caja, panel de administración y los recorridos de la 2.2 (cuentas de las mesas, cancelaciones, stock, ingredientes, proveedores, pausa de pedidos y plano), en 24 especificaciones ([`e2e/`](./e2e)). El job `soc` prueba la configuración del SOC y sus reglas en un Loki real. La imagen solo se publica en Docker Hub si pasa todo.
 
 <details>
 <summary><b>Prácticas de seguridad aplicadas</b></summary>
@@ -218,7 +222,7 @@ El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (J
 
 - **Secretos fuera del repositorio:** las credenciales van en un `.env` ignorado por git, el `docker-compose.yml` solo las referencia y el repo incluye un [`.env.example`](./infra/docker/.env.example) sin valores reales.
 - **Autenticación y autorización:** JWT, control de acceso por roles en el backend con regla por defecto de denegar, comprobación de propiedad en los datos de usuario (mismo `404` exista o no el recurso) y guardas de ruta en el frontend.
-- **Datos del cliente no fiables:** el precio, el estado y el usuario de un pedido los calcula el servidor; el cliente no puede fijarlos.
+- **Datos del cliente no fiables:** el precio, el estado y el usuario de un pedido los calcula el servidor; el cliente no puede fijarlos. El stock, el horario y la pausa de los pedidos, el mínimo y la zona a domicilio y las funciones del local también se comprueban en el servidor.
 - **Subidas de archivos:** extensión, Content-Type y firma del fichero comprobados, tamaño limitado, nombre generado en el servidor y borrado restringido a la carpeta de subidas.
 - **Errores:** respuestas genéricas al cliente y detalle solo en el log del servidor.
 - **Contenedores:** imágenes multi-stage, usuario no root, `HEALTHCHECK` y `.dockerignore` para no meter secretos en las imágenes.
@@ -233,106 +237,15 @@ El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (J
 
 ---
 
-<!-- hoja-de-ruta -->
 ## Estado del proyecto
 
-Versión publicada: **2.1.0** (29 de noviembre de 2026). Las tareas están ordenadas por prioridad dentro de cada versión; el detalle de cada versión está en el [CHANGELOG](CHANGELOG.md).
-
-### Hecho en 2.0.0
-
-| Bloque | Estado |
+| Versión | Estado |
 | :--- | :--- |
-| Base legal y estructura del repositorio | Hecho |
-| Backend, base de datos y API REST | Hecho |
-| Rediseño de la interfaz (cliente, personal y administración) | Hecho |
-| Auditorías locales (Snyk, SonarQube, Trivy) | Hecho |
-| Endurecimiento del backend y pruebas de seguridad dinámicas | Hecho |
-| Pipeline CI/CD del frontend y análisis en SonarCloud (Quality Gate superado) | Hecho |
-| Dependabot, acciones de GitHub fijadas por SHA y revisión de secretos con gitleaks | Hecho |
+| **2.1.0** | Publicada el 29 de noviembre de 2026: migración a Spring Boot 4.2 y Angular 22, alérgenos, QR, tres idiomas, tiempo real, pago con tarjeta en pruebas, seguridad de las cuentas, auditoría y SOC en local |
+| **2.2** | Terminada en `main`, sin publicar: ajustes y funciones del local, cuenta de cada mesa, pedidos cancelables y seguimiento sin cuenta, stock, ingredientes y proveedores, ajustes de pedidos, mapa de mesas, copias de seguridad y demo con datos |
+| **Siguiente paso** | Despliegue en VPS con HTTPS, bastionado, copias programadas y demo pública; después, el tag `v2.2.0` |
 
-### Hecho en 2.0.1
-
-| Bloque | Estado |
-| :--- | :--- |
-| Tests del backend (servicios, JWT, autenticación y permisos por rol) y cobertura con JaCoCo en SonarCloud | Hecho |
-| Modo oscuro con contraste revisado (WCAG AA) en las pantallas públicas y de administración | Hecho |
-| Bloqueo de intentos repetidos en el login, caducidad del token a 4 horas y contraseña actual para cambiarla | Hecho |
-| Accesibilidad: avisos a lectores de pantalla, errores de formulario asociados a su campo y movimiento reducido | Hecho |
-| Limpieza de configuración: conector de MariaDB, healthcheck, `DB_USERNAME` unificado, actuator y Caddyfile | Hecho |
-| Prueba de escalada de privilegios con evidencia en `docs/evidencias` | Hecho |
-| Despliegue verificado desde un clon limpio con Docker Compose | Hecho |
-
-### Hecho en 2.0.2
-
-| Bloque | Estado |
-| :--- | :--- |
-| Dominio del Caddyfile y orígenes CORS como variables de entorno (`SITE_ADDRESS` y `CORS_ALLOWED_ORIGINS`) | Hecho |
-| Alertas de dependencias analizadas: limitaciones de Angular 14 documentadas en `SECURITY.md` y Dependabot ajustado a esa versión | Hecho |
-| Actualizaciones seguras aplicadas (Gradle 8.14, acciones de GitHub y dependencias menores del frontend) y bloqueo de dependencias del backend regenerado | Hecho |
-| Los `.jar` compilados ya no se versionan y la documentación de Caddy refleja la configuración real | Hecho |
-
-### Hecho en 2.0.3
-
-| Bloque | Estado |
-| :--- | :--- |
-| Tema oscuro sobre el modo de color nativo de Bootstrap 5.3, sin pisar a Bootstrap con `!important` (tema claro verificado idéntico con capturas automáticas) | Hecho |
-| Estilos: `transition: all` sustituido por las propiedades que se animan y clases de Bootstrap adaptables al tema | Hecho |
-| SonarCloud: quality gate superado; cobertura medida en el backend | Hecho |
-| Dependencias del build parcheadas sin migrar (overrides en la misma rama) | Hecho |
-
-### Hecho en 2.1.0
-
-| Prioridad | Bloque | Estado |
-| :-: | :--- | :--- |
-| 7 | Migración a Spring Boot 4.2 (Spring Framework 7, Spring Security 7 y Jackson 3), Java 21 y conexión con MariaDB cifrada | Hecho |
-| 8 | Migración de Angular 14 a 22, versión a versión, con Node 24 y build con esbuild | Hecho |
-| 9 | Tests del frontend (Vitest) con cobertura en SonarCloud, y tests E2E con Playwright en el CI | Hecho |
-| 10 | Alérgenos: los 14 del reglamento europeo, con iconos, filtro en la carta y en las comandas impresas | Hecho |
-| 11 | Código QR por mesa, dibujado en el navegador y listo para imprimir | Hecho |
-| 12 | Español, portugués e inglés en todo lo del cliente, con productos traducidos por el bar | Hecho |
-| 13 | Impresión de comandas en formato ticket (80 mm) y pantalla de comandas en tiempo real | Hecho |
-| 14 | SOC en local: Loki, Alloy, Alertmanager y Grafana, con 8 reglas de alerta | Hecho |
-| 15 | Stripe en modo de pruebas, con el pago comprobado en el servidor | Hecho |
-| — | Seguridad de las cuentas: sesiones en el servidor, verificación en dos pasos, confirmación del correo, recuperación de la contraseña, perfil por pestañas y privacidad | Hecho |
-| — | Registro de jornada, registro de auditoría, paginación y estilos revisados, guías de uso con capturas nuevas | Hecho |
-
-### Hoja de ruta
-
-**v2.2: la lógica del bar y el despliegue** (detalle en el [CHANGELOG](CHANGELOG.md), en «Sin publicar»)
-
-| Prioridad | Tarea | Estado |
-| :-: | :--- | :--- |
-| 16 | Ajustes del local: datos, textos en tres idiomas, redes, funciones, colores, logo y fotos de cada bar, desde el panel y sin tocar código | Hecho |
-| 17 | Modo complemento del TPV (sin caja ni ticket de venta) y reglas del local comprobadas en el servidor | Hecho |
-| 18 | QR de mesa con un token que se comprueba al crear el pedido, para que no se pueda pedir a nombre de otra mesa | Hecho |
-| — | Estados de pedidos y mesas iguales en la web y en el servidor, y edición de pedidos del panel corregida | Hecho |
-| — | Comanda con el formato del ticket de cada bar (nombre del local, mismo número, dirección y teléfono del cliente) y con si está cobrada | Hecho |
-| — | Ingredientes de cada producto (el bar marca cuáles se pueden quitar), ficha del producto con casillas para quitarlos y una nota; la comanda y el ticket lo dicen | Hecho |
-| — | Colores con transparencia sacados de los colores del local (`color-mix` sobre `--brand-blue` y `--brand-accent`) | Hecho |
-| — | Pedidos que se cancelan con motivo (ya no se borran), pasos por tipo comprobados en el servidor y seguimiento sin cuenta | Hecho |
-| — | Cuenta de cada mesa: Ocupada automática, reservas con nota, cobro por comensal, mover y cerrar la mesa | Hecho |
-| — | Funciones que cada local enciende o apaga, comprobadas también en el servidor | Hecho |
-| — | Stock de productos, catálogo de ingredientes con agotados, y proveedores con la lista de la compra por WhatsApp o correo | Hecho |
-| — | Ajustes de pedidos: pausa, horario, tiempo estimado y zona de reparto por código postal | Hecho |
-| — | Mapa de mesas: número de mesa, editor del plano por zonas y sala en plano para el camarero | Hecho |
-| — | `!important` quitados de las pantallas, del menú en móvil y de los estilos comunes del panel (quedan solo los de impresión y movimiento reducido), comprobado con la comparación visual de `e2e/visual` | Hecho |
-| — | Script de copias de seguridad (base de datos e imágenes subidas) con envío fuera del servidor, temporizador diario y restauración probada (`infra/copias`) | Hecho |
-| 19 | Despliegue en VPS con HTTPS, bastionado, copias de seguridad programadas y demo pública | En curso |
-| — | Facturación conforme a VeriFactu | Antes de vender la caja y los tickets |
-
-**Cuando haya servidor**
-
-| Prioridad | Tarea | Objetivo |
-| :-: | :--- | :--- |
-| 20 | SOC en producción | Monitorización real |
-| 21 | Stripe real | Último paso, tras validar todo en pruebas |
-
-**Más adelante**
-
-| Versión o momento | Tarea |
-| :--- | :--- |
-| Con demo en producción | RGPD, cliente piloto y precio |
-| Aparcado | Analítica adicional |
+La tabla completa de cada versión y lo que viene después están en la [hoja de ruta](docs/hoja-de-ruta.md); cada cambio, en el [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -349,7 +262,7 @@ docker compose up -d --build
 
 Los secretos nunca se versionan: el `docker-compose.yml` los lee del `.env`. Todas las variables necesarias están descritas en [`.env.example`](./infra/docker/.env.example) y el despliegue se explica con más detalle en [`docs/infraestructura.md`](./docs/infraestructura.md).
 
-En local la aplicación se sirve en `http://localhost`. Para cargar datos de demostración (19 productos con sus traducciones y alérgenos, 10 mesas y un administrador), pon `APP_SEED_DEMO=true` y una contraseña en `APP_SEED_ADMIN_PASSWORD` dentro del `.env`. Un cliente se obtiene registrándose en la propia aplicación y abriendo el enlace del correo de confirmación, que en local llega a **Mailpit** (`http://localhost:8025`, solo desde el propio equipo): captura todos los correos y no entrega ninguno. Un empleado se crea desde Administración, Gestionar Usuarios.
+En local la aplicación se sirve en `http://localhost`. Para cargar el bar de demostración (19 productos con sus traducciones, alérgenos e ingredientes, 10 mesas con su plano, 3 proveedores de ejemplo y un administrador), pon `APP_SEED_DEMO=true` y una contraseña de al menos 8 caracteres en `APP_SEED_ADMIN_PASSWORD` dentro del `.env`. El stock, los ingredientes y proveedores y el mapa de mesas empiezan apagados, como en un bar nuevo: se encienden en *Admin → Ajustes del local → Funciones*. Un cliente se obtiene registrándose en la propia aplicación y abriendo el enlace del correo de confirmación, que en local llega a **Mailpit** (`http://localhost:8025`, solo desde el propio equipo): captura todos los correos y no entrega ninguno. Un empleado se crea desde Administración, Gestionar Usuarios. Paso a paso, con cómo probar el QR de una mesa en local, en [primeros pasos](docs/primeros-pasos.md).
 
 El administrador y los empleados configuran la verificación en dos pasos en su primer inicio de sesión, con una app de autenticación en el móvil (Google Authenticator, Microsoft Authenticator, Aegis...). Si un empleado pierde el móvil y también los códigos de recuperación, el administrador se la quita en *Gestionar Usuarios* (botón «Restablecer verificación en dos pasos») y la vuelve a configurar en su siguiente login. Si es el propio administrador quien la pierde, se le quita desde la base de datos (cambia `admin` por su usuario):
 
@@ -372,13 +285,14 @@ BarHub2.0/
 │   └── CODEOWNERS       Revisión de pipeline, infra y bastionado
 ├── backend/             API REST (Spring Boot)
 ├── frontend/            Aplicación web (Angular)
-├── e2e/                 Tests de extremo a extremo (Playwright)
+├── e2e/                 Tests de extremo a extremo y comparación visual (Playwright)
 ├── infra/
 │   ├── caddy/           Caddyfile (proxy inverso y HTTPS)
+│   ├── copias/          Copias de seguridad y su temporizador de systemd
 │   ├── docker/          docker-compose.yml y .env.example
 │   └── mysql/           MariaDB suelta para desarrollar el backend
 ├── seguridad/           Bastionado del servidor Linux y SOC (detección y alertas)
-├── docs/                Documentación técnica, auditorías y evidencias de pruebas
+├── docs/                Documentación técnica y de uso, auditorías y evidencias de pruebas
 ├── CHANGELOG.md
 ├── LICENSE.md
 ├── NOTICE.md
@@ -390,16 +304,19 @@ BarHub2.0/
 
 ## Documentación
 
+El mapa completo, con lo que cubre cada documento, está en [`docs/README.md`](docs/README.md).
+
 | Documento | Contenido |
 | :--- | :--- |
-| [`docs/`](./docs) | Mapa de toda la documentación: guías de uso por rol, backend, frontend, base de datos, infraestructura, seguridad, auditorías y evidencias |
-| [`infra/`](./infra) | Ficheros de Docker Compose y Caddy; la guía de despliegue está en [`docs/infraestructura.md`](./docs/infraestructura.md) |
-| [`seguridad/`](./seguridad) | Bastionado del servidor y SOC |
-| [`.env.example`](./infra/docker/.env.example) | Variables de entorno necesarias, sin secretos |
-| [`SECURITY.md`](./SECURITY.md) | Cómo reportar una vulnerabilidad |
-| [`CHANGELOG.md`](./CHANGELOG.md) | Historial de cambios por versión |
-| [`LICENSE`](./LICENSE.md) | Términos de la licencia propietaria |
-| [`NOTICE`](./NOTICE.md) | Aviso legal y reserva de derechos |
+| [Primeros pasos](docs/primeros-pasos.md) | Instalación en local, datos de demostración y primer acceso de cada rol |
+| Guías de uso: [cliente](docs/producto/cliente.md), [empleado](docs/producto/empleado.md), [administrador](docs/producto/admin.md) | Funcionamiento de la aplicación para cada perfil, con capturas |
+| [Backend](docs/backend.md), [frontend](docs/frontend.md), [base de datos](docs/base-de-datos.md) | Arquitectura, API REST, pantallas y modelo de datos |
+| [Infraestructura](docs/infraestructura.md), [copias de seguridad](infra/copias/README.md), [bastionado](seguridad/hardening/README.md) | Despliegue, operación y endurecimiento del servidor |
+| [Seguridad](docs/seguridad.md), [SOC](seguridad/soc/README.md), [auditorías](docs/auditorias.md), [pruebas E2E](e2e/README.md) | Modelo de amenazas, detección, análisis y pruebas |
+| [Hoja de ruta](docs/hoja-de-ruta.md), [CHANGELOG](CHANGELOG.md) | Estado de cada versión e historial de cambios |
+| [`.env.example`](infra/docker/.env.example) | Variables de entorno necesarias, sin secretos |
+| [`SECURITY.md`](SECURITY.md) | Cómo reportar una vulnerabilidad |
+| [`LICENSE`](LICENSE.md), [`NOTICE`](NOTICE.md) | Licencia propietaria y aviso legal |
 
 ---
 

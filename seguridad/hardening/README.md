@@ -1,4 +1,4 @@
-# Linux System Hardening
+# Bastionado del servidor Linux
 
 ## 1. Descripción del script
 

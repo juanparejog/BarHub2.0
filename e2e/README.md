@@ -47,7 +47,7 @@ El job `e2e` del workflow genera claves aleatorias, levanta la aplicación con `
 
 ## En local
 
-Con la aplicación levantada en `http://localhost` (ver el README principal):
+Con la aplicación levantada en `http://localhost` (ver los [primeros pasos](../docs/primeros-pasos.md)):
 
 ```bash
 cd e2e

@@ -25,10 +25,10 @@ El backend de BarHub 2.0 expone una **API REST** securizada con JWT. Los cambios
 | Conector BBDD | `mariadb-java-client` 4.0.0 | TLS por defecto con el certificado del servidor verificado ([evidencia](evidencias/tls-mariadb-2026-11-20.md)) |
 | JSON | Jackson 3 con `spring.jackson.use-jackson2-defaults` | La API acepta y devuelve el mismo JSON que con Spring Boot 3.5 |
 | Actualización de datos | Server-Sent Events (`SseEmitter`) | Ver [sección 6](#6-actualización-de-datos) |
-| Pagos | `stripe-java` 34.2.0 | Tarjeta en modo de pruebas ([3.4.1](#341-pago-con-tarjeta--pagos)) |
+| Pagos | `stripe-java` 34.2.0 | Tarjeta en modo de pruebas ([3.10](#310-pago-con-tarjeta--pagos)) |
 | Correo | `spring-boot-starter-mail` | Confirmación, recuperación, cambio de correo y avisos; Mailpit en local |
 | Fechas | `java.time` / `Instant` | Sustituye al obsoleto `new Date()`; solo `JwtUtils` lo convierte a `Date`, porque JJWT lo exige |
-| Tests | JUnit 5, Spring Boot Test y Mockito | 373 tests unitarios y de integración; cobertura con JaCoCo, que se envía a SonarCloud |
+| Tests | JUnit 5, Spring Boot Test y Mockito | Más de 500 tests unitarios y de integración; cobertura con JaCoCo, que se envía a SonarCloud |
 
 ## 2. Arquitectura en capas
 
@@ -101,18 +101,18 @@ El QR de cada mesa lleva su id y su token (`/carta?mesa=ID&t=TOKEN`). Un pedido 
 
 **Número de la mesa.** Cada mesa tiene un `numero` único que es el que ven el personal y los clientes («Mesa 7»): lo usan la sala, la cuenta, la carta, las comandas (`numero_mesa` en `PedidoDto`) y la auditoría. Al arrancar, las mesas sin número reciben el de su id, o el siguiente libre si ya está cogido (`NumerosDeMesa`).
 
-### 3.2.0. Plano del local · `/plano`
+### 3.3. Plano del local · `/plano`
 
 Función **Mapa de mesas** (`PlanoService`); apagada, `/plano` responde `409` con el motivo y el plano se guarda. El plano son las zonas (`zonas`: nombre único de hasta 30 caracteres, orden, tamaño en casillas, de 6×4 a 40×30, y `tipo`, `INTERIOR` o `TERRAZA`, que solo cambia cómo se dibuja y sin él es interior), los elementos fijos (`elementos_plano`: `BARRA`, `PUERTA`, `PARED` o `COLUMNA`, con zona, posición, tamaño y giro) y, en cada mesa, su zona, posición (`x`, `y`), tamaño (hasta 6 casillas por lado), `forma` (`CUADRADA`, `REDONDA` o `ALARGADA`), `giro` (0 o 90) y `plazas` (de 1 a 30). Una mesa sin zona está sin colocar.
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/plano` | Personal | `{"version", "zonas": [{"id", "clave", "nombre", "orden", "ancho", "alto"}], "elementos": [{"id", "zona", "tipo", "x", "y", "ancho", "alto", "giro"}], "mesas": [{"id", "numero", "codigoqr", "zona", "x", "y", "ancho", "alto", "forma", "giro", "plazas"}]}`. `zona` es la `clave` de su zona: el id en las guardadas y un texto cualquiera en las nuevas |
+| `GET` | `/plano` | Personal | `{"version", "zonas": [{"id", "clave", "nombre", "orden", "ancho", "alto", "tipo"}], "elementos": [{"id", "zona", "tipo", "x", "y", "ancho", "alto", "giro"}], "mesas": [{"id", "numero", "codigoqr", "zona", "x", "y", "ancho", "alto", "forma", "giro", "plazas"}]}`. `zona` es la `clave` de su zona: el id en las guardadas y un texto cualquiera en las nuevas |
 | `PUT` | `/plano` | Administradores | Guarda todo el plano a la vez, con la `version` que se leyó: si ha cambiado mientras tanto (la `version` es una huella del plano guardado), `409` y no se toca nada. Las zonas que no vienen se borran y sus mesas quedan sin colocar; los elementos se sustituyen por los que vienen; las mesas que vienen se colocan (y cambian de número si hace falta, también intercambiando dos) y las que no vienen no cambian. Una mesa con `id` `null` se crea con su número (o el siguiente libre), su token de QR y el código `M` + número. Comprueba que todo esté dentro de su zona, que nada se monte, que los números sean únicos y los límites (12 zonas, 300 elementos, 50 mesas nuevas de una vez); si no, `400` con el motivo. Auditoría `PLANO_GUARDADO` («2 zonas, 10 mesas colocadas y 3 elementos.») |
 
 Cada cambio de una zona o un elemento manda el aviso `plano` por `/eventos/personal`; el de las mesas, `mesa`.
 
-### 3.2.1. Cuentas de las mesas · `/cuentas`
+### 3.4. Cuentas de las mesas · `/cuentas`
 
 El primer pedido en una mesa libre abre su cuenta y los siguientes se suman a ella (la mesa se bloquea al crear el pedido, para que dos pedidos a la vez no abran dos cuentas). Cada pedido en mesa puede llevar quién lo pide (`comensal`, hasta 30 caracteres, y `comensal_id`, el id aleatorio de su navegador): si el local separa la cuenta por comensal (ajuste `cuentaPorComensal`, sí por defecto), la cuenta se agrupa por comensal y se cobra por separado. El cliente elige al pedir si paga ya con tarjeta o a la cuenta, al final; lo de la cuenta lo cobra el camarero en efectivo o con el datáfono del local (en la caja cuenta como tarjeta, sin pago de Stripe). Todas las rutas, **empleados y administradores**:
 
@@ -126,7 +126,7 @@ El primer pedido en una mesa libre abre su cuenta y los siguientes se suman a el
 
 Cancelar un pedido cobrado con el datáfono lo deja `DEVUELTO` y la respuesta dice cuánto devolver con el datáfono.
 
-### 3.2.2. Stock de productos · `/stock`
+### 3.5. Stock de productos · `/stock`
 
 Solo con la función **Stock de productos** encendida (`Funcion.STOCK_PRODUCTOS`, apagada por defecto); si no, todo responde `409` con el motivo y los pedidos no miran el stock. Cada producto tiene `agotado` (a mano), `stock` (unidades; `null` es no llevar la cuenta) y `stock_minimo` (aviso; `null`, sin aviso). Lo gestiona `StockService`:
 
@@ -142,13 +142,13 @@ Todas las rutas, **empleados y administradores**:
 | `GET` | `/stock` | Todos los productos por nombre: `agotado`, `unidades`, `minimo`, `bajoMinimo` y `sinExistencias` |
 | `PUT` | `/stock/{id}` | Pone `unidades` y `minimo` (de 0 a 99.999, o `null`) y `agotado`. Auditoría `STOCK_AJUSTADO` con el antes y el después |
 | `POST` | `/stock/{id}/sumar` | Suma o resta unidades (`{"cantidad": -1}`, hasta 1.000) sin pisar lo vendido mientras tanto; `400` si el producto no lleva la cuenta o se quedaría por debajo de 0. Auditoría `STOCK_AJUSTADO` |
-| `PUT` | `/stock/{id}/proveedor` | Solo administradores, con **Ingredientes y proveedores** encendido: `{"proveedorId": 3}` (o `null`, a nadie). Auditoría `PROVEEDOR_ASIGNADO` (ver [3.2.4](#324-proveedores-y-lista-de-la-compra--proveedores)) |
+| `PUT` | `/stock/{id}/proveedor` | Solo administradores, con **Ingredientes y proveedores** encendido: `{"proveedorId": 3}` (o `null`, a nadie). Auditoría `PROVEEDOR_ASIGNADO` (ver [3.7](#37-proveedores-y-lista-de-la-compra--proveedores)) |
 
 Con **Ingredientes y proveedores** encendido, cada producto de `GET /stock` lleva además `proveedorId` y `proveedor` (su nombre), o `null`.
 
 Cada cambio de stock (pedido, cancelación o ajuste) manda el aviso `producto` por `/eventos/personal`.
 
-### 3.2.3. Ingredientes · `/ingredientes`
+### 3.6. Ingredientes · `/ingredientes`
 
 Los ingredientes están en su propia tabla (`ingredientes`), un nombre una sola vez, y cada producto apunta a los suyos. Al guardar un producto, `IngredienteService.enCatalogo` busca cada ingrediente por su nombre (sin distinguir mayúsculas) y añade los nuevos; dos que acaben siendo el mismo dan `400`. Al arrancar, `EsquemaIngredientes` pasa al catálogo los nombres que las bases anteriores guardaban en `producto_ingredientes.nombre` y quita esa columna.
 
@@ -171,7 +171,7 @@ Apagada, los ingredientes son solo informativos: todo responde `409` con el moti
 
 Cada ingrediente de `GET /ingredientes` lleva también `proveedorId` y `proveedor` (su nombre), o `null`. Cada cambio manda el aviso `ingrediente` por `/eventos/personal`.
 
-### 3.2.4. Proveedores y lista de la compra · `/proveedores`
+### 3.7. Proveedores y lista de la compra · `/proveedores`
 
 Dentro de la misma función, **Ingredientes y proveedores** (`ProveedorService`); apagada, o sin el stock, todo responde `409` con el motivo y los datos se guardan. Cada proveedor tiene `nombre` (de 1 a 60 caracteres, único sin distinguir mayúsculas), `telefono` de WhatsApp (se guarda solo con cifras y un `+` delante si lleva prefijo, de 9 a 15 cifras; `400` si no), `correo` y `notas` (días de reparto, pedido mínimo; hasta 300 caracteres), todos opcionales menos el nombre. Cada ingrediente y cada producto con unidades puede tener el suyo (`proveedor_id`).
 
@@ -188,7 +188,7 @@ La **lista de la compra** junta, por proveedor (por nombre y, al final, lo que n
 
 Cada alta, cambio o borrado manda el aviso `proveedor` por `/eventos/personal`; recibir manda los de `producto` e `ingrediente`.
 
-### 3.3. Productos · `/productos`
+### 3.8. Productos · `/productos`
 
 El listado y la creación se sirven en `/productos/` (con barra final).
 
@@ -205,27 +205,27 @@ Cada producto puede llevar `nombrePt`, `nombreEn`, `descripcionPt` y `descripcio
 
 Cada producto lleva `alergenos`: la lista de los 14 de declaración obligatoria (`GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS`) que contiene, en ese orden, o `null` si el bar aún no los ha indicado. `[]` significa indicados y ninguno: no es lo mismo que `null`. Se guardan en `producto_alergenos` y en la columna `productos.alergenos_declarados`.
 
-Cada producto lleva también `ingredientes`: una lista de `{ "nombre", "quitable" }` en el orden de la carta (hasta 20, de hasta 40 caracteres, sin comas ni repetidos), escritos por el bar en español y guardados en el catálogo de ingredientes (ver [3.2.3](#323-ingredientes--ingredientes)). Con los ingredientes encendidos, cada uno lleva además `agotado` (solo de lectura). Al pedir, cada línea puede llevar `sin` (los ingredientes que el cliente quita) y `nota` (hasta 100 caracteres). El servidor solo acepta quitar ingredientes quitables de ese producto (si no, `400`), los guarda con el nombre que les dio el bar y en su orden, y deja la nota en una sola línea; el precio no cambia.
+Cada producto lleva también `ingredientes`: una lista de `{ "nombre", "quitable" }` en el orden de la carta (hasta 20, de hasta 40 caracteres, sin comas ni repetidos), escritos por el bar en español y guardados en el catálogo de ingredientes (ver [3.6](#36-ingredientes--ingredientes)). Con los ingredientes encendidos, cada uno lleva además `agotado` (solo de lectura). Al pedir, cada línea puede llevar `sin` (los ingredientes que el cliente quita) y `nota` (hasta 100 caracteres). El servidor solo acepta quitar ingredientes quitables de ese producto (si no, `400`), los guarda con el nombre que les dio el bar y en su orden, y deja la nota en una sola línea; el precio no cambia.
 
-### 3.4. Pedidos y comandas · `/pedidos`
+### 3.9. Pedidos y comandas · `/pedidos`
 
 | Método | Endpoint | Descripción |
 | :--- | :--- | :--- |
 | `GET` | `/pedidos`, `/pedidos/{id}` | Pedidos para sala, cocina y administración. **Empleados y administradores** |
-| `POST` | `/pedidos` | Crea un pedido con su modalidad: `MESA`, `RECOGER` o `DOMICILIO`. Público: un pedido sin sesión queda sin usuario. El total lo calcula el servidor con los precios de la carta. `400` si el local no acepta esa forma de pedir o el pago en efectivo (ajustes del local), o si el código postal de un pedido a domicilio no es de la zona de reparto. `409` si esa forma de pedir está en pausa o fuera del horario de pedidos (ver [3.4.2](#342-pausa-horario-y-tiempo-estimado--pedidosdisponibilidad)). Guarda `hora_estimada` y, a domicilio, `codigo_postal` |
+| `POST` | `/pedidos` | Crea un pedido con su modalidad: `MESA`, `RECOGER` o `DOMICILIO`. Público: un pedido sin sesión queda sin usuario. El total lo calcula el servidor con los precios de la carta. `400` si el local no acepta esa forma de pedir o el pago en efectivo (ajustes del local), o si el código postal de un pedido a domicilio no es de la zona de reparto. `409` si esa forma de pedir está en pausa o fuera del horario de pedidos (ver [3.11](#311-pausa-horario-y-tiempo-estimado--pedidosdisponibilidad)). Guarda `hora_estimada` y, a domicilio, `codigo_postal` |
 | `PUT` | `/pedidos/{id}` | Cambia solo lo que se envía: el paso (adelante a cualquiera de su tipo o uno atrás, ver [sección 5](#5-ciclo-de-vida-de-un-pedido)), el cobro en efectivo (cobrar o anular el cobro), la dirección o el teléfono. `400` con el motivo si el paso no es de su tipo, se vuelve más de uno, se pone `CANCELADO`, se toca el cobro de un pago con tarjeta o el pedido está cancelado. Volver un paso, cobrar y anular un cobro quedan en la auditoría. El total no se edita. **Empleados y administradores** |
 | `POST` | `/pedidos/{id}/cancelar` | Cancela con `{motivo, nota}` (`AGOTADO`, `CLIENTE_SE_HA_IDO`, `ERROR_AL_PEDIR` u `OTRO`; nota de hasta 140 caracteres) en cualquier paso antes de entregarlo. Devuelve el pago con tarjeta en Stripe; uno en efectivo ya cobrado queda `DEVUELTO` y la respuesta trae `aviso` («Devuelve 12,50 € en efectivo al cliente»), también si Stripe no lo ha podido devolver. `409` si ya está entregado o cancelado. En la auditoría. **Empleados y administradores** |
 | `GET` | `/pedidos/{id}/seguimiento?t=TOKEN` | El pedido para quien lo hizo, con el token de su enlace (o con su sesión), sin teléfono, dirección ni usuario. Sin token válido, `404`, como si no existiera. **Público** |
 | `POST` | `/pedidos/{id}/seguimiento/cancelar` | Quien hizo el pedido lo cancela con `{token}` (o con su sesión) mientras está `PENDIENTE` y dentro de los minutos de los ajustes (`cancelacionClienteMinutos`, 2 por defecto). `409` pasado ese tiempo, `404` sin token válido. En la auditoría. **Público** |
 | `GET` | `/pedidos/pendientes-efectivo` | Pedidos con pago en efectivo aún pendiente. **Empleados y administradores** |
 | `GET` | `/pedidos/mis-pedidos` | Seguimiento de los pedidos del usuario con sesión, con el token de cada enlace y hasta cuándo puede cancelarlo (`cancelable_hasta`) |
-| `GET`, `PUT`, `DELETE` | `/pedidos/disponibilidad`… | Pausa, horario y tiempo estimado de cada forma de pedir: ver [3.4.2](#342-pausa-horario-y-tiempo-estimado--pedidosdisponibilidad) |
+| `GET`, `PUT`, `DELETE` | `/pedidos/disponibilidad`… | Pausa, horario y tiempo estimado de cada forma de pedir: ver [3.11](#311-pausa-horario-y-tiempo-estimado--pedidosdisponibilidad) |
 
 Los pedidos no se borran ni se editan por partes: no hay `DELETE /pedidos/{id}` ni escritura en `/detalles_pedidos`, y la antigua `/seguimientos` (que creaba pedidos con el precio que llegara) ya no existe. La respuesta al crear un pedido lleva `token_seguimiento`, `cancelable_hasta` y `hora_estimada` (también el seguimiento y la lista de pedidos).
 
-Con `metodo_pago` `TARJETA`, el pedido lleva `pago_id` (el pago ya cobrado en Stripe) y solo se crea si `VerificacionPago` lo da por bueno ([3.4.1](#341-pago-con-tarjeta--pagos)). El `estado_pago` que mande el cliente no cuenta nunca: en efectivo queda `PENDIENTE`.
+Con `metodo_pago` `TARJETA`, el pedido lleva `pago_id` (el pago ya cobrado en Stripe) y solo se crea si `VerificacionPago` lo da por bueno ([3.10](#310-pago-con-tarjeta--pagos)). El `estado_pago` que mande el cliente no cuenta nunca: en efectivo queda `PENDIENTE`.
 
-### 3.4.1. Pago con tarjeta · `/pagos`
+### 3.10. Pago con tarjeta · `/pagos`
 
 Stripe (PaymentIntents) en **modo de pruebas**. Los datos de la tarjeta van del navegador a Stripe, nunca a BarHub; el servidor crea el intento de pago y, al crear el pedido, comprueba el pago en Stripe con la clave secreta.
 
@@ -240,9 +240,9 @@ Las claves salen de `STRIPE_SECRET_KEY` y `STRIPE_PUBLISHABLE_KEY`. Con `app.pag
 
 Si la forma de pedir se pausa (o se acaba su horario) mientras el cliente paga, el pedido no se crea: el pago se devuelve al momento y la respuesta es `409` con «El pago con tarjeta se ha devuelto». El personal no tiene pausa ni horario.
 
-### 3.4.2. Pausa, horario y tiempo estimado · `/pedidos/disponibilidad`
+### 3.11. Pausa, horario y tiempo estimado · `/pedidos/disponibilidad`
 
-`DisponibilidadPedidos` (paquete `ajustes`) dice, para cada forma de pedir, si ahora se puede pedir y cuánto se tarda. Se puede pedir si el local la acepta, no está en pausa y está dentro del horario de pedidos (hora de Madrid). La pausa y los minutos de más viven en la tabla `ritmo_pedidos`, una fila por forma de pedir; el horario, la zona de reparto y los minutos base, en los ajustes del local ([3.5.1.1](#3511-ajustes-del-local--ajustes)). Todo vale para los clientes: el personal puede crear pedidos aunque esté en pausa o fuera de horario.
+`DisponibilidadPedidos` (paquete `ajustes`) dice, para cada forma de pedir, si ahora se puede pedir y cuánto se tarda. Se puede pedir si el local la acepta, no está en pausa y está dentro del horario de pedidos (hora de Madrid). La pausa y los minutos de más viven en la tabla `ritmo_pedidos`, una fila por forma de pedir; el horario, la zona de reparto y los minutos base, en los ajustes del local ([3.12](#312-ajustes-del-local--ajustes)). Todo vale para los clientes: el personal puede crear pedidos aunque esté en pausa o fuera de horario.
 
 - **Pausa.** Con motivo (hasta 80 caracteres, lo ve el cliente) y, si se quiere, la hora de vuelta (`"21:30"`: la próxima vez que sean las 21:30). Llegada esa hora se reanuda sola, sin tarea programada: la pausa con la hora pasada ya no cuenta.
 - **Horario de pedidos.** Por día de la semana, hasta dos franjas (`13:00-16:00` y `20:00-23:30`); una franja que acaba antes de empezar sigue al día siguiente. Sin horario, se puede pedir siempre. `cierreAntesMinutos` cierra la recogida y el domicilio ese tiempo antes del final de cada franja (para que dé tiempo a hacerlos); en mesa no.
@@ -259,26 +259,7 @@ Fuera de horario o en pausa, crear el pedido o el intento de pago da `409` con e
 
 Cada cambio manda el aviso `ritmo` por `/eventos/personal`, para que la pantalla de comandas abierta en otro dispositivo lo vea.
 
-### 3.5. Caja y turnos · `/caja`
-
-| Método | Endpoint | Descripción |
-| :--- | :--- | :--- |
-| `GET` | `/caja/actual` | Estado de la caja abierta |
-| `GET` | `/caja/historial` | Histórico de turnos |
-| `POST` | `/caja/abrir` | Abre turno registrando el monto inicial. `409` si el local no usa la caja de BarHub (cobra con su TPV) |
-| `PUT` | `/caja/cerrar` | Cierra turno calculando ventas en efectivo y tarjeta, efectivo real y descuadre |
-
-### 3.5.1. Registro de jornada · `/turnos`
-
-El turno de un empleado empieza al iniciar sesión. Termina con «Terminar turno» o, si no lo pulsa, cuando ya no le queda ninguna sesión abierta: una tarea cada 5 minutos lo cierra con la hora de su última actividad real, no con la caducidad de la sesión.
-
-| Método | Endpoint | Quién | Descripción |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/turnos/actual` | Empleado o admin | Su turno en curso, o `204` si no tiene |
-| `POST` | `/turnos/terminar` | Empleado o admin | Registra la salida ahora; `409` si no hay turno abierto |
-| `GET` | `/turnos?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Admin | Turnos del rango (por defecto, los últimos 7 días; como mucho un año) |
-
-### 3.5.1.1. Ajustes del local · `/ajustes`
+### 3.12. Ajustes del local · `/ajustes`
 
 Lo que cambia de un bar a otro y el bar contesta en el formulario de alta: nombre, presentación y horario (en español, y opcionalmente en portugués e inglés), dirección, enlace de Google Maps, teléfono, correo, redes sociales, carrusel de la portada, formas de pedir (en mesa, para recoger, a domicilio), condiciones de los pedidos a domicilio (pedido mínimo, no solo bebidas y zona de reparto por códigos postales), horario de pedidos y tiempo estimado de cada forma de pedir, pago en efectivo, caja, pantalla de cocina, cuentas de cliente, colores y datos del aviso legal (titular y NIF). Es una sola fila; mientras el administrador no guarda la suya, se devuelven los del bar de demostración. Todo es público, porque sale en la web del bar.
 
@@ -288,7 +269,7 @@ Las imágenes del local se guardan en `app.upload.local` (`/data/uploads/local/`
 
 El servidor también los respeta (`ReglasDelLocal`), no solo la web: rechaza los pedidos de una forma que el local no acepta y en efectivo si solo acepta tarjeta (`400`), los pedidos a domicilio cuyos productos no llegan al mínimo o que son solo bebidas si el local lo pide (`400`, con los precios de la carta, no con los del navegador; y antes de cobrar, en el intento de pago), los pedidos a domicilio sin código postal o con uno fuera de la zona de reparto (`400`), los pedidos de clientes con la forma de pedir en pausa o fuera del horario de pedidos (`409`), el registro de clientes sin cuentas de cliente (`403`) y abrir la caja si el local cobra con su TPV (`409`). Cerrar una caja abierta se deja siempre.
 
-**Funciones.** Las partes grandes de BarHub que el local enciende o apaga están en el enumerado `Funcion` (paquete `ajustes`): pantalla de cocina, caja de BarHub, cuentas de cliente, cuenta de la mesa por comensal, stock de productos e ingredientes y proveedores. Cada una sabe su casilla de los ajustes, el motivo que se da cuando está apagada y, si la tiene, lo que necesita encendido: la cuenta por comensal necesita el pedido en mesa y los ingredientes, el stock de productos, y los ajustes no se guardan con una función encendida sin lo que necesita (`400`). `ReglasDelLocal.activa(funcion)` la consulta. Apagada, el servidor la rechaza: abrir la caja (`409`), registrarse (`403`), cobrar a un comensal (`409`) o la pantalla de stock (`409`); sin cuenta por comensal, además, el nombre del comensal de los pedidos en mesa no se guarda. La pantalla de cocina no tiene rutas propias en el servidor (lee y cambia los pedidos como el resto del personal): sin ella, la web no la abre y la sala enseña los pedidos en curso para avanzarlos. Apagar una función no borra sus datos.
+**Funciones.** Las partes grandes de BarHub que el local enciende o apaga están en el enumerado `Funcion` (paquete `ajustes`): pantalla de cocina, caja de BarHub, cuentas de cliente, cuenta de la mesa por comensal, stock de productos, ingredientes y proveedores, y mapa de mesas. El carrusel de la portada es una casilla más de los ajustes, sin reglas en el servidor. Cada una sabe su casilla de los ajustes, el motivo que se da cuando está apagada y, si la tiene, lo que necesita encendido: la cuenta por comensal necesita el pedido en mesa y los ingredientes, el stock de productos, y los ajustes no se guardan con una función encendida sin lo que necesita (`400`). `ReglasDelLocal.activa(funcion)` la consulta. Apagada, el servidor la rechaza: abrir la caja (`409`), registrarse (`403`), cobrar a un comensal (`409`), la pantalla de stock, los ingredientes, los proveedores o el plano (`409`); sin cuenta por comensal, además, el nombre del comensal de los pedidos en mesa no se guarda. La pantalla de cocina no tiene rutas propias en el servidor (lee y cambia los pedidos como el resto del personal): sin ella, la web no la abre y la sala enseña los pedidos en curso para avanzarlos. Apagar una función no borra sus datos.
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -297,7 +278,26 @@ El servidor también los respeta (`ReglasDelLocal`), no solo la web: rechaza los
 | `POST` | `/ajustes/imagenes/{hueco}` | Admin | Sube la imagen de un hueco (`logo`, `carrusel1`, `carrusel2`, `carrusel3` o `interior`), en `multipart/form-data` con la parte `file`: jpg, png o webp de hasta 5 MB, comprobando la extensión, el tipo y la firma del fichero. Borra la anterior. `404` si el hueco no existe |
 | `DELETE` | `/ajustes/imagenes/{hueco}` | Admin | Quita la imagen del hueco y borra el fichero; la web vuelve a la de demostración |
 
-### 3.5.2. Registro de auditoría · `/auditoria`
+### 3.13. Caja y turnos · `/caja`
+
+| Método | Endpoint | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/caja/actual` | Estado de la caja abierta |
+| `GET` | `/caja/historial` | Histórico de turnos |
+| `POST` | `/caja/abrir` | Abre turno registrando el monto inicial. `409` si el local no usa la caja de BarHub (cobra con su TPV) |
+| `PUT` | `/caja/cerrar` | Cierra turno calculando ventas en efectivo y tarjeta, efectivo real y descuadre |
+
+### 3.14. Registro de jornada · `/turnos`
+
+El turno de un empleado empieza al iniciar sesión. Termina con «Terminar turno» o, si no lo pulsa, cuando ya no le queda ninguna sesión abierta: una tarea cada 5 minutos lo cierra con la hora de su última actividad real, no con la caducidad de la sesión.
+
+| Método | Endpoint | Quién | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/turnos/actual` | Empleado o admin | Su turno en curso, o `204` si no tiene |
+| `POST` | `/turnos/terminar` | Empleado o admin | Registra la salida ahora; `409` si no hay turno abierto |
+| `GET` | `/turnos?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Admin | Turnos del rango (por defecto, los últimos 7 días; como mucho un año) |
+
+### 3.15. Registro de auditoría · `/auditoria`
 
 Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. Al terminar la petición, `AuditoriaInterceptor` guarda quién (de la sesión, o el nombre escrito en un login), la acción, el resultado según la respuesta (`2xx` correcto, `429` bloqueado, otros `4xx` rechazado, `5xx` error), la IP, la petición y, si el endpoint los añade con `Auditoria.objetivo()` y `Auditoria.detalle()`, sobre quién se actuó y qué cambió. Va antes que la reautenticación, así que también queda la acción que esta para. Los `403` de Spring Security por rol se anotan como `ACCESO_DENEGADO` (`AccesoDenegadoAuditado`). Cada entrada se guarda en su propia transacción y un fallo al guardarla no afecta a la respuesta. Se borran pasados `app.auditoria.dias` (365). Antes de guardarla, deja en el log la línea del SOC `evento=auditoria accion=... resultado=... ip=...`, sin usuario ni detalle ([seguridad.md](seguridad.md#5-soc-detección-y-alertas)); con Docker Compose el log va también en JSON a `/var/log/barhub/backend.log`.
 
@@ -305,7 +305,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 | :--- | :--- | :--- | :--- |
 | `GET` | `/auditoria?desde&hasta&usuario&accion&resultado&pagina&tamano` | Admin | Entradas del rango (por defecto, los últimos 7 días), de la más reciente a la más antigua, 50 por página (como mucho 100). `usuario` busca una parte del nombre sin distinguir mayúsculas |
 
-### 3.5.3. Administración · `/usuarios`, `/roles`, `/detalles_pedidos`
+### 3.16. Administración · `/usuarios`, `/roles`, `/detalles_pedidos`
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -316,7 +316,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 | `GET` | `/roles/` | Admin | Roles disponibles |
 | `GET` | `/detalles_pedidos/...` | Empleado o admin | Líneas de los pedidos, solo de lectura, también por pedido (`/detalles_pedidos/pedido/{pedidoId}`) |
 
-### 3.6. Subida de imágenes (productos y perfiles)
+### 3.17. Subida de imágenes (productos y perfiles)
 
 | Control | Detalle |
 | :--- | :--- |
@@ -328,7 +328,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 | Ruta | Normalizada y comprobada dentro de la carpeta de destino |
 | Sustitución y borrado | La imagen anterior se elimina solo tras guardar la nueva; también al borrar el registro |
 
-### 3.6.1. Avisos en tiempo real · `/eventos`
+### 3.18. Avisos en tiempo real · `/eventos`
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -337,7 +337,7 @@ Los endpoints que cambian algo importante llevan `@Auditar(AccionAuditoria.X)`. 
 
 Ver [Actualización de datos](#6-actualización-de-datos).
 
-### 3.7. Avisos de la política de seguridad de contenido · `/csp-informe`
+### 3.19. Avisos de la política de seguridad de contenido · `/csp-informe`
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -350,8 +350,8 @@ Se definen en la tabla `roles` (relación N:M con `users` mediante `user_roles`)
 | Rol | Descripción |
 | :--- | :--- |
 | `ROLE_CLIENTE` | Usuario final: carta, pedidos, seguimiento y perfil |
-| `ROLE_EMPLEADO` | Personal: comandas, mesas y sus cuentas, efectivo, caja y su turno. Verificación en dos pasos obligatoria |
-| `ROLE_ADMIN` | Gerencia: gestión completa, métricas, registro de jornada y auditoría. Verificación en dos pasos obligatoria |
+| `ROLE_EMPLEADO` | Personal: comandas, mesas y sus cuentas, efectivo, caja, pausa y minutos de los pedidos, stock, estado de los ingredientes, lista de la compra y su turno. Verificación en dos pasos obligatoria |
+| `ROLE_ADMIN` | Gerencia: gestión completa, ajustes del local, plano, proveedores, catálogo de ingredientes, QR nuevos de las mesas, métricas, registro de jornada y auditoría. Verificación en dos pasos obligatoria |
 
 `ROLE_USER` existe en el enumerado, pero no se asigna.
 
@@ -399,11 +399,11 @@ stateDiagram-v2
     COMPLETADO --> DEVUELTO: pedido cancelado
 ```
 
-Los pagos en efectivo quedan `PENDIENTE` hasta que un empleado los registra (`/pedidos/pendientes-efectivo`) y alimentan el cuadre de `/caja/cerrar`. Los pagos con tarjeta nacen `COMPLETADO`, porque el pedido solo se crea cuando Stripe ha cobrado (ver [3.4.1](#341-pago-con-tarjeta--pagos)).
+Los pagos en efectivo quedan `PENDIENTE` hasta que un empleado los registra (`/pedidos/pendientes-efectivo`) y alimentan el cuadre de `/caja/cerrar`. Los pagos con tarjeta nacen `COMPLETADO`, porque el pedido solo se crea cuando Stripe ha cobrado (ver [3.10](#310-pago-con-tarjeta--pagos)).
 
 ## 6. Actualización de datos
 
-Las pantallas con estado cambiante (comandas, mesas, pagos en efectivo y el seguimiento del cliente) se actualizan con **Server-Sent Events** (paquete `tiemporeal`). El aviso solo dice qué ha cambiado (`event: pedido` o `event: mesa` y `data: {"id": 42}`); la pantalla vuelve a pedir los datos por los endpoints de siempre, que son los que comprueban los permisos. La base de datos sigue siendo la única fuente de la verdad.
+Las pantallas con estado cambiante (comandas, sala y plano, cuentas, pagos en efectivo, stock, ingredientes, proveedores y el seguimiento del cliente con sesión) se actualizan con **Server-Sent Events** (paquete `tiemporeal`). El aviso solo dice qué ha cambiado (`event: pedido`, `mesa`, `producto`, `ingrediente`, `proveedor`, `plano` o `ritmo`, y `data: {"id": 42}`); la pantalla vuelve a pedir los datos por los endpoints de siempre, que son los que comprueban los permisos. La base de datos sigue siendo la única fuente de la verdad.
 
 ```mermaid
 sequenceDiagram
@@ -426,7 +426,7 @@ sequenceDiagram
 
 | Pieza | Detalle |
 | :--- | :--- |
-| Origen de los avisos | `AvisoDeCambios`, un `@EntityListeners` de JPA en `Pedido`, `DetallePedido` y `Mesa`, publica un `CambioEnTiempoReal` al guardar o borrar. Así sale de cualquier ruta que cambie esos datos, sin tocar cada servicio |
+| Origen de los avisos | `AvisoDeCambios`, un `@EntityListeners` de JPA en `Pedido`, `DetallePedido`, `Mesa`, `Cuenta` (avisa como `mesa`), `Zona` y `ElementoPlano` (`plano`) y `RitmoPedidos` (`ritmo`), publica un `CambioEnTiempoReal` al guardar o borrar. Así sale de cualquier ruta que cambie esos datos, sin tocar cada servicio. Los avisos de `producto`, `ingrediente` y `proveedor` los publican `StockService`, `IngredienteService` y `ProveedorService`, porque el cambio no siempre toca una entidad con escucha (unidades descontadas en bloque, por ejemplo) |
 | Envío | `EventosEnTiempoReal` lo recibe con `@TransactionalEventListener(phase = AFTER_COMMIT)`: un cambio que hace rollback no se avisa |
 | Canales | `PERSONAL` recibe todo; `CLIENTE` solo los pedidos cuyo dueño es ese usuario |
 | Sesión | Cada 25 s se manda un latido (comentario SSE, mantiene la conexión a través de proxies) y se comprueba que la sesión sigue abierta, sin contar como actividad. Al cerrar sesión (también desde otra), cambiar la contraseña, activar o quitar la verificación en dos pasos o eliminar la cuenta, el servidor corta la conexión al momento (evento `SesionRevocada`, tras confirmar la transacción); si la sesión caduca, la corta el siguiente latido |

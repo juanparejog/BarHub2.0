@@ -5,30 +5,63 @@
 <h1 align="center">BarHub 2.0 · Documentación</h1>
 
 <p align="center">
-  Plataforma digital para la gestión integral de bares y restaurantes:<br>
-  carta digital en tres idiomas, pedidos en mesa / a recoger / a domicilio con pago en efectivo o con tarjeta,<br>
-  comandas en tiempo real, control de caja, registro de jornada y auditoría.
+  Mapa de la documentación del proyecto: qué documento cubre cada tema y dónde está.<br>
+  La presentación general, la arquitectura y el arranque rápido están en el <a href="../README.md">README del repositorio</a>.
 </p>
 
 ---
 
 ## Mapa de la documentación
 
-| Documento | Para quién | Qué encontrarás |
-| :--- | :--- | :--- |
-| [producto/cliente.md](producto/cliente.md) | Clientes y evaluadores | Escanear el QR, hacer un pedido, pagar, seguirlo y gestionar la cuenta |
-| [producto/empleado.md](producto/empleado.md) | Personal de sala y cocina | Comandas, mesas, pagos en efectivo y caja |
-| [producto/admin.md](producto/admin.md) | Gerencia | Productos, usuarios, mesas, pedidos, métricas, registro de jornada y auditoría |
-| [backend.md](backend.md) | Desarrollo | Arquitectura, endpoints, roles y actualización de datos |
-| [frontend.md](frontend.md) | Desarrollo | Módulos, rutas, guardas, tiempo real, estilos e idiomas |
-| [base-de-datos.md](base-de-datos.md) | Desarrollo / BBDD | Tablas del negocio y de seguridad, relaciones y enumerados |
-| [seguridad.md](seguridad.md) | Seguridad | Prácticas aplicadas, autenticación, modelo de amenazas, pruebas dinámicas y limitaciones |
-| [auditorias.md](auditorias.md) | Calidad / seguridad | Snyk, SonarQube y SonarCloud, Trivy, Dependabot y pruebas dinámicas |
-| [evidencias/](evidencias/cierre-2.1-2026-11-28.md) | Calidad / seguridad | Resultados de las pruebas: pasada final de la 2.1, pruebas de seguridad y TLS con MariaDB |
-| [infraestructura.md](infraestructura.md) | DevOps | Docker, Caddy, CI/CD, despliegue y monitorización del servidor |
-| [../seguridad/soc/README.md](../seguridad/soc/README.md) | Seguridad / DevOps | SOC: arquitectura, reglas de alerta, avisos, panel, puesta en marcha y qué hacer con cada alerta |
-| [../seguridad/hardening/README.md](../seguridad/hardening/README.md) | DevOps | Bastionado del servidor Linux |
-| [../e2e/README.md](../e2e/README.md) | Desarrollo | Tests de extremo a extremo con Playwright: qué recorren y cómo ejecutarlos |
+### Uso de la aplicación
+
+| Documento | Contenido |
+| :--- | :--- |
+| [Primeros pasos](primeros-pasos.md) | Instalación en local con Docker, datos de demostración, primer acceso de cada rol, prueba del QR en local y recuperación de la verificación en dos pasos |
+| [Guía del cliente](producto/cliente.md) | Portada, carta (alérgenos, ingredientes, agotados), pedido en mesa por QR, para recoger o a domicilio, pago, seguimiento y cancelación, perfil, tema e idioma |
+| [Guía del empleado](producto/empleado.md) | Acceso con verificación en dos pasos y turno, sala en lista o en plano, cuentas de las mesas, cobros en efectivo, comandas y pausa de pedidos, caja, stock, ingredientes y proveedores |
+| [Guía del administrador](producto/admin.md) | Panel y tablas de gestión, ajustes y funciones del local, horario y tiempos de pedidos, plano del local, métricas, registro de jornada, auditoría y acciones protegidas |
+
+### Desarrollo
+
+| Documento | Contenido |
+| :--- | :--- |
+| [Backend](backend.md) | Stack, arquitectura en capas, referencia de la API REST con permisos, roles, ciclo de vida de los pedidos, avisos en tiempo real y calidad del código |
+| [Frontend](frontend.md) | Configuración, rutas y guardas, pantallas por área, componentes compartidos, tiempo real en el navegador, estilos, accesibilidad e idiomas |
+| [Base de datos](base-de-datos.md) | Diagrama de relaciones, tablas con sus campos, enumerados y decisiones de diseño |
+| [Pruebas E2E](../e2e/README.md) | Tests de Playwright: qué cubre cada especificación, ejecución en local y en CI, y comparación visual |
+| [`backend/`](../backend/README.md), [`frontend/`](../frontend/README.md) | Comandos de cada proyecto para desarrollar fuera de Docker |
+
+### Despliegue y operación
+
+| Documento | Contenido |
+| :--- | :--- |
+| [Infraestructura y despliegue](infraestructura.md) | Contenedores, variables de entorno, Caddy y HTTPS, acceso SSH, CI/CD y monitorización |
+| [Copias de seguridad](../infra/copias/README.md) | Copia de la base de datos y de las imágenes, comprobación, restauración y temporizador de systemd |
+| [Bastionado del servidor](../seguridad/hardening/README.md) | Script de endurecimiento de Linux: SSH, contraseñas, servicios, `auditd`, `aide` y cortafuegos |
+| [`infra/`](../infra/README.md) | Contenido de la carpeta de infraestructura |
+
+### Seguridad y calidad
+
+| Documento | Contenido |
+| :--- | :--- |
+| [Seguridad](seguridad.md) | Prácticas aplicadas, autenticación y sesiones, modelo de amenazas, pruebas dinámicas y limitaciones conocidas |
+| [SOC: detección y alertas](../seguridad/soc/README.md) | Recogida de logs, reglas de alerta, avisos, puesta en marcha y respuesta a cada alerta |
+| [Auditorías](auditorias.md) | Resultados de Snyk, SonarQube y SonarCloud, Trivy y Dependabot, con su evolución |
+| [Evidencias](evidencias/) | Resultados guardados de las pruebas de seguridad y de las pasadas finales |
+| [`SECURITY.md`](../SECURITY.md) | Política de divulgación de vulnerabilidades |
+
+### Estado del proyecto
+
+| Documento | Contenido |
+| :--- | :--- |
+| [Hoja de ruta](hoja-de-ruta.md) | Lo incluido en cada versión, lo pendiente de la 2.2 y lo previsto después |
+| [CHANGELOG](../CHANGELOG.md) | Registro de cambios por versión |
+| [`LICENSE.md`](../LICENSE.md), [`NOTICE.md`](../NOTICE.md) | Licencia y aviso legal |
+
+Las imágenes (logo, modelo entidad-relación y capturas de las guías y de las auditorías) están en [`img/`](img/).
+
+---
 
 ## Visión general
 
@@ -66,44 +99,16 @@ flowchart LR
 | :--- | :---: | :---: | :---: |
 | Ver la carta y hacer pedidos (también sin cuenta) | Sí | Sí | Sí |
 | Pagar con tarjeta (Stripe, modo de pruebas) | Sí | Sí | Sí |
-| Seguimiento de sus pedidos | Sí | — | — |
+| Seguir sus pedidos y cancelarlos en los primeros minutos (también sin cuenta) | Sí | — | — |
 | Perfil: datos, dirección, correo, contraseña, sesiones, verificación en dos pasos, descargar sus datos | Sí | Sí | Sí |
 | Eliminar su cuenta | Sí | — | — |
-| Gestionar comandas y mesas | — | Sí | Sí |
-| Registrar pagos en efectivo | — | Sí | Sí |
-| Abrir y cerrar caja | — | Sí | Sí |
+| Sala (lista o plano), reservas y cuenta de cada mesa | — | Sí | Sí |
+| Comandas, pausa de pedidos y cancelar pedidos con motivo | — | Sí | Sí |
+| Registrar cobros en efectivo, abrir y cerrar caja | — | Sí | Sí |
+| Stock, estado de los ingredientes y lista de la compra | — | Sí | Sí |
 | Terminar su turno | — | Sí | Sí |
-| CRUD de productos, usuarios, pedidos y mesas | — | — | Sí |
+| Ajustes y funciones del local, plano del local | — | — | Sí |
+| Productos, usuarios, pedidos y mesas; proveedores e ingredientes del catálogo | — | — | Sí |
 | Métricas, registro de jornada y auditoría | — | — | Sí |
 
-El personal (empleados y administrador) entra siempre con verificación en dos pasos.
-
-## Stack en una línea
-
-| Capa | Tecnología |
-| :--- | :--- |
-| Frontend | Angular 22 · TypeScript 6 · build con esbuild · tests con Vitest · español, portugués e inglés |
-| Backend | Java 21 · Spring Boot 4.2 · Gradle · JWT (`jjwt 0.13.0`) · Stripe (`stripe-java`) |
-| Base de datos | MariaDB 13, con TLS |
-| Actualización de datos | Avisos en tiempo real (Server-Sent Events); sin conexión, sondeo REST cada 5 s |
-| Contenedores | Docker multi-etapa (Gradle + Temurin, Node.js + Caddy) · Caddy como proxy con HTTPS y CSP |
-| Tests | JUnit (backend) · Vitest (frontend) · Playwright (E2E) |
-| CI/CD | GitHub Actions · SonarCloud · Docker Hub |
-| Auditoría | Snyk · SonarQube y SonarCloud · Trivy · Dependabot |
-| Monitorización | Uptime Kuma · SOC con Loki, Alloy, Alertmanager y Grafana |
-
-## Estructura de este directorio
-
-```
-docs/
-├── README.md
-├── producto/          cliente · empleado · admin
-├── backend.md
-├── frontend.md
-├── base-de-datos.md
-├── seguridad.md
-├── auditorias.md
-├── infraestructura.md
-├── evidencias/        resultados de las pruebas: pasada final, seguridad dinámica y TLS
-└── img/               logo, modelo ER y capturas de auditoría
-```
+El personal (empleados y administrador) entra siempre con verificación en dos pasos. Lo que depende de una función del local (pantalla de cocina, caja, cuentas de cliente, stock, ingredientes y proveedores, mapa de mesas) solo aparece si el bar la tiene encendida.
