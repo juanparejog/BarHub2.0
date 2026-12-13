@@ -7,8 +7,9 @@ import { RouterLink } from '@angular/router';
 import { AvisoService } from '../../../shared/avisos/aviso.service';
 import { PlanoService } from '../../../shared/plano/plano.service';
 import {
-  ElementoDelPlano, FormaMesa, Giro, LIMITES_PLANO, MesaDelPlano, NOMBRE_ELEMENTO, NOMBRE_FORMA, Plano,
-  TipoElementoPlano, ZonaPlano, ajustarAZona, cabeEnZona, hueco, mesasMontadas, nombreMesa, numeroMesa, sitioLibre
+  ElementoDelPlano, FormaMesa, Giro, LIMITES_PLANO, MesaConSillas, MesaDelPlano, NOMBRES_DE_ZONA, NOMBRE_ELEMENTO, NOMBRE_FORMA,
+  NOMBRE_TIPO_ZONA, Plano, TipoElementoPlano, TipoZona, ZonaPlano, ajustarAZona, cabeEnZona, hueco, mesaConSillas, mesasMontadas,
+  nombreMesa, numeroMesa, sitioLibre, tipoPorNombre, vistaZona
 } from '../../../shared/plano/plano';
 
 type Seleccion = { tipo: 'mesa'; cosa: MesaDelPlano } | { tipo: 'elemento'; cosa: ElementoDelPlano };
@@ -68,9 +69,10 @@ export function problemasDelPlano(plano: Plano): string[] {
 }
 
 /**
- * Editor del plano de la sala, para el administrador (función «Mapa de mesas»). Cada zona es una
- * cuadrícula en la que se añaden mesas (nuevas o de las que ya hay) y elementos fijos, se arrastran y
- * se ajustan a la rejilla. Con teclado: Tab para elegir, flechas para mover, R para girar y Supr para
+ * Editor del plano de la sala, para el administrador (función «Mapa de mesas»). El local se divide en
+ * zonas con el nombre que se quiera (Planta 1, Terraza 1...), cada una en su pestaña y dibujada como
+ * interior o como terraza. Cada zona es una cuadrícula en la que se añaden mesas (nuevas o de las que
+ * ya hay) y elementos fijos, se arrastran y se ajustan a la rejilla; una mesa se puede pasar a otra zona. Con teclado: Tab para elegir, flechas para mover, R para girar y Supr para
  * quitar. Se guarda todo el plano a la vez; si otro administrador lo ha cambiado mientras tanto, el
  * servidor no lo guarda y se avisa para recargarlo.
  */
@@ -79,7 +81,7 @@ export function problemasDelPlano(plano: Plano): string[] {
   standalone: true,
   imports: [FormsModule, RouterLink],
   templateUrl: './editor-plano.component.html',
-  styleUrls: ['./editor-plano.component.css'],
+  styleUrls: ['../../../shared/plano/plano-tablero.css', '../../../shared/plano/plano-dibujo.css', './editor-plano.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class EditorPlanoComponent implements OnInit {
@@ -93,6 +95,8 @@ export class EditorPlanoComponent implements OnInit {
   readonly nombreForma = NOMBRE_FORMA;
   readonly tiposElemento = Object.keys(NOMBRE_ELEMENTO) as TipoElementoPlano[];
   readonly formas = Object.keys(NOMBRE_FORMA) as FormaMesa[];
+  readonly nombreTipoZona = NOMBRE_TIPO_ZONA;
+  readonly tiposZona = Object.keys(NOMBRE_TIPO_ZONA) as TipoZona[];
 
   /** La copia de trabajo: se cambia en el sitio y se vuelve a poner para que se redibuje. */
   readonly plano = signal<Plano | null>(null);
@@ -105,7 +109,6 @@ export class EditorPlanoComponent implements OnInit {
   readonly zonaActiva = signal<string | null>(null);
   readonly seleccion = signal<Seleccion | null>(null);
   readonly borrandoZona = signal(false);
-  tipoNuevo: TipoElementoPlano = 'BARRA';
 
   private nuevas = 0;
   private arrastre: { cosa: MesaDelPlano | ElementoDelPlano; dx: number; dy: number } | null = null;
@@ -130,6 +133,11 @@ export class EditorPlanoComponent implements OnInit {
     return plano.mesas.filter(m => !m.zona || !claves.has(m.zona));
   });
   readonly montadas = computed(() => mesasMontadas(this.plano()?.mesas ?? []));
+  /** Nombres rápidos para la zona elegida: los de la lista que no tiene ya otra zona. */
+  readonly sugerencias = computed(() => {
+    const usados = new Set(this.zonas().map(z => z.nombre.trim().toLowerCase()));
+    return NOMBRES_DE_ZONA.filter(n => !usados.has(n.toLowerCase()));
+  });
   readonly problemas = computed(() => {
     const plano = this.plano();
     return plano ? problemasDelPlano(plano) : [];
@@ -191,21 +199,48 @@ export class EditorPlanoComponent implements OnInit {
     this.borrandoZona.set(false);
   }
 
+  /** Una zona nueva con el primer nombre libre de la lista (Planta 1, Planta 2...): se cambia en el panel. */
   anadirZona(): void {
     const plano = this.plano();
     if (!plano || plano.zonas.length >= LIMITES_PLANO.zonas) {
       return;
     }
-    const usados = new Set(plano.zonas.map(z => z.nombre.toLowerCase()));
-    let n = plano.zonas.length + 1;
-    while (usados.has(`zona ${n}`)) {
-      n++;
+    const usados = new Set(plano.zonas.map(z => z.nombre.trim().toLowerCase()));
+    let nombre: string = NOMBRES_DE_ZONA.find(n => !usados.has(n.toLowerCase())) ?? '';
+    for (let n = plano.zonas.length + 1; !nombre || usados.has(nombre.toLowerCase()); n++) {
+      nombre = `Zona ${n}`;
     }
-    const zona: ZonaPlano = { id: null, clave: `nueva-${++this.nuevas}`, nombre: `Zona ${n}`, orden: plano.zonas.length, ancho: 24, alto: 16 };
+    const zona: ZonaPlano = {
+      id: null, clave: `nueva-${++this.nuevas}`, nombre, orden: plano.zonas.length, ancho: 24, alto: 16, tipo: tipoPorNombre(nombre)
+    };
     plano.zonas.push(zona);
     this.zonaActiva.set(zona.clave);
     this.seleccion.set(null);
+    this.borrandoZona.set(false);
     this.cambiado();
+  }
+
+  /** Un nombre de la lista: si suena a exterior («Terraza 2»), la zona pasa a dibujarse como terraza. */
+  ponerNombre(zona: ZonaPlano, nombre: string): void {
+    zona.nombre = nombre;
+    zona.tipo = tipoPorNombre(nombre);
+    this.cambiado();
+  }
+
+  ponerTipo(zona: ZonaPlano, tipo: TipoZona): void {
+    if (zona.tipo !== tipo) {
+      zona.tipo = tipo;
+      this.cambiado();
+    }
+  }
+
+  esPrimera(zona: ZonaPlano): boolean {
+    return this.zonas()[0] === zona;
+  }
+
+  esUltima(zona: ZonaPlano): boolean {
+    const zonas = this.zonas();
+    return zonas[zonas.length - 1] === zona;
   }
 
   moverZona(zona: ZonaPlano, paso: -1 | 1): void {
@@ -272,20 +307,41 @@ export class EditorPlanoComponent implements OnInit {
     this.cambiado();
   }
 
-  anadirElemento(): void {
+  anadirElemento(tipo: TipoElementoPlano): void {
     const plano = this.plano();
     const zona = this.zona();
     if (!plano || !zona || plano.elementos.length >= LIMITES_PLANO.elementos) {
       return;
     }
-    const tamano = TAMANO_ELEMENTO[this.tipoNuevo];
+    const tamano = TAMANO_ELEMENTO[tipo];
     const elemento: ElementoDelPlano = {
-      id: null, zona: zona.clave, tipo: this.tipoNuevo, x: 0, y: 0,
+      id: null, zona: zona.clave, tipo, x: 0, y: 0,
       ancho: Math.min(tamano.ancho, zona.ancho), alto: Math.min(tamano.alto, zona.alto), giro: 0
     };
     plano.elementos.push(elemento);
     this.seleccionar({ tipo: 'elemento', cosa: elemento });
     this.cambiado();
+  }
+
+  /** Pasa la mesa a otra zona, al primer hueco libre, y enseña esa zona con la mesa elegida. */
+  moverAZona(mesa: MesaDelPlano, clave: string | null): void {
+    const plano = this.plano();
+    const destino = plano?.zonas.find(z => z.clave === clave);
+    if (!plano || !destino || mesa.zona === destino.clave) {
+      return;
+    }
+    mesa.zona = destino.clave;
+    this.ponerEnHueco(mesa, destino, [...plano.mesas.filter(m => m !== mesa), ...plano.elementos]);
+    this.zonaActiva.set(destino.clave);
+    this.seleccionar({ tipo: 'mesa', cosa: mesa });
+    this.cambiado();
+  }
+
+  ponerForma(mesa: MesaDelPlano, forma: FormaMesa): void {
+    if (mesa.forma !== forma) {
+      mesa.forma = forma;
+      this.cambiado();
+    }
   }
 
   private ponerEnHueco(mesa: MesaDelPlano, zona: ZonaPlano, otras: (MesaDelPlano | ElementoDelPlano)[]): void {
@@ -414,6 +470,15 @@ export class EditorPlanoComponent implements OnInit {
   sitio(cosa: MesaDelPlano | ElementoDelPlano): { x: number; y: number; ancho: number; alto: number } {
     const h = hueco(cosa);
     return { x: h.x1, y: h.y1, ancho: h.x2 - h.x1, alto: h.y2 - h.y1 };
+  }
+
+  /** La mesa con sus sillas, como la verá el camarero. */
+  dibujo(mesa: MesaDelPlano): MesaConSillas {
+    return mesaConSillas(this.sitio(mesa), mesa.forma, mesa.plazas);
+  }
+
+  vista(zona: ZonaPlano): string {
+    return vistaZona(zona);
   }
 
   nombre(mesa: MesaDelPlano): string {

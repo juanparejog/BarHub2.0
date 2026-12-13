@@ -30,7 +30,8 @@
     </div>
   </header>
 
-  <!-- BARRA DE ESTADÍSTICAS RÁPIDAS (KPIs) -->
+  <!-- BARRA DE ESTADÍSTICAS RÁPIDAS (KPIs); en el plano van como contadores en su cabecera -->
+  @if (!enMapa) {
   <section class="kpi-bar mb-4">
     <div class="kpi-card total">
       <span class="material-icons">table_restaurant</span>
@@ -61,11 +62,89 @@
       </div>
     </div>
   </section>
+  }
 
   @if (enMapa && plano) {
-    <!-- LA SALA EN PLANO: se toca una mesa para ver lo que se puede hacer con ella -->
-    <app-sala-plano [plano]="plano" [mesas]="mesas" [info]="info" [ahora]="ahora"
-      [seleccionada]="mesaElegida?.id ?? null" (elegir)="elegirMesa($event)" />
+    <!-- LA SALA EN PLANO: se toca una mesa y al lado sale lo que se puede hacer con ella -->
+    <section class="tablero tablero-sala" data-bs-theme="dark" aria-label="Sala en plano">
+      <header class="tablero-cabecera">
+        <h3 class="tablero-titulo">Sala</h3>
+        <ul class="contadores" aria-label="Mesas por estado">
+          <li data-estado="ocupada"><span class="contador-punto" aria-hidden="true"></span>{{ getCountByEstado('OCUPADA') }} Ocupadas</li>
+          <li data-estado="disponible"><span class="contador-punto" aria-hidden="true"></span>{{ getCountByEstado('DISPONIBLE') }} Libres</li>
+          <li data-estado="reservada"><span class="contador-punto" aria-hidden="true"></span>{{ getCountByEstado('RESERVADA') }} Reservadas</li>
+        </ul>
+      </header>
+      <div class="tablero-cuerpo">
+        <div class="tablero-plano">
+          <app-sala-plano [plano]="plano" [mesas]="mesas" [info]="info" [ahora]="ahora"
+            [seleccionada]="mesaElegida?.id ?? null" (elegir)="elegirMesa($event)" />
+        </div>
+
+        <aside class="panel-mesa" [class.abierto]="!!mesaElegida" aria-label="Mesa elegida">
+          @if (mesaElegida; as m) {
+            <div class="panel-contenido" data-testid="acciones-mesa" (keydown.escape)="cerrarMesaElegida()">
+              <div class="panel-cabecera">
+                <div>
+                  <h4 class="panel-titulo" id="titulo-mesa-elegida">
+                    {{ nombre(m) }}@if (zonaNombre(m); as zona) { <span class="panel-zona">({{ zona }})</span> }
+                  </h4>
+                  <p class="panel-sub" [attr.data-estado]="m.estado">
+                    <span class="contador-punto" aria-hidden="true"></span>{{ estadoCorto(m.estado) }} · {{ plazasDe(m) }} plazas
+                    @if (m.estado === 'ocupada' && tiempoDe(m)) { · {{ tiempoDe(m) }} }
+                  </p>
+                </div>
+                <button type="button" class="btn-close" (click)="cerrarMesaElegida()" aria-label="Cerrar"></button>
+              </div>
+
+              @if (m.estado === 'ocupada' && totalDe(m) !== null) {
+                <p class="panel-total">Total: <strong>{{ totalDe(m) | precio }}</strong></p>
+              }
+              @if (preparados(m) > 0) {
+                <p class="panel-aviso">
+                  <i class="bi bi-bell-fill me-1" aria-hidden="true"></i>
+                  {{ preparados(m) === 1 ? '1 pedido preparado' : preparados(m) + ' pedidos preparados' }} sin servir
+                </p>
+              }
+              @if (m.estado === 'reservada') {
+                <p class="panel-nota">{{ m.nota_reserva || 'Sin nota' }} · no admite pedidos hasta quitar la reserva</p>
+              }
+
+              @if (reservando?.id === m.id) {
+                <ng-container [ngTemplateOutlet]="formReserva" [ngTemplateOutletContext]="{ $implicit: m }"></ng-container>
+              } @else {
+                <div class="panel-acciones">
+                  @if (m.estado === 'ocupada') {
+                    <button type="button" class="btn btn-primary" (click)="abrirCuenta(m, 'cobro')">Cobrar</button>
+                    <button type="button" class="btn btn-outline-light" (click)="abrirCuenta(m)">Ver la cuenta</button>
+                  }
+                  @if (m.estado !== 'reservada') {
+                    <a class="btn btn-outline-light" [routerLink]="['/carta']" [queryParams]="{ mesa: m.id }">Añadir pedido</a>
+                  }
+                  @if (m.estado === 'ocupada') {
+                    <button type="button" class="btn btn-outline-light" (click)="abrirCuenta(m, 'mover')">Cambiar de mesa</button>
+                  }
+                  @if (m.estado === 'disponible') {
+                    <button type="button" class="btn btn-outline-light" (click)="reservarDesdePlano(m, 'reservada')">Reservar</button>
+                  }
+                  @if (m.estado === 'reservada') {
+                    <button type="button" class="btn btn-outline-light" (click)="reservarDesdePlano(m, 'disponible')">Quitar reserva</button>
+                  }
+                  <button type="button" class="btn btn-link btn-sm panel-qr" (click)="verQr(m)">
+                    <i class="bi bi-qr-code me-1" aria-hidden="true"></i>Ver el QR
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="panel-vacio">
+              <i class="bi bi-hand-index" aria-hidden="true"></i>
+              <p class="mb-0">Toca una mesa del plano para ver su estado y lo que puedes hacer con ella.</p>
+            </div>
+          }
+        </aside>
+      </div>
+    </section>
   } @else {
   <!-- GRID DE TARJETAS DE MESAS -->
   <div class="row g-4">
@@ -349,67 +428,6 @@
   </div>
 }
 
-
-<!-- Lo que se puede hacer con la mesa tocada en el plano -->
-@if (mesaElegida; as m) {
-  <div class="modal-backdrop-custom fade show" (click)="cerrarMesaElegida()" (keydown.escape)="cerrarMesaElegida()"></div>
-  <div class="modal fade show d-block" tabindex="-1" aria-modal="true" role="dialog" aria-labelledby="titulo-mesa-elegida"
-    (keydown.escape)="cerrarMesaElegida()">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content qr-modal-content" data-testid="acciones-mesa">
-        <div class="qr-modal-header">
-          <div class="d-flex align-items-center gap-2">
-            <span class="material-icons" aria-hidden="true">{{ getIconForEstado(m.estado) }}</span>
-            <h5 class="modal-title" id="titulo-mesa-elegida">{{ nombre(m) }} · {{ getLabelForEstado(m.estado) }}</h5>
-          </div>
-          <button type="button" class="btn-close-custom" (click)="cerrarMesaElegida()" aria-label="Cerrar">
-            <span class="material-icons">close</span>
-          </button>
-        </div>
-        <div class="qr-modal-body text-start">
-          <p class="small text-body-secondary mb-3">{{ describir(m) }}</p>
-          @if (reservando?.id === m.id) {
-            <ng-container [ngTemplateOutlet]="formReserva" [ngTemplateOutletContext]="{ $implicit: m }"></ng-container>
-          } @else {
-            <div class="d-grid gap-2">
-              @if (m.estado === 'ocupada') {
-                <button type="button" class="btn btn-primary" (click)="abrirCuenta(m)">
-                  <i class="bi bi-receipt me-1" aria-hidden="true"></i>Ver la cuenta
-                </button>
-                <button type="button" class="btn btn-success" (click)="abrirCuenta(m, 'cobro')">
-                  <i class="bi bi-cash-stack me-1" aria-hidden="true"></i>Cobrar
-                </button>
-              }
-              @if (m.estado !== 'reservada') {
-                <a class="btn btn-outline-primary" [routerLink]="['/carta']" [queryParams]="{ mesa: m.id }">
-                  <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Añadir pedido
-                </a>
-              }
-              @if (m.estado === 'disponible') {
-                <button type="button" class="btn btn-outline-warning" (click)="reservarDesdePlano(m, 'reservada')">
-                  <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>Reservar
-                </button>
-              }
-              @if (m.estado === 'reservada') {
-                <button type="button" class="btn btn-outline-warning" (click)="reservarDesdePlano(m, 'disponible')">
-                  <i class="bi bi-calendar-x me-1" aria-hidden="true"></i>Quitar reserva
-                </button>
-              }
-              @if (m.estado === 'ocupada') {
-                <button type="button" class="btn btn-outline-secondary" (click)="abrirCuenta(m, 'mover')">
-                  <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Cambiar de mesa
-                </button>
-              }
-              <button type="button" class="btn btn-link btn-sm" (click)="cerrarMesaElegida(); verQr(m)">
-                <i class="bi bi-qr-code me-1" aria-hidden="true"></i>Ver el QR
-              </button>
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-  </div>
-}
 
 <ng-template #formReserva let-mesa>
   <form class="reserva-form" (ngSubmit)="confirmarReserva()">

@@ -56,7 +56,7 @@
           @if (estado.cerrado === 'PAUSA') {
             <button type="button" class="btn btn-sm btn-success w-100" [disabled]="ocupado() === estado.tipo"
                     (click)="reanudar(estado)">
-              <i class="bi bi-play-fill" aria-hidden="true"></i> Reanudar {{ nombres[estado.tipo].toLowerCase() }}
+              <i class="bi bi-play-fill" aria-hidden="true"></i> Reanudar {{ nombresEnFrase[estado.tipo] }}
             </button>
           } @else if (pausa(); as p) {
             @if (p.tipo === estado.tipo) {
@@ -74,12 +74,12 @@
               </form>
             } @else {
               <button type="button" class="btn btn-sm btn-outline-warning w-100" (click)="abrirPausa(estado)">
-                <i class="bi bi-pause-fill" aria-hidden="true"></i> Pausar {{ nombres[estado.tipo].toLowerCase() }}
+                <i class="bi bi-pause-fill" aria-hidden="true"></i> Pausar {{ nombresEnFrase[estado.tipo] }}
               </button>
             }
           } @else {
             <button type="button" class="btn btn-sm btn-outline-warning w-100" (click)="abrirPausa(estado)">
-              <i class="bi bi-pause-fill" aria-hidden="true"></i> Pausar {{ nombres[estado.tipo].toLowerCase() }}
+              <i class="bi bi-pause-fill" aria-hidden="true"></i> Pausar {{ nombresEnFrase[estado.tipo] }}
             </button>
           }
         </div>

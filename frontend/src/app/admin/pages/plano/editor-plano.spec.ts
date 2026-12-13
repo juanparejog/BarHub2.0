@@ -11,7 +11,7 @@ import { EditorPlanoComponent, problemasDelPlano } from './editor-plano.componen
 function plano(): Plano {
   return {
     version: 'v1',
-    zonas: [{ id: 1, clave: '1', nombre: 'Sala', orden: 0, ancho: 10, alto: 6 }],
+    zonas: [{ id: 1, clave: '1', nombre: 'Sala', orden: 0, ancho: 10, alto: 6, tipo: 'INTERIOR' }],
     elementos: [{ id: 5, zona: '1', tipo: 'BARRA', x: 0, y: 0, ancho: 6, alto: 1, giro: 0 }],
     mesas: [
       { id: 1, numero: 1, zona: '1', x: 0, y: 2, ancho: 2, alto: 2, forma: 'CUADRADA', giro: 0, plazas: 4 },
@@ -88,13 +88,51 @@ describe('EditorPlanoComponent', () => {
     expect(editor.montadas().size).toBe(0);
   });
 
+  it('cada zona nueva sale con un nombre libre de la lista, y los de exterior se dibujan como terraza', () => {
+    const fixture = crear();
+    const editor = fixture.componentInstance;
+    editor.anadirZona();
+    editor.anadirZona();
+    expect(editor.zonas().map(z => z.nombre)).toEqual(['Sala', 'Planta 1', 'Planta 2']);
+    expect(editor.sugerencias()).not.toContain('Planta 1');
+
+    const zona = editor.zona()!;
+    editor.ponerNombre(zona, 'Terraza 1');
+    expect(zona.tipo).toBe('TERRAZA');
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelector('.zona-marco')?.getAttribute('data-tipo')).toBe('TERRAZA');
+    expect(html.querySelectorAll('.pestana-zona[role="tab"]')).toHaveLength(3);
+    editor.ponerTipo(zona, 'INTERIOR');
+    expect(zona.tipo).toBe('INTERIOR');
+  });
+
+  it('pasa una mesa a otra zona, al primer hueco libre, y enseña esa zona', () => {
+    const editor = crear().componentInstance;
+    const mesa = editor.plano()!.mesas[0];
+    editor.anadirZona();
+    const otra = editor.zona()!;
+    editor.elegirZona(editor.zonas()[0]);
+    editor.moverAZona(mesa, otra.clave);
+    expect(mesa.zona).toBe(otra.clave);
+    expect([mesa.x, mesa.y]).toEqual([0, 0]);
+    expect(editor.zona()).toBe(otra);
+    expect(editor.seleccion()?.cosa).toBe(mesa);
+  });
+
+  it('dibuja cada mesa con sus sillas', () => {
+    const fixture = crear();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelectorAll('[data-testid="mesa-editor-1"] .silla')).toHaveLength(4);
+  });
+
   it('borrar una zona deja sus mesas sin colocar y quita sus elementos', () => {
     const editor = crear().componentInstance;
     editor.anadirZona();
-    expect(editor.zonas().map(z => z.nombre)).toEqual(['Sala', 'Zona 2']);
+    expect(editor.zonas().map(z => z.nombre)).toEqual(['Sala', 'Planta 1']);
     editor.elegirZona(editor.zonas()[0]);
     editor.borrarZona();
-    expect(editor.zonas().map(z => z.nombre)).toEqual(['Zona 2']);
+    expect(editor.zonas().map(z => z.nombre)).toEqual(['Planta 1']);
     expect(editor.plano()!.elementos).toEqual([]);
     expect(editor.plano()!.mesas.every(m => m.zona === null)).toBe(true);
   });

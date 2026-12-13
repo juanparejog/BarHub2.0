@@ -1,0 +1,68 @@
+/*
+ * El tablero oscuro del plano de la sala (editor del administrador y sala del camarero): sus colores,
+ * los de cada estado de mesa y las pestañas de las zonas. El dibujo de las zonas y las mesas está en
+ * plano-dibujo.css.
+ */
+
+.tablero {
+  --tablero-fondo: #0e1828;
+  --tablero-superficie: #142235;
+  --tablero-borde: #24364f;
+  --tablero-texto: #e6edf6;
+  --tablero-tenue: #8798b0;
+  --estado-libre: #34c38f;
+  --estado-libre-fondo: #143a2e;
+  --estado-libre-texto: #9ce9c6;
+  --estado-ocupada: #f0646c;
+  --estado-ocupada-fondo: #46202a;
+  --estado-ocupada-texto: #ffb8bd;
+  --estado-reservada: #f5b83d;
+  --estado-reservada-fondo: #46380f;
+  --estado-reservada-texto: #ffdc8f;
+  --estado-elegida: #ffd43b;
+  --mesa-neutra: #6d8bb5;
+  --mesa-neutra-fondo: #1b2a40;
+  background: var(--tablero-fondo);
+  color: var(--tablero-texto);
+  border: 1px solid var(--tablero-borde);
+  border-radius: 1rem;
+}
+
+/* ---------- Pestañas de las zonas ---------- */
+
+.pestanas-zonas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  border-bottom: 1px solid var(--tablero-borde);
+}
+
+.pestana-zona {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--tablero-tenue);
+  padding: 0.55rem 0.1rem;
+  margin-bottom: -1px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pestana-zona:hover {
+  color: var(--tablero-texto);
+}
+
+.pestana-zona.activa {
+  color: var(--tablero-texto);
+  border-bottom-color: #4dabf7;
+}
+
+.pestana-zona:focus-visible {
+  outline: 2px solid #4dabf7;
+  outline-offset: 2px;
+}

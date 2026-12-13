@@ -10,6 +10,7 @@ import com.daw2.barhub.model.entity.Mesa;
 import com.daw2.barhub.model.enums.EstadoMesa;
 import com.daw2.barhub.model.enums.FormaMesa;
 import com.daw2.barhub.model.enums.TipoElementoPlano;
+import com.daw2.barhub.model.enums.TipoZona;
 import com.daw2.barhub.model.repository.MesaRepository;
 import com.daw2.barhub.service.PlanoService.ElementoDelPlano;
 import com.daw2.barhub.service.PlanoService.MesaDelPlano;
@@ -111,7 +112,7 @@ class PlanoIntegrationTest {
     }
 
     private static ZonaPlano zona(String clave, String nombre) {
-        return new ZonaPlano(null, clave, nombre, 0, 24, 16);
+        return new ZonaPlano(null, clave, nombre, 0, 24, 16, null);
     }
 
     private static MesaDelPlano colocada(Mesa mesa, String zona, int x, int y) {
@@ -129,7 +130,8 @@ class PlanoIntegrationTest {
                 colocada(una, "sala", 0, 2),
                 new MesaDelPlano(otra.getId(), null, null, "sala", 4, 2, 4, 2, FormaMesa.ALARGADA, 90, 6),
                 new MesaDelPlano(null, null, null, "terraza", 1, 1, 2, 2, FormaMesa.REDONDA, 0, 2)));
-        Plano nuevo = new Plano(antes.version(), List.of(zona("sala", "Sala"), zona("terraza", "Terraza")),
+        Plano nuevo = new Plano(antes.version(), List.of(zona("sala", "Sala"),
+                        new ZonaPlano(null, "terraza", "Terraza", 1, 24, 16, TipoZona.TERRAZA)),
                 List.of(new ElementoDelPlano(null, "sala", TipoElementoPlano.BARRA, 0, 0, 10, 1, 0)), suyas);
         String json = guardar(nuevo).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -163,6 +165,8 @@ class PlanoIntegrationTest {
 
         assertThat(guardado.version()).isNotEqualTo(antes.version());
         assertThat(guardado.zonas()).extracting(ZonaPlano::nombre).containsExactly("Sala", "Terraza");
+        // Sin tipo, la zona es interior; la terraza se dibuja como terraza
+        assertThat(guardado.zonas()).extracting(ZonaPlano::tipo).containsExactly(TipoZona.INTERIOR, TipoZona.TERRAZA);
         String sala = guardado.zonas().get(0).clave();
         assertThat(guardado.elementos()).singleElement()
                 .satisfies(e -> assertThat(e.zona()).isEqualTo(sala))
@@ -205,7 +209,7 @@ class PlanoIntegrationTest {
     void loQueNoCabeOSeMontaNoSeGuarda() throws Exception {
         mapa(true);
         String version = leer().version();
-        List<ZonaPlano> sala = List.of(new ZonaPlano(null, "s", "Sala", 0, 10, 8));
+        List<ZonaPlano> sala = List.of(new ZonaPlano(null, "s", "Sala", 0, 10, 8, null));
 
         guardar(new Plano(version, sala, List.of(), List.of(colocada(una, "s", 9, 0))))
                 .andExpect(status().isBadRequest())

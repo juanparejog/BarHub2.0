@@ -1,28 +1,76 @@
+.editor-barra {
+  padding: 0.5rem 1.25rem 0;
+}
+
+.nueva-zona {
+  color: #74c0fc;
+}
+
+.nueva-zona:disabled {
+  opacity: 0.4;
+}
+
+.editor-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+}
+
+.editor-lienzo {
+  padding: 1rem 1.25rem 1.25rem;
+  min-width: 0;
+}
+
+/* ---------- Añadir ---------- */
+
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.herramienta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--tablero-superficie);
+  color: var(--tablero-texto);
+  border: 1px solid var(--tablero-borde);
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.7rem;
+}
+
+.herramienta:hover {
+  border-color: #3a5172;
+}
+
+.herramienta.principal {
+  background: #1971c2;
+  border-color: #1971c2;
+  color: #fff;
+}
+
+.herramienta.principal:hover {
+  background: #1864ab;
+}
+
+.herramienta:focus-visible {
+  outline: 2px solid #4dabf7;
+  outline-offset: 2px;
+}
+
+/* ---------- El plano de la zona ---------- */
+
 .lienzo-editor {
-  background: var(--bs-tertiary-bg);
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.75rem;
-  padding: 0.5rem;
   overflow: auto;
 }
 
 .svg-editor {
-  display: block;
-  width: 100%;
-  min-width: 480px;
-  max-height: 72vh;
+  max-width: 100%;
+  min-width: 420px;
+  margin-inline: auto;
   touch-action: none;
-  user-select: none;
-}
-
-.suelo {
-  fill: var(--bs-body-bg);
-}
-
-.rejilla-linea {
-  fill: none;
-  stroke: var(--bs-border-color);
-  stroke-width: 0.04;
 }
 
 .elemento,
@@ -31,76 +79,171 @@
   outline: none;
 }
 
-.elemento rect {
-  fill: #adb5bd;
-  stroke: #6c757d;
-  stroke-width: 0.05;
+.elemento.elegida rect,
+.elemento:focus-visible rect {
+  stroke: var(--estado-elegida);
+  stroke-width: 0.12;
 }
 
-.elemento[data-tipo='BARRA'] rect {
-  fill: #8d6e63;
-  stroke: #5d4037;
-}
-
-.elemento[data-tipo='PUERTA'] rect {
-  fill: #e9ecef;
-  stroke-dasharray: 0.2 0.12;
-}
-
-.elemento[data-tipo='PARED'] rect {
-  fill: #495057;
-}
-
-.elemento-texto {
-  font-size: 0.42px;
-  fill: #fff;
-  text-anchor: middle;
-  dominant-baseline: central;
-  font-weight: 600;
-  pointer-events: none;
-}
-
-.elemento[data-tipo='PUERTA'] .elemento-texto {
-  fill: #495057;
-}
-
-.mesa-forma {
-  fill: #e7f5ff;
-  stroke: #1c7ed6;
-  stroke-width: 0.08;
-}
-
-.mesa-numero {
-  font-size: 0.62px;
-  font-weight: 700;
-  text-anchor: middle;
-  dominant-baseline: central;
-  fill: #212529;
-  pointer-events: none;
-}
-
-.mesa-plazas {
-  font-size: 0.3px;
-  text-anchor: middle;
-  dominant-baseline: central;
-  fill: #495057;
-  pointer-events: none;
-}
-
-.mesa-editor.montada .mesa-forma {
-  fill: #ffe3e3;
-  stroke: #c92a2a;
+.mesa-editor.montada .mesa-cuerpo {
+  fill: var(--estado-ocupada-fondo);
+  stroke: var(--estado-ocupada);
   stroke-dasharray: 0.15 0.1;
 }
 
-.seleccionado rect,
-.seleccionado .mesa-forma,
-.elemento:focus-visible rect,
-.mesa-editor:focus-visible .mesa-forma {
-  stroke: #f08c00;
-  stroke-width: 0.16;
+.mesa-editor.montada .silla {
+  fill: var(--estado-ocupada);
 }
 
-.lista-zonas li + li {
-  margin-top: 0.25rem;
+.ayuda-editor {
+  color: var(--tablero-tenue);
+  font-size: 0.82rem;
+  margin: 0.75rem 0 0;
+  text-align: center;
+}
+
+.editor-vacio {
+  color: var(--tablero-tenue);
+  border: 1px dashed var(--tablero-borde);
+  border-radius: 0.75rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+/* ---------- Panel de la derecha ---------- */
+
+.editor-panel {
+  border-left: 1px solid var(--tablero-borde);
+  background: var(--tablero-superficie);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.panel-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.panel-titulo {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.panel-subtitulo {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tablero-tenue);
+  margin: 0 0 0.4rem;
+}
+
+.editor-panel .form-label {
+  font-size: 0.8rem;
+  color: var(--tablero-tenue);
+  margin-bottom: 0.25rem;
+}
+
+.panel-nota {
+  font-size: 0.82rem;
+  color: var(--tablero-tenue);
+  margin: 0;
+}
+
+.panel-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.panel-acciones.dos > * {
+  flex: 1 1 0;
+}
+
+.editor-panel .btn-outline-light {
+  --bs-btn-color: var(--tablero-texto);
+  --bs-btn-border-color: var(--tablero-borde);
+  --bs-btn-hover-bg: rgba(255, 255, 255, 0.06);
+  --bs-btn-hover-color: var(--tablero-texto);
+  --bs-btn-hover-border-color: #3a5172;
+  --bs-btn-disabled-color: var(--tablero-tenue);
+  --bs-btn-disabled-border-color: var(--tablero-borde);
+}
+
+/* Botones de una sola elección (forma de la mesa, interior o terraza) */
+.segmentado {
+  display: flex;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.segmentado button {
+  flex: 1 1 0;
+  background: none;
+  border: 0;
+  color: var(--tablero-tenue);
+  font-size: 0.82rem;
+  padding: 0.35rem 0.4rem;
+}
+
+.segmentado button + button {
+  border-left: 1px solid var(--tablero-borde);
+}
+
+.segmentado button.activo {
+  background: #1971c2;
+  color: #fff;
+}
+
+.segmentado button:focus-visible {
+  outline: 2px solid #4dabf7;
+  outline-offset: -2px;
+}
+
+.sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+}
+
+.sugerencia {
+  background: none;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 999px;
+  color: var(--tablero-tenue);
+  font-size: 0.78rem;
+  padding: 0.15rem 0.6rem;
+}
+
+.sugerencia:hover {
+  color: var(--tablero-texto);
+  border-color: #3a5172;
+}
+
+.sugerencia:focus-visible {
+  outline: 2px solid #4dabf7;
+  outline-offset: 1px;
+}
+
+@media (max-width: 991.98px) {
+  .editor-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-panel {
+    border-left: 0;
+    border-top: 1px solid var(--tablero-borde);
+    border-radius: 0 0 1rem 1rem;
+  }
+}
+
+.tablero {
+  overflow: hidden;
 }

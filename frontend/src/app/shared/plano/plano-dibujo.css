@@ -1,0 +1,196 @@
+/*
+ * Cómo se dibuja el plano, igual en el editor del administrador y en la sala del camarero: cada zona en
+ * su panel (interior en tono cálido, terraza con baldosas y valla) y cada mesa con sus sillas, de un
+ * color por estado. Todo va en casillas de la cuadrícula (SVG). Los colores salen de plano-tablero.css.
+ */
+
+/* ---------- Zonas ---------- */
+
+.svg-zona {
+  display: block;
+  height: auto;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.zona-marco {
+  stroke-width: 0.06;
+}
+
+.zona-marco[data-tipo='INTERIOR'] {
+  fill: #2a2119;
+  stroke: #5b4630;
+}
+
+.zona-marco[data-tipo='TERRAZA'] {
+  fill: #1a2638;
+  stroke: #46597a;
+  stroke-width: 0.16;
+  stroke-dasharray: 0.62 0.1;
+}
+
+.zona-baldosa {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.05);
+  stroke-width: 0.04;
+}
+
+.zona-titulo {
+  fill: var(--tablero-tenue);
+  font-size: 0.5px;
+  font-weight: 600;
+  letter-spacing: 0.06px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.punto-rejilla {
+  fill: rgba(255, 255, 255, 0.16);
+}
+
+/* ---------- Elementos fijos ---------- */
+
+.elemento rect {
+  fill: #2c3a50;
+  stroke: #4a5d7a;
+  stroke-width: 0.05;
+}
+
+.elemento[data-tipo='BARRA'] rect {
+  fill: rgba(167, 123, 84, 0.18);
+  stroke: #a77b54;
+  stroke-width: 0.08;
+}
+
+.elemento[data-tipo='PUERTA'] rect {
+  fill: none;
+  stroke: var(--tablero-tenue);
+  stroke-dasharray: 0.2 0.12;
+}
+
+.elemento[data-tipo='PARED'] rect {
+  fill: #3b4a61;
+  stroke: none;
+}
+
+.elemento-texto {
+  font-size: 0.38px;
+  fill: var(--tablero-tenue);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.elemento[data-tipo='BARRA'] .elemento-texto {
+  fill: #d4a982;
+}
+
+/* ---------- Mesas ---------- */
+
+.mesa {
+  outline: none;
+  transition: opacity 0.15s ease;
+}
+
+.mesa-cuerpo {
+  fill: var(--mesa-neutra-fondo);
+  stroke: var(--mesa-neutra);
+  stroke-width: 0.07;
+}
+
+.silla {
+  fill: var(--mesa-neutra);
+}
+
+.mesa-numero {
+  font-size: 0.5px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--tablero-texto);
+  pointer-events: none;
+}
+
+.mesa-detalle {
+  font-size: 0.27px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--tablero-tenue);
+  pointer-events: none;
+}
+
+.mesa[data-estado='disponible'] .mesa-cuerpo {
+  fill: var(--estado-libre-fondo);
+  stroke: var(--estado-libre);
+}
+
+.mesa[data-estado='disponible'] .silla {
+  fill: var(--estado-libre);
+}
+
+.mesa[data-estado='disponible'] .mesa-detalle {
+  fill: var(--estado-libre-texto);
+}
+
+.mesa[data-estado='ocupada'] .mesa-cuerpo {
+  fill: var(--estado-ocupada-fondo);
+  stroke: var(--estado-ocupada);
+}
+
+.mesa[data-estado='ocupada'] .silla {
+  fill: var(--estado-ocupada);
+}
+
+.mesa[data-estado='ocupada'] .mesa-detalle {
+  fill: var(--estado-ocupada-texto);
+}
+
+.mesa[data-estado='reservada'] .mesa-cuerpo {
+  fill: var(--estado-reservada-fondo);
+  stroke: var(--estado-reservada);
+}
+
+.mesa[data-estado='reservada'] .silla {
+  fill: var(--estado-reservada);
+}
+
+.mesa[data-estado='reservada'] .mesa-detalle {
+  fill: var(--estado-reservada-texto);
+}
+
+.mesa:hover .mesa-cuerpo {
+  stroke-width: 0.11;
+}
+
+.mesa.elegida .mesa-cuerpo,
+.mesa:focus-visible .mesa-cuerpo {
+  stroke: var(--estado-elegida);
+  stroke-width: 0.12;
+  filter: drop-shadow(0 0 0.12px var(--estado-elegida));
+}
+
+.mesa.apagada {
+  opacity: 0.22;
+}
+
+.marca-preparado circle {
+  fill: #f59f00;
+  stroke: var(--tablero-fondo);
+  stroke-width: 0.06;
+}
+
+.marca-preparado text {
+  font-size: 0.26px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #1f1300;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesa {
+    transition: none;
+  }
+}

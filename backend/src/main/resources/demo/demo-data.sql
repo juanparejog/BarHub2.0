@@ -11,7 +11,7 @@ INSERT INTO mesas (codigoQR, numero, estado, created_at, updated_at) VALUES ('QR
 
 -- Plano de la sala de ejemplo (sale con «Mapa de mesas» encendido en los ajustes)
 INSERT INTO zonas (nombre, orden, ancho, alto) VALUES ('Sala', 0, 24, 16);
-INSERT INTO zonas (nombre, orden, ancho, alto) VALUES ('Terraza', 1, 16, 10);
+INSERT INTO zonas (nombre, orden, ancho, alto, tipo) VALUES ('Terraza', 1, 16, 10, 'TERRAZA');
 INSERT INTO elementos_plano (zona_id, tipo, x, y, ancho, alto, giro) VALUES ((SELECT id FROM zonas WHERE nombre = 'Sala'), 'BARRA', 0, 0, 10, 2, 0);
 INSERT INTO elementos_plano (zona_id, tipo, x, y, ancho, alto, giro) VALUES ((SELECT id FROM zonas WHERE nombre = 'Sala'), 'PUERTA', 20, 15, 3, 1, 0);
 INSERT INTO elementos_plano (zona_id, tipo, x, y, ancho, alto, giro) VALUES ((SELECT id FROM zonas WHERE nombre = 'Sala'), 'COLUMNA', 11, 8, 1, 1, 0);

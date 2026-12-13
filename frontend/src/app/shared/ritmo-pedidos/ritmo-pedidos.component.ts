@@ -14,6 +14,13 @@ const NOMBRES: Readonly<Record<FormaDePedir, string>> = {
   DOMICILIO: 'A domicilio'
 };
 
+/** El nombre dentro de una frase («Pausar en mesa (QR)»): con toLowerCase() salía «(qr)». */
+const NOMBRES_EN_FRASE: Readonly<Record<FormaDePedir, string>> = {
+  MESA: 'en mesa (QR)',
+  RECOGER: 'para recoger',
+  DOMICILIO: 'a domicilio'
+};
+
 const ICONOS: Readonly<Record<FormaDePedir, string>> = {
   MESA: 'bi-shop',
   RECOGER: 'bi-bag-check-fill',
@@ -82,6 +89,7 @@ export class RitmoPedidosComponent {
   readonly pausa = signal<{ tipo: FormaDePedir; motivo: string; hasta: string } | null>(null);
 
   readonly nombres = NOMBRES;
+  readonly nombresEnFrase = NOMBRES_EN_FRASE;
   readonly iconos = ICONOS;
   readonly claseTipo = claseTipo;
   readonly paso = PASO_MINUTOS;

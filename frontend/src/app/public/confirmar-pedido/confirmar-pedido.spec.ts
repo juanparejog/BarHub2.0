@@ -24,6 +24,8 @@ describe('ConfirmarPedidoComponent', () => {
   let exito: ReturnType<typeof vi.fn>;
   /** Ajustes del local que devuelve el servicio: null salvo en las pruebas que los necesitan. */
   let ajustes: Record<string, unknown> | null;
+  /** Cómo están las formas de pedir (GET /pedidos/disponibilidad): vacío salvo en las pruebas que lo necesitan. */
+  let estados: Record<string, unknown>[];
 
   function crear(configuracion: ConfiguracionPago): ConfirmarPedidoComponent {
     const componente = new ConfirmarPedidoComponent(
@@ -31,12 +33,14 @@ describe('ConfirmarPedidoComponent', () => {
       { navigate: vi.fn().mockResolvedValue(true) } as any,
       {
         t: (clave: string) => clave, idioma: () => 'es', precio: (valor: number) => `${valor} €`,
-        delServidor: (mensaje: string, clave: string) => mensaje || clave
+        delServidor: (mensaje: string, clave: string) => mensaje || clave,
+        fecha: (valor: number, opciones: Intl.DateTimeFormatOptions) =>
+          new Intl.DateTimeFormat('es-ES', { ...opciones, timeZone: 'UTC' }).format(new Date(valor))
       } as any,
       { configuracion: () => of(configuracion), crearIntento, cargarStripe: vi.fn() } as any,
       { exito, error: vi.fn() } as any,
       { obtener: () => of(ajustes) } as any,
-      { estados: () => of([]) } as any
+      { estados: () => of(estados) } as any
     );
     vi.spyOn(componente, 'generarTicketPDF').mockImplementation(() => undefined);
     vi.spyOn(componente, 'showToastMessage').mockImplementation(() => undefined);
@@ -61,6 +65,7 @@ describe('ConfirmarPedidoComponent', () => {
     confirmCardPayment = vi.fn().mockResolvedValue({ paymentIntent: { id: 'pi_123', status: 'succeeded' } });
     exito = vi.fn();
     ajustes = null;
+    estados = [];
   });
 
   afterEach(() => {
@@ -250,6 +255,33 @@ describe('ConfirmarPedidoComponent', () => {
     componente.metodoPago = 'efectivo';
     await componente.finalizarPedido();
     expect(enviado().tipo_pedido).toBe('DOMICILIO');
+  });
+
+  it('enseña la hora a la que estará el pedido, no los minutos, y la pone al día mientras se espera', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-12T15:00:10Z'));
+      estados = [{ tipo: 'RECOGER', admite: true, abierto: true, minutos: 20 }];
+      const componente = crear({ tarjeta: false, clavePublica: null, pruebas: true });
+      expect(componente.horaEstimada).toBe('15:20');
+
+      vi.advanceTimersByTime(60_000);
+      expect(componente.horaEstimada).toBe('15:21');
+
+      componente.ngOnDestroy();
+      vi.advanceTimersByTime(60_000);
+      expect(componente.horaEstimada).toBe('15:21');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sin estimación del local, o si ahora no se puede pedir, no se enseña hora', () => {
+    estados = [{ tipo: 'RECOGER', admite: true, abierto: true, minutos: null }];
+    expect(crear({ tarjeta: false, clavePublica: null, pruebas: true }).horaEstimada).toBeNull();
+
+    estados = [{ tipo: 'RECOGER', admite: true, abierto: false, minutos: 20 }];
+    expect(crear({ tarjeta: false, clavePublica: null, pruebas: true }).horaEstimada).toBeNull();
   });
 
   describe('en la mesa', () => {

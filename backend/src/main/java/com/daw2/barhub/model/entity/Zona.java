@@ -1,9 +1,12 @@
 package com.daw2.barhub.model.entity;
 
+import com.daw2.barhub.model.enums.TipoZona;
 import com.daw2.barhub.tiemporeal.AvisoDeCambios;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -14,8 +17,9 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 /**
- * Una zona del plano de la sala (Sala, Terraza, Barra...). Cada zona es una cuadricula de
- * {@code ancho} x {@code alto} casillas en la que se colocan sus mesas y sus elementos fijos.
+ * Una zona del plano de la sala, con el nombre que quiera el bar (Planta 1, Planta 2, Terraza 1...).
+ * Cada zona es una cuadricula de {@code ancho} x {@code alto} casillas en la que se colocan sus mesas y
+ * sus elementos fijos.
  */
 @Getter
 @Setter
@@ -44,4 +48,13 @@ public class Zona {
     @ColumnDefault("16")
     @Column(nullable = false)
     private int alto = 16;
+
+    /**
+     * Interior o terraza: solo cambia como se dibuja. Las zonas de antes de tenerlo quedan como interior
+     * al arrancar (la columna se crea con ese valor).
+     */
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'INTERIOR'")
+    @Column(nullable = false, length = 10)
+    private TipoZona tipo = TipoZona.INTERIOR;
 }

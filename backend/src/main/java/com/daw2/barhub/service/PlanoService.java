@@ -10,6 +10,7 @@ import com.daw2.barhub.model.entity.Zona;
 import com.daw2.barhub.model.enums.EstadoMesa;
 import com.daw2.barhub.model.enums.FormaMesa;
 import com.daw2.barhub.model.enums.TipoElementoPlano;
+import com.daw2.barhub.model.enums.TipoZona;
 import com.daw2.barhub.model.repository.ElementoPlanoRepository;
 import com.daw2.barhub.model.repository.MesaRepository;
 import com.daw2.barhub.model.repository.ZonaRepository;
@@ -62,9 +63,11 @@ public class PlanoService {
 
     /**
      * Una zona del plano. {@code clave} es como la nombran sus mesas y elementos: el id para las que ya
-     * estan guardadas y cualquier texto («nueva-1») para las nuevas.
+     * estan guardadas y cualquier texto («nueva-1») para las nuevas. {@code tipo} solo cambia como se
+     * dibuja; si no viene, interior.
      */
-    public record ZonaPlano(Long id, String clave, String nombre, Integer orden, Integer ancho, Integer alto) {
+    public record ZonaPlano(Long id, String clave, String nombre, Integer orden, Integer ancho, Integer alto,
+                            TipoZona tipo) {
     }
 
     /** Un elemento fijo en la zona {@code zona} (su clave). */
@@ -197,6 +200,7 @@ public class PlanoService {
             zona.setOrden(orden++);
             zona.setAncho(z.ancho());
             zona.setAlto(z.alto());
+            zona.setTipo(z.tipo() == null ? TipoZona.INTERIOR : z.tipo());
             zonaDeClave.put(clave(z), zonaRepository.saveAndFlush(zona));
         }
 
@@ -431,7 +435,7 @@ public class PlanoService {
                 .thenComparing(Mesa::getId));
 
         List<ZonaPlano> zonasPlano = zonas.stream().map(z -> new ZonaPlano(z.getId(), String.valueOf(z.getId()),
-                z.getNombre(), z.getOrden(), z.getAncho(), z.getAlto())).toList();
+                z.getNombre(), z.getOrden(), z.getAncho(), z.getAlto(), z.getTipo())).toList();
         List<ElementoDelPlano> elementosPlano = elementos.stream().map(e -> new ElementoDelPlano(e.getId(),
                 String.valueOf(e.getZona().getId()), e.getTipo(), e.getX(), e.getY(), e.getAncho(), e.getAlto(),
                 e.getGiro())).toList();
@@ -445,7 +449,8 @@ public class PlanoService {
     static String huella(List<ZonaPlano> zonas, List<ElementoDelPlano> elementos, List<MesaDelPlano> mesas) {
         StringBuilder texto = new StringBuilder();
         zonas.forEach(z -> texto.append("z|").append(z.id()).append('|').append(z.nombre()).append('|')
-                .append(z.orden()).append('|').append(z.ancho()).append('|').append(z.alto()).append('\n'));
+                .append(z.orden()).append('|').append(z.ancho()).append('|').append(z.alto()).append('|').append(z.tipo())
+                .append('\n'));
         elementos.forEach(e -> texto.append("e|").append(e.id()).append('|').append(e.zona()).append('|')
                 .append(e.tipo()).append('|').append(e.x()).append('|').append(e.y()).append('|').append(e.ancho())
                 .append('|').append(e.alto()).append('|').append(e.giro()).append('\n'));

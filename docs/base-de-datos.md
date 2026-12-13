@@ -110,9 +110,10 @@ Con la función **Mapa de mesas**. Se guardan todas a la vez desde el editor (`P
 | Campo | Tipo | Descripción |
 | :--- | :--- | :--- |
 | `zonas.id` | `bigint` PK | Identificador |
-| `zonas.nombre` | `varchar(30)`, único | Sala, Terraza… |
+| `zonas.nombre` | `varchar(30)`, único | El que quiera el bar: Planta 1, Terraza 1… |
 | `zonas.orden` | `int` | Orden de las pestañas |
 | `zonas.ancho`, `zonas.alto` | `int` (`24` y `16`) | Tamaño en casillas, de 6×4 a 40×30 |
+| `zonas.tipo` | `enum` (`INTERIOR`) | Cómo se dibuja: `INTERIOR` o `TERRAZA` |
 | `elementos_plano.id` | `bigint` PK | Identificador |
 | `elementos_plano.zona_id` | `bigint` FK → `zonas.id` | Su zona |
 | `elementos_plano.tipo` | `varchar(10)` | `BARRA`, `PUERTA`, `PARED` o `COLUMNA` |
@@ -352,6 +353,7 @@ Se guardan con su nombre (`@Enumerated(EnumType.STRING)`), salvo `users.tipo_viv
 | `mesas.estado` | `DISPONIBLE`, `RESERVADA` (`OCUPADA` existe en la API, calculado por la cuenta) |
 | `mesas.forma` | `CUADRADA`, `REDONDA`, `ALARGADA` |
 | `elementos_plano.tipo` | `BARRA`, `PUERTA`, `PARED`, `COLUMNA` |
+| `zonas.tipo` | `INTERIOR`, `TERRAZA` |
 | `productos.tipo_producto` | `BEBIDA`, `ENTRANTE`, `TAPA`, `POSTRE` |
 | `ingredientes.estado` | `DISPONIBLE`, `QUEDA_POCO`, `AGOTADO` |
 | `producto_alergenos.alergeno` | `GLUTEN`, `CRUSTACEOS`, `HUEVOS`, `PESCADO`, `CACAHUETES`, `SOJA`, `LACTEOS`, `FRUTOS_DE_CASCARA`, `APIO`, `MOSTAZA`, `SESAMO`, `SULFITOS`, `ALTRAMUCES`, `MOLUSCOS` |

@@ -134,7 +134,7 @@ sequenceDiagram
 | `contacto` | Formulario e información de contacto | Todos |
 | `politica-privacidad`, `terminos-condiciones` | Páginas legales | Todos |
 | `gestionar-comandas` | Comandas con actualización automática. Arriba, «Pedidos ahora» (`<app-ritmo-pedidos>`) para pausar cada forma de pedir y sumar minutos; cada comanda dice para cuándo es («→ 21:40», y «PARA LAS 21:40» en la impresa) | Empleado |
-| `gestionar-mesas-empleado` | Estado de las mesas, en tarjetas o, con el mapa de mesas, en plano (`<app-sala-plano>`, SVG sin librerías: color e icono por estado, nota de la reserva, tiempo abierta y total, marca de preparado sin servir, pestañas por zona). Al tocar una mesa, un diálogo con sus acciones (cuenta, cobrar, añadir pedido, reservar, cambiar de mesa, QR). La vista se guarda en `barhub.vistaMesas`; en el móvil empieza en lista | Empleado |
+| `gestionar-mesas-empleado` | Estado de las mesas, en tarjetas o, con el mapa de mesas, en plano (`<app-sala-plano>`, SVG sin librerías, en un tablero oscuro: mapa general con todas las zonas y una pestaña por zona, mesas con sus sillas y un color por estado, nota de la reserva, tiempo abierta, marca de preparado sin servir, resaltar por estado y acercar o alejar). Al tocar una mesa, un panel al lado (abajo en el móvil) con sus datos y sus acciones (cobrar, cuenta, añadir pedido, reservar, cambiar de mesa, QR). Los colores del tablero están en `shared/plano/plano-tablero.css` y el dibujo, igual que en el editor, en `plano-dibujo.css`. La vista se guarda en `barhub.vistaMesas`; en el móvil empieza en lista | Empleado |
 | `gestionar-pagos-efectivo` | Registro de pagos en efectivo | Empleado |
 | `gestionar-caja` | Apertura, arqueo y cierre, e historial por semana, mes o año con sus totales | Empleado |
 
@@ -149,7 +149,7 @@ sequenceDiagram
 | `pedidos` | `gestionar-pedidos`, `editar-pedidos`, `ver-pedido` | Control general de pedidos |
 | `detalles_pedidos` | `gestionar-detalles`, `editar-detalles`, `ver-detalle` | Líneas de cada pedido |
 | `mesas` | `gestionar-mesas`, `editar-mesas`, `ver-mesa` | Mesas, con su número visible y su estado |
-| `plano` | `editor-plano` | Plano del local por zonas: mesas y elementos fijos que se arrastran ajustados a la rejilla o se mueven con el teclado, propiedades de cada uno y guardado de todo a la vez con la versión leída (`PlanoService`, `shared/plano`). Solo con el mapa de mesas encendido |
+| `plano` | `editor-plano` | Plano del local por zonas con nombre libre (Planta 1, Terraza 1…), en pestañas, cada una interior o terraza: mesas (con sus sillas, `mesaConSillas`) y elementos fijos que se arrastran ajustados a la rejilla o se mueven con el teclado, propiedades de cada uno y guardado de todo a la vez con la versión leída (`PlanoService`, `shared/plano`). Solo con el mapa de mesas encendido |
 | `usuarios` | `gestionar-usuarios`, `editar-usuarios`, `ver-usuario` | Cuentas, roles y permisos |
 | `metricas` | — | Estadísticas y rendimiento del negocio |
 | `registro-jornada` | — | Entradas, salidas y horas del personal, con rangos rápidos y una tarjeta por empleado |

@@ -110,6 +110,7 @@ export const EN: Record<Clave, string> = {
   'carta.domicilio.cpEnZona': 'We deliver to your postcode.',
   'carta.falta.cp': 'enter a postcode in our delivery area',
   'confirmar.exito.horaEstimada': 'Estimated time',
+  'confirmar.horaEstimada': 'Estimated time: {hora}',
   'confirmar.toast.cerrado': 'This order cannot be placed right now. Go back to the menu to see when you can order.',
   'seguimiento.horaEstimada': 'Estimated time: {hora}',
   'domicilio.minimo': 'Minimum order for delivery: {minimo}. You need {falta} more.',

@@ -116,16 +116,18 @@ El botón **Ver QR de Mesa** muestra el código QR de cada mesa, que los cliente
 
 ### 2.4. Sala en plano
 
-Si el local tiene encendido el **Mapa de mesas** y el administrador ha dibujado el plano, arriba sale **Plano / Lista**. En **Plano** cada mesa está en su sitio, por zonas (una pestaña por zona, con un número si alguna mesa tiene algo preparado sin servir), con su color y su icono:
+Si el local tiene encendido el **Mapa de mesas** y el administrador ha dibujado el plano, arriba sale **Plano / Lista**. En **Plano** se ve la sala en un tablero, con cuántas mesas hay ocupadas, libres y reservadas. **Mapa general** enseña todas las zonas a la vez (Planta 1, Terraza 1…) y cada zona tiene además su pestaña, con un número si alguna mesa tiene algo preparado sin servir. Cada mesa está en su sitio, con sus sillas y su color:
 
-| Estado | Qué enseña |
-| :--- | :--- |
-| **Disponible** | Solo el número |
-| **Reservada** | La nota de la reserva |
-| **Ocupada** | El tiempo que lleva abierta la cuenta y el total |
-| **Preparado sin servir** | Una marca en la esquina de la mesa |
+| Estado | Color | Qué enseña |
+| :--- | :--- | :--- |
+| **Libre** | Verde | «Libre» |
+| **Reservada** | Ámbar | La nota de la reserva |
+| **Ocupada** | Rojo | El tiempo que lleva abierta la cuenta (y el total, si la mesa es larga) |
+| **Preparado sin servir** | — | Una marca naranja en la esquina de la mesa |
 
-Al tocar una mesa (o con el tabulador e Intro) salen sus acciones: **Ver la cuenta**, **Cobrar**, **Añadir pedido** (abre la carta con la mesa elegida), **Reservar** (pide la nota) o **Quitar reserva**, **Cambiar de mesa** y **Ver el QR**. El plano se actualiza solo, como la lista. Las mesas que el administrador no ha colocado salen debajo, como botones.
+Debajo, **Libres**, **Ocupadas** y **Reservadas** resaltan solo las mesas de ese estado, y **−** / **+** alejan o acercan el plano.
+
+Al tocar una mesa (o con el tabulador e Intro), a la derecha (abajo en el móvil) salen su zona, sus plazas, el tiempo y el total de la cuenta, y sus acciones: **Cobrar**, **Ver la cuenta**, **Añadir pedido** (abre la carta con la mesa elegida), **Reservar** (pide la nota) o **Quitar reserva**, **Cambiar de mesa** y **Ver el QR**. El plano se actualiza solo, como la lista. Las mesas que el administrador no ha colocado salen debajo, como botones.
 
 **Lista** es la vista de tarjetas de siempre. La elegida se recuerda en ese navegador; en el móvil se empieza en la lista, que también es la que se usa con un lector de pantalla si se prefiere.
 

@@ -103,7 +103,7 @@ El QR de cada mesa lleva su id y su token (`/carta?mesa=ID&t=TOKEN`). Un pedido 
 
 ### 3.2.0. Plano del local · `/plano`
 
-Función **Mapa de mesas** (`PlanoService`); apagada, `/plano` responde `409` con el motivo y el plano se guarda. El plano son las zonas (`zonas`: nombre único de hasta 30 caracteres, orden y tamaño en casillas, de 6×4 a 40×30), los elementos fijos (`elementos_plano`: `BARRA`, `PUERTA`, `PARED` o `COLUMNA`, con zona, posición, tamaño y giro) y, en cada mesa, su zona, posición (`x`, `y`), tamaño (hasta 6 casillas por lado), `forma` (`CUADRADA`, `REDONDA` o `ALARGADA`), `giro` (0 o 90) y `plazas` (de 1 a 30). Una mesa sin zona está sin colocar.
+Función **Mapa de mesas** (`PlanoService`); apagada, `/plano` responde `409` con el motivo y el plano se guarda. El plano son las zonas (`zonas`: nombre único de hasta 30 caracteres, orden, tamaño en casillas, de 6×4 a 40×30, y `tipo`, `INTERIOR` o `TERRAZA`, que solo cambia cómo se dibuja y sin él es interior), los elementos fijos (`elementos_plano`: `BARRA`, `PUERTA`, `PARED` o `COLUMNA`, con zona, posición, tamaño y giro) y, en cada mesa, su zona, posición (`x`, `y`), tamaño (hasta 6 casillas por lado), `forma` (`CUADRADA`, `REDONDA` o `ALARGADA`), `giro` (0 o 90) y `plazas` (de 1 a 30). Una mesa sin zona está sin colocar.
 
 | Método | Endpoint | Quién | Descripción |
 | :--- | :--- | :--- | :--- |

@@ -1,213 +1,143 @@
 .sala-plano {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-.zonas-pestanas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.zona-pestana {
-  border: 1px solid var(--bs-border-color);
-  background: var(--bs-body-bg);
-  color: var(--bs-body-color);
-  border-radius: 999px;
-  padding: 0.3rem 0.9rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.zona-pestana.activa {
-  background: var(--bs-primary);
-  border-color: var(--bs-primary);
-  color: #fff;
+  gap: 1rem;
+  min-width: 0;
 }
 
 .zona-aviso {
   background: #f59f00;
   color: #1f1300;
   border-radius: 999px;
-  font-size: 0.75rem;
-  min-width: 1.3rem;
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  min-width: 1.25rem;
   padding: 0 0.35rem;
 }
 
-.lienzo-plano {
-  background: var(--bs-tertiary-bg);
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.75rem;
-  padding: 0.5rem;
+/* El plano ocupa el ancho que hay; al acercarlo se hace más ancho y se mueve con la barra */
+.zonas-lienzo {
   overflow: auto;
 }
 
-.svg-plano {
-  display: block;
-  width: 100%;
-  max-height: 70vh;
-  min-width: 520px;
-}
-
-.suelo {
-  fill: var(--bs-body-bg);
-}
-
-.rejilla-linea {
-  fill: none;
-  stroke: var(--bs-border-color);
-  stroke-width: 0.03;
-}
-
-.elemento rect {
-  fill: #adb5bd;
-  stroke: #6c757d;
-  stroke-width: 0.05;
-}
-
-.elemento[data-tipo='BARRA'] rect {
-  fill: #8d6e63;
-  stroke: #5d4037;
-}
-
-.elemento[data-tipo='PUERTA'] rect {
-  fill: #e9ecef;
-  stroke-dasharray: 0.2 0.12;
-}
-
-.elemento[data-tipo='PARED'] rect {
-  fill: #495057;
-}
-
-.elemento-texto {
-  font-size: 0.42px;
-  fill: #fff;
-  text-anchor: middle;
-  dominant-baseline: central;
-  font-weight: 600;
-}
-
-.elemento[data-tipo='PUERTA'] .elemento-texto {
-  fill: #495057;
-}
-
-.mesa-plano {
-  cursor: pointer;
-  outline: none;
-}
-
-.mesa-forma {
-  stroke-width: 0.08;
-  transition: stroke-width 0.15s ease;
-}
-
-/* Un color por estado, con el icono para no depender solo del color */
-.mesa-plano[data-estado='disponible'] .mesa-forma {
-  fill: #d3f9d8;
-  stroke: #2b8a3e;
-}
-
-.mesa-plano[data-estado='ocupada'] .mesa-forma {
-  fill: #ffe3e3;
-  stroke: #c92a2a;
-}
-
-.mesa-plano[data-estado='reservada'] .mesa-forma {
-  fill: #fff3bf;
-  stroke: #e67700;
-}
-
-.mesa-plano:hover .mesa-forma,
-.mesa-plano:focus-visible .mesa-forma,
-.mesa-plano.seleccionada .mesa-forma {
-  stroke-width: 0.16;
-}
-
-.mesa-plano:focus-visible .mesa-forma,
-.mesa-plano.seleccionada .mesa-forma {
-  stroke: #1c7ed6;
-}
-
-.mesa-icono {
-  font-family: 'Material Icons';
-  font-size: 0.5px;
-  fill: #343a40;
-}
-
-.mesa-numero {
-  font-size: 0.62px;
-  font-weight: 700;
-  text-anchor: middle;
-  dominant-baseline: central;
-  fill: #212529;
-}
-
-.mesa-detalle {
-  font-size: 0.3px;
-  text-anchor: middle;
-  dominant-baseline: central;
-  fill: #343a40;
-}
-
-.marca-preparado circle {
-  fill: #f59f00;
-  stroke: #fff;
-  stroke-width: 0.05;
-}
-
-.marca-preparado text {
-  font-size: 0.34px;
-  font-weight: 700;
-  text-anchor: middle;
-  dominant-baseline: central;
-  fill: #1f1300;
-}
-
-.leyenda-plano {
+.zonas-escala {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  font-size: 0.85rem;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.25rem;
+  min-width: 18rem;
+  margin-inline: auto;
 }
 
-.leyenda-plano li {
+/* En el mapa general, las zonas una al lado de otra, cada una del ancho que le toca; si no caben, debajo */
+.zonas-escala.varias .svg-zona {
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-width: 17rem;
+}
+
+.zonas-escala:not(.varias) .svg-zona {
+  width: 100%;
+  max-height: var(--alto-maximo, 72vh);
+}
+
+/* ---------- Pie: resaltar por estado y tamaño ---------- */
+
+.sala-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 0.6rem;
+  background: var(--tablero-superficie);
+}
+
+.filtro {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  color: var(--tablero-tenue);
+  font-size: 0.85rem;
+  padding: 0.25rem 0.6rem;
 }
 
-.leyenda-muestra {
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 0.2rem;
-  border: 2px solid;
+button.filtro:hover {
+  color: var(--tablero-texto);
 }
 
-.leyenda-muestra[data-estado='disponible'] {
-  background: #d3f9d8;
-  border-color: #2b8a3e;
+.filtro.activo {
+  color: var(--tablero-texto);
+  border-color: var(--tablero-borde);
+  background: var(--tablero-fondo);
 }
 
-.leyenda-muestra[data-estado='ocupada'] {
-  background: #ffe3e3;
-  border-color: #c92a2a;
+.filtro-leyenda {
+  cursor: default;
 }
 
-.leyenda-muestra[data-estado='reservada'] {
-  background: #fff3bf;
-  border-color: #e67700;
-}
-
-.leyenda-muestra.preparado {
-  background: #f59f00;
-  border-color: #fff;
+.filtro-punto {
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
+  background: var(--tablero-tenue);
+}
+
+.filtro[data-estado='disponible'] .filtro-punto {
+  background: var(--estado-libre);
+}
+
+.filtro[data-estado='ocupada'] .filtro-punto {
+  background: var(--estado-ocupada);
+}
+
+.filtro[data-estado='reservada'] .filtro-punto {
+  background: var(--estado-reservada);
+}
+
+.filtro-punto.preparado {
+  background: #f59f00;
+}
+
+.zoom {
+  display: inline-flex;
+  border: 1px solid var(--tablero-borde);
+  border-radius: 0.6rem;
+  overflow: hidden;
+}
+
+.zoom button {
+  background: var(--tablero-superficie);
+  color: var(--tablero-texto);
+  border: 0;
+  padding: 0.3rem 0.75rem;
+}
+
+.zoom button + button {
+  border-left: 1px solid var(--tablero-borde);
+}
+
+.zoom button:disabled {
+  color: var(--tablero-tenue);
+  opacity: 0.5;
+}
+
+.filtro:focus-visible,
+.zoom button:focus-visible {
+  outline: 2px solid #4dabf7;
+  outline-offset: 1px;
 }
 
 .sin-colocar {
@@ -215,4 +145,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+  color: var(--tablero-tenue);
+}
+
+.sin-colocar .filtro {
+  border-color: var(--tablero-borde);
 }

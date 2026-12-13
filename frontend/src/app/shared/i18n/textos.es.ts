@@ -115,6 +115,7 @@ export const ES = {
   'carta.domicilio.cpEnZona': 'Repartimos en tu código postal.',
   'carta.falta.cp': 'escribe un código postal de nuestra zona de reparto',
   'confirmar.exito.horaEstimada': 'Hora estimada',
+  'confirmar.horaEstimada': 'Hora estimada: {hora}',
   'confirmar.toast.cerrado': 'Ahora no se puede hacer este pedido. Vuelve a la carta para ver cuándo se puede pedir.',
   'seguimiento.horaEstimada': 'Hora estimada: {hora}',
   'domicilio.minimo': 'Pedido mínimo a domicilio: {minimo}. Te faltan {falta}.',

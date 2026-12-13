@@ -824,3 +824,220 @@
 .aviso-preparado .material-icons {
   font-size: 1rem;
 }
+
+/* ==========================================================================
+   SALA EN PLANO: tablero oscuro con el plano y, al lado, la mesa elegida
+   ========================================================================== */
+
+.tablero-sala {
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.tablero-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--tablero-borde);
+}
+
+.tablero-titulo {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.contadores li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.contadores li[data-estado='ocupada'] {
+  color: var(--estado-ocupada-texto);
+  border-color: rgba(240, 100, 108, 0.55);
+  background: rgba(240, 100, 108, 0.08);
+}
+
+.contadores li[data-estado='disponible'] {
+  color: var(--estado-libre-texto);
+  border-color: rgba(52, 195, 143, 0.55);
+  background: rgba(52, 195, 143, 0.08);
+}
+
+.contadores li[data-estado='reservada'] {
+  color: var(--estado-reservada-texto);
+  border-color: rgba(245, 184, 61, 0.55);
+  background: rgba(245, 184, 61, 0.08);
+}
+
+.contador-punto {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.tablero-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+}
+
+.tablero-plano {
+  padding: 1rem 1.25rem 1.25rem;
+  min-width: 0;
+}
+
+/* ---------- Panel de la mesa elegida ---------- */
+
+.panel-mesa {
+  border-left: 1px solid var(--tablero-borde);
+  background: var(--tablero-superficie);
+  padding: 1.25rem;
+}
+
+.panel-contenido {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.panel-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.panel-titulo {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0 0 0.2rem;
+}
+
+.panel-zona {
+  margin-left: 0.3rem;
+  font-weight: 400;
+  color: var(--tablero-tenue);
+}
+
+.panel-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  color: var(--tablero-tenue);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.panel-sub[data-estado='disponible'] .contador-punto {
+  background: var(--estado-libre);
+}
+
+.panel-sub[data-estado='ocupada'] .contador-punto {
+  background: var(--estado-ocupada);
+}
+
+.panel-sub[data-estado='reservada'] .contador-punto {
+  background: var(--estado-reservada);
+}
+
+.panel-total {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+.panel-aviso {
+  color: #ffc56b;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.panel-nota {
+  color: var(--estado-reservada-texto);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.panel-acciones {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.panel-acciones .btn-outline-light {
+  --bs-btn-color: var(--tablero-texto);
+  --bs-btn-border-color: var(--tablero-borde);
+  --bs-btn-hover-bg: rgba(255, 255, 255, 0.06);
+  --bs-btn-hover-color: var(--tablero-texto);
+  --bs-btn-hover-border-color: #3a5172;
+}
+
+.panel-qr {
+  color: var(--tablero-tenue);
+  justify-self: center;
+}
+
+.panel-mesa .reserva-form .state-selector-label {
+  color: var(--tablero-tenue);
+}
+
+.panel-vacio {
+  color: var(--tablero-tenue);
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.panel-vacio .bi {
+  font-size: 1.4rem;
+}
+
+/* En pantallas estrechas, el panel sale abajo, por encima del plano, solo con una mesa elegida */
+@media (max-width: 991.98px) {
+  .tablero-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel-mesa {
+    display: none;
+  }
+
+  .panel-mesa.abierto {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1040;
+    max-height: 70vh;
+    overflow-y: auto;
+    border-left: 0;
+    border-top: 1px solid var(--tablero-borde);
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -0.5rem 2rem rgba(0, 0, 0, 0.45);
+  }
+}

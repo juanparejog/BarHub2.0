@@ -110,6 +110,7 @@ export const PT: Record<Clave, string> = {
   'carta.domicilio.cpEnZona': 'Fazemos entregas no seu código postal.',
   'carta.falta.cp': 'escreva um código postal da nossa zona de entrega',
   'confirmar.exito.horaEstimada': 'Hora prevista',
+  'confirmar.horaEstimada': 'Hora prevista: {hora}',
   'confirmar.toast.cerrado': 'Agora não é possível fazer este pedido. Volte à carta para ver quando pode pedir.',
   'seguimiento.horaEstimada': 'Hora prevista: {hora}',
   'domicilio.minimo': 'Pedido mínimo para entrega ao domicílio: {minimo}. Faltam {falta}.',

@@ -1,6 +1,6 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { type Subscription, firstValueFrom, interval } from 'rxjs';
 import type { Stripe, StripeCardElement, StripeElements } from '@stripe/stripe-js';
 import { PedidoService } from '../../admin/pages/pedidos/services/pedido';
 import { type ConfiguracionPago, type LineaPago, PagoService } from './pago.service';
@@ -23,6 +23,9 @@ export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
  * al volver a intentarlo se usa este pago en vez de cobrar otra vez, si el carrito es el mismo.
  */
 const PAGO_PENDIENTE = 'barhub.pagoPendiente';
+
+/** Cada cuánto se rehace la hora estimada mientras el cliente sigue en la página. */
+const REFRESCAR_HORA_MS = 30_000;
 
 interface ProductoSeleccionado {
   producto: ProductoTraducible & {
@@ -72,7 +75,7 @@ function detallesDeLinea(item: { sin?: string[]; nota?: string }, traducir: (nom
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ConfirmarPedidoComponent implements OnInit {
+export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
   stripe: Stripe | null = null;
   elements: StripeElements | null = null;
   card: StripeCardElement | null = null;
@@ -91,6 +94,9 @@ export class ConfirmarPedidoComponent implements OnInit {
   /** Cómo está ahora la forma de pedir elegida (para el tiempo estimado); null mientras llega. */
   estadoPedidos: EstadoPedidos | null = null;
   readonly nombreComensalMaximo = NOMBRE_COMENSAL_MAXIMO;
+  /** La hora de ahora para calcular la estimada; se pone al día cada {@link REFRESCAR_HORA_MS}. */
+  ahora = Date.now();
+  private reloj?: Subscription;
 
   showToast = false;
   toastMessage = '';
@@ -136,11 +142,23 @@ export class ConfirmarPedidoComponent implements OnInit {
       next: estados => this.estadoPedidos = estados.find(e => e.tipo === this.pedidoTemporal?.tipoPedido) ?? null,
       error: () => undefined
     });
+
+    this.reloj = interval(REFRESCAR_HORA_MS).subscribe(() => this.ahora = Date.now());
+  }
+
+  ngOnDestroy(): void {
+    this.reloj?.unsubscribe();
   }
 
   /** Minutos que se tarda ahora en esta forma de pedir; null si el local no da estimación. */
   get tiempoEstimado(): number | null {
     return this.estadoPedidos?.abierto ? this.estadoPedidos.minutos ?? null : null;
+  }
+
+  /** A qué hora estará el pedido si se pide ahora («15:20»); null si el local no da estimación. */
+  get horaEstimada(): string | null {
+    const minutos = this.tiempoEstimado;
+    return minutos ? this.idiomas.fecha(this.ahora + minutos * 60_000, { hour: '2-digit', minute: '2-digit' }) : null;
   }
 
   get esMesa(): boolean {

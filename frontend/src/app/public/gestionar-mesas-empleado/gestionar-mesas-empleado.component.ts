@@ -39,7 +39,7 @@ const NOTA_RESERVA_MAXIMA = 40;
 @Component({
     selector: 'app-gestionar-mesas-empleado',
     templateUrl: './gestionar-mesas-empleado.component.html',
-    styleUrls: ['./gestionar-mesas-empleado.component.css'],
+    styleUrls: ['../../shared/plano/plano-tablero.css', './gestionar-mesas-empleado.component.css'],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
@@ -205,6 +205,33 @@ export class GestionarMesasEmpleadoComponent implements OnInit, OnDestroy {
     const suya = this.plano?.mesas.find(m => m.id === mesa.id);
     const zona = suya?.zona ? this.plano?.zonas.find(z => z.clave === suya.zona) : null;
     return zona ? zona.nombre : `Código ${mesa.codigoqr}`;
+  }
+
+  /** La zona del plano de la mesa, o null si no está colocada. */
+  zonaNombre(mesa: Mesa): string | null {
+    const suya = this.plano?.mesas.find(m => m.id === mesa.id);
+    return (suya?.zona && this.plano?.zonas.find(z => z.clave === suya.zona)?.nombre) || null;
+  }
+
+  /** Plazas de la mesa según el plano. */
+  plazasDe(mesa: Mesa): number {
+    return this.plano?.mesas.find(m => m.id === mesa.id)?.plazas ?? 4;
+  }
+
+  /** «Libre», «Ocupada» o «Reservada», para el panel de la mesa elegida. */
+  estadoCorto(estado: string): string {
+    return estado === 'disponible' ? 'Libre' : this.getLabelForEstado(estado);
+  }
+
+  /** Lo que lleva abierta la cuenta de la mesa («1 h 5 min»), o vacío si no tiene. */
+  tiempoDe(mesa: Mesa): string {
+    const info = mesa.id == null ? null : this.info[mesa.id];
+    return info ? duracion(minutosAbierta(info.abiertaEn, this.ahora)) : '';
+  }
+
+  /** El total de la cuenta abierta, o null si no tiene. */
+  totalDe(mesa: Mesa): number | null {
+    return mesa.id == null ? null : this.info[mesa.id]?.total ?? null;
   }
 
   /** «Abierta hace 35 min · 24,50 €», para las mesas ocupadas. */
