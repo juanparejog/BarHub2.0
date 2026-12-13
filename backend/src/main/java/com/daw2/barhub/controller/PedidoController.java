@@ -19,6 +19,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @RestController
@@ -130,7 +131,7 @@ public class PedidoController {
         try {
             Pedido pedido = pedidoService.findById(id);
             if (pedido == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from("Pedido no encontrado."));
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(NO_ENCONTRADO));
             }
             return ResponseEntity.ok(PedidoDto.from(pedido));
         } catch (Exception e) {
@@ -207,7 +208,7 @@ public class PedidoController {
         try {
             PedidoService.Cancelacion hecha = pedidoService.cancelarComoCliente(id,
                     peticion == null ? null : peticion.token(), usuarioDe(authentication));
-            PedidoDto dto = PedidoDto.from(hecha.pedido());
+            PedidoDto dto = PedidoDto.from(Objects.requireNonNull(hecha.pedido()));
             dto.setIdUser(null);
             dto.setDireccionEnvio(null);
             dto.setCodigoPostal(null);
@@ -223,7 +224,7 @@ public class PedidoController {
 
     /** El pedido con lo que solo ve quien lo hizo: el token de su enlace y hasta cuando puede cancelarlo. */
     private PedidoDto paraQuienLoHizo(Pedido pedido) {
-        PedidoDto dto = PedidoDto.from(pedido);
+        PedidoDto dto = PedidoDto.from(Objects.requireNonNull(pedido));
         dto.setTokenSeguimiento(pedido.getTokenSeguimiento());
         dto.setCancelableHasta(pedidoService.cancelableHasta(pedido));
         return dto;

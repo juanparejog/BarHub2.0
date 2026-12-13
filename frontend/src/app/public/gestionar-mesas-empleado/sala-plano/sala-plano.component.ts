@@ -69,13 +69,24 @@ export function minutosAbierta(abiertaEn: string, ahora: number): number {
   return Number.isNaN(desde) ? 0 : Math.max(0, Math.floor((ahora - desde) / 60_000));
 }
 
+/** Añade el valor a la lista de su clave, creándola si aún no la hay. */
+function anadirA<T>(porClave: Record<string, T[]>, clave: string, valor: T): void {
+  const lista = porClave[clave];
+  if (lista) {
+    lista.push(valor);
+  } else {
+    porClave[clave] = [valor];
+  }
+}
+
 /** «35 min» o «1 h 20 min». */
 export function duracion(minutos: number): string {
   if (minutos < 60) {
     return `${minutos} min`;
   }
   const resto = minutos % 60;
-  return `${Math.floor(minutos / 60)} h${resto ? ` ${resto} min` : ''}`;
+  const conMinutos = resto ? ` ${resto} min` : '';
+  return `${Math.floor(minutos / 60)} h${conMinutos}`;
 }
 
 /** «35 min» o «1h 20», para que quepa dentro de la mesa. */
@@ -84,7 +95,8 @@ export function duracionCorta(minutos: number): string {
     return `${minutos} min`;
   }
   const resto = minutos % 60;
-  return `${Math.floor(minutos / 60)}h${resto ? ` ${String(resto).padStart(2, '0')}` : ''}`;
+  const conMinutos = resto ? ` ${String(resto).padStart(2, '0')}` : '';
+  return `${Math.floor(minutos / 60)}h${conMinutos}`;
 }
 
 /** Lo que se lee de la mesa en voz alta y en su título: estado, tiempo, total, reserva y si hay algo para llevar. */
@@ -132,8 +144,8 @@ export class SalaPlanoComponent {
   readonly filtro = signal<FiltroSala>('todas');
   readonly escala = signal(1);
   readonly filtros = FILTROS;
-  readonly escalaMinima = ESCALAS[0];
-  readonly escalaMaxima = ESCALAS[ESCALAS.length - 1];
+  readonly escalaMinima = Math.min(...ESCALAS);
+  readonly escalaMaxima = Math.max(...ESCALAS);
   readonly nombres = NOMBRES;
   readonly nombreElemento = NOMBRE_ELEMENTO;
 
@@ -152,7 +164,7 @@ export class SalaPlanoComponent {
   private readonly elementosPorZona = computed(() => {
     const porZona: Record<string, Sitio[]> = {};
     for (const e of this.plano().elementos) {
-      (porZona[e.zona] ??= []).push(this.colocar(e));
+      anadirA(porZona, e.zona, this.colocar(e));
     }
     return porZona;
   });
@@ -169,7 +181,7 @@ export class SalaPlanoComponent {
       }
       const info = this.info()[mesa.id as number] ?? null;
       const sitio = this.colocar(suya);
-      (porZona[suya.zona] ??= []).push({
+      anadirA(porZona, suya.zona, {
         mesa, plano: suya, ...sitio, estado: mesa.estado, info,
         etiqueta: describirMesa(mesa, info, ahora),
         detalle: this.detalle(mesa, info, ahora, sitio.ancho),

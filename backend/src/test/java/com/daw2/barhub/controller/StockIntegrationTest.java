@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Stock de productos: las unidades bajan al pedir y solo si quedan, vuelven al cancelar, lo agotado no
  * se puede pedir y la pantalla de stock del personal queda en la auditoria. Con la funcion apagada
- * todo se puede pedir y la pantalla responde 409. Cada prueba se deshace al terminar.
+ * se puede pedir cualquier producto y la pantalla responde 409. Cada prueba se deshace al terminar.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -69,7 +69,7 @@ class StockIntegrationTest {
     private Long tortilla;
 
     @BeforeEach
-    void preparar() throws Exception {
+    void preparar() {
         cocacola = producto("Coca-Cola del stock", 2.0, TipoProducto.BEBIDA);
         tortilla = producto("Tortilla del stock", 4.0, TipoProducto.TAPA);
     }

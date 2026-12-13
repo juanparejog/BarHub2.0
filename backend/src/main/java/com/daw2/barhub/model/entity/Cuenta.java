@@ -20,8 +20,8 @@ import lombok.ToString;
 import java.time.LocalDateTime;
 
 /**
- * Cuenta de una mesa: la abre el primer pedido en una mesa libre y la cierra el personal cuando todo
- * esta cobrado. Mientras esta abierta, la mesa esta ocupada (no se pone a mano). Los pedidos en mesa
+ * Cuenta de una mesa: la abre el primer pedido en una mesa libre y la cierra el personal cuando ya
+ * esta cobrada entera. Mientras esta abierta, la mesa esta ocupada (no se pone a mano). Los pedidos en mesa
  * se suman a la cuenta abierta de su mesa.
  */
 @Getter

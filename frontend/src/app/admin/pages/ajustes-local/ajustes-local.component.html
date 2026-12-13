@@ -194,7 +194,7 @@
       @if (formulario.controls.horarioActivo.value) {
         <div class="ajustes-horario" formArrayName="horario">
           @for (dia of formulario.controls.horario.controls; track $index; let i = $index) {
-            <div class="ajustes-horario-dia" [formGroupName]="i" role="group" [attr.aria-label]="diasSemana[i]">
+            <fieldset class="ajustes-horario-dia" [formGroupName]="i" [attr.aria-label]="diasSemana[i]">
               <span class="ajustes-horario-nombre">{{ diasSemana[i] }}</span>
               <span class="ajustes-horario-franja">
                 <input type="time" formControlName="desde1" class="form-control form-control-sm" [attr.aria-label]="diasSemana[i] + ', primera franja, desde'">
@@ -206,7 +206,7 @@
                 <span aria-hidden="true">a</span>
                 <input type="time" formControlName="hasta2" class="form-control form-control-sm" [attr.aria-label]="diasSemana[i] + ', segunda franja, hasta'">
               </span>
-            </div>
+            </fieldset>
           }
         </div>
         <button type="button" class="btn btn-sm btn-outline-secondary mt-2" (click)="copiarLunes()">

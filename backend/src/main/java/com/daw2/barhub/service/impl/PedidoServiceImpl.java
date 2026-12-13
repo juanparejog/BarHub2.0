@@ -143,7 +143,7 @@ public class PedidoServiceImpl implements PedidoService {
         }
         // La hora a la que deberia estar listo, con los minutos de ahora (los de serie y los de mas)
         pedido.setHoraEstimada(reglasDelLocal.horaEstimada(pedido.getTipoPedido(), pedido.getFecha()));
-        // Lo ultimo, con todo lo demas comprobado: las unidades bajan solo si el pedido sale adelante
+        // Lo ultimo, con el resto ya comprobado: las unidades bajan solo si el pedido sale adelante
         pedido.setStockDescontado(descontarStock(pedido));
 
         return pedidoRepository.save(pedido);
@@ -330,11 +330,7 @@ public class PedidoServiceImpl implements PedidoService {
         if ((pedidos == null || pedidos.isEmpty()) && agotados.isEmpty()) {
             return null;
         }
-        Map<String, String> quitables = (producto.getIngredientes() == null ? List.<IngredienteProducto>of()
-                : producto.getIngredientes()).stream()
-                .filter(IngredienteProducto::isQuitable)
-                .map(IngredienteProducto::getNombre)
-                .collect(Collectors.toMap(n -> n.toLowerCase(Locale.ROOT), Function.identity(), (a, b) -> a));
+        Map<String, String> quitables = quitables(producto);
         List<String> quitados = new ArrayList<>(agotados);
         for (String pedido : pedidos == null ? List.<String>of() : pedidos) {
             String nombre = pedido == null ? null : quitables.get(pedido.strip().toLowerCase(Locale.ROOT));
@@ -350,6 +346,15 @@ public class PedidoServiceImpl implements PedidoService {
                 .map(IngredienteProducto::getNombre).toList();
         quitados.sort((a, b) -> Integer.compare(orden.indexOf(a), orden.indexOf(b)));
         return String.join(", ", quitados);
+    }
+
+    /** Los ingredientes que se pueden quitar, por su nombre en minusculas. */
+    private static Map<String, String> quitables(Producto producto) {
+        List<IngredienteProducto> ingredientes = producto.getIngredientes() == null ? List.of() : producto.getIngredientes();
+        return ingredientes.stream()
+                .filter(IngredienteProducto::isQuitable)
+                .map(IngredienteProducto::getNombre)
+                .collect(Collectors.toMap(n -> n.toLowerCase(Locale.ROOT), Function.identity(), (a, b) -> a));
     }
 
     /** La nota en una sola linea, sin caracteres de control y con espacios simples; null si queda vacia. */

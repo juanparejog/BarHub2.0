@@ -168,11 +168,11 @@ public class ProductoDto {
         Set<String> vistos = new HashSet<>();
         List<IngredienteProducto> limpios = new ArrayList<>();
         for (IngredienteDto ingrediente : ingredientes) {
-            var limpio = ingrediente.to();
-            if (!vistos.add(limpio.getNombre().toLowerCase(Locale.ROOT))) {
-                throw new IllegalArgumentException("El ingrediente «" + limpio.getNombre() + "» está repetido.");
+            String nombre = ingrediente.nombreLimpio();
+            if (!vistos.add(nombre.toLowerCase(Locale.ROOT))) {
+                throw new IllegalArgumentException("El ingrediente «" + nombre + "» está repetido.");
             }
-            limpios.add(limpio);
+            limpios.add(ingrediente.to());
         }
         return limpios;
     }

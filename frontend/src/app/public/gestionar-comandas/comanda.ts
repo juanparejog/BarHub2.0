@@ -38,7 +38,8 @@ export function ubicacionComanda(pedido: any): string {
     default: {
       // En la mesa, quién lo ha pedido (cuenta por comensal), para servirlo a quien toca
       const comensal = texto(pedido?.comensal);
-      return `Consumo en Mesa ${mesaDe(pedido) ?? '-'}${comensal ? ` · ${comensal}` : ''}`;
+      const quien = comensal ? ` · ${comensal}` : '';
+      return `Consumo en Mesa ${mesaDe(pedido) ?? '-'}${quien}`;
     }
   }
 }

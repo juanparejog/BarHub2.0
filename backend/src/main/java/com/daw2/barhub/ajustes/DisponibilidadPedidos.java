@@ -22,7 +22,7 @@ import java.util.Locale;
 /**
  * Si ahora se puede pedir de cada forma y cuanto se tarda: lo deciden la pausa que pone el personal,
  * el horario de pedidos de los ajustes (con el cierre antes de hora para recoger y a domicilio) y los
- * minutos de serie mas los de mas. Todo con la hora de Madrid. La pausa y el horario son para los
+ * minutos de serie mas los de mas. Siempre con la hora de Madrid. La pausa y el horario son para los
  * clientes: el personal puede seguir anotando pedidos.
  */
 @Service
@@ -93,7 +93,7 @@ public class DisponibilidadPedidos {
         }
         Estado estado = estado(tipo);
         if (estado.cerrado() == Cierre.PAUSA) {
-            String motivo = estado.motivoPausa() == null ? "" : ": " + estado.motivoPausa().replaceAll("[.!]+$", "");
+            String motivo = estado.motivoPausa() == null ? "" : ": " + sinPuntoFinal(estado.motivoPausa());
             throw new PedidosCerradosException("Ahora mismo no aceptamos pedidos " + nombre(tipo) + motivo + "."
                     + (estado.abre() == null ? "" : " Se puede volver a pedir " + cuando(estado.abre()) + "."));
         }
@@ -171,6 +171,15 @@ public class DisponibilidadPedidos {
         ritmo.setCambiadoPor(usuario);
         ritmos.save(ritmo);
         return estado(tipo);
+    }
+
+    /** El motivo sin los puntos ni exclamaciones del final, para que la frase no acabe en «!.». */
+    private static String sinPuntoFinal(String texto) {
+        int fin = texto.length();
+        while (fin > 0 && (texto.charAt(fin - 1) == '.' || texto.charAt(fin - 1) == '!')) {
+            fin--;
+        }
+        return texto.substring(0, fin);
     }
 
     private Estado estado(AjustesLocalDto a, TipoPedido tipo, LocalDateTime ahora) {

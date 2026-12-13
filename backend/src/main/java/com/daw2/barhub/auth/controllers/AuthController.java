@@ -448,11 +448,11 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(new MessageResponse(Funcion.CUENTAS_CLIENTE.desactivada()));
           }
-          if (userRepository.existsByUsername(signUpRequest.getUsername())) {
+          if (Boolean.TRUE.equals(userRepository.existsByUsername(signUpRequest.getUsername()))) {
             return ResponseEntity.badRequest()
                 .body(new MessageResponse("Error: ¡El nombre de usuario ya está en uso!"));
           }
-          if (userRepository.existsByEmail(signUpRequest.getEmail())) {
+          if (Boolean.TRUE.equals(userRepository.existsByEmail(signUpRequest.getEmail()))) {
             return ResponseEntity.badRequest()
                 .body(new MessageResponse("Error: ¡El email de usuario ya está en uso!"));
           }

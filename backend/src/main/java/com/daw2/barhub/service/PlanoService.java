@@ -161,8 +161,32 @@ public class PlanoService {
         }
         comprobarMesas(mesas, porClave, guardadas);
 
-        // Primero se quita lo que no sigue: los elementos (se vuelven a crear), las mesas de las zonas que
-        // se borran (quedan sin colocar) y esas zonas
+        quitarLoQueNoSigue(zonas, guardadas);
+        Map<String, Zona> zonaDeClave = guardarZonas(zonas);
+        guardarElementos(elementos, zonaDeClave);
+
+        // Las de antes, donde digan; los numeros que cambian se sueltan antes (la 3 pasa a ser la 4 y la
+        // 4 la 3 sin chocar con el indice unico)
+        soltarNumeros(mesas, guardadas);
+        int colocadas = colocarGuardadas(mesas, guardadas, zonaDeClave);
+        List<Mesa> nuevas = crearNuevas(mesas, zonaDeClave);
+        colocadas += (int) nuevas.stream().filter(mesa -> mesa.getZona() != null).count();
+
+        String resumen = cuantos(zonas.size(), "zona", "zonas") + ", "
+                + cuantos(colocadas, "mesa colocada", "mesas colocadas") + ", "
+                + cuantos(elementos.size(), "elemento", "elementos");
+        if (!nuevas.isEmpty()) {
+            resumen += " y " + cuantos(nuevas.size(), "mesa nueva", "mesas nuevas");
+        }
+        Auditoria.detalle(resumen + ".");
+        return plano();
+    }
+
+    /**
+     * Primero se quita lo que no sigue: los elementos (se vuelven a crear), las mesas de las zonas que
+     * se borran (quedan sin colocar) y esas zonas.
+     */
+    private void quitarLoQueNoSigue(List<ZonaPlano> zonas, Map<Long, Mesa> guardadas) {
         Set<Long> siguen = new HashSet<>();
         zonas.stream().map(ZonaPlano::id).filter(Objects::nonNull).forEach(siguen::add);
         elementoRepository.deleteAllInBatch();
@@ -175,7 +199,11 @@ public class PlanoService {
         mesaRepository.flush();
         List<Zona> antes = zonaRepository.findAll();
         zonaRepository.deleteAll(antes.stream().filter(z -> !siguen.contains(z.getId())).toList());
-        // Los nombres que cambian se sueltan antes, por si dos zonas se los cambian entre si
+        soltarNombres(zonas, antes);
+    }
+
+    /** Los nombres que cambian se sueltan antes, por si dos zonas se los cambian entre si. */
+    private void soltarNombres(List<ZonaPlano> zonas, List<Zona> antes) {
         Map<Long, String> nombreNuevo = new HashMap<>();
         zonas.stream().filter(z -> z.id() != null).forEach(z -> nombreNuevo.put(z.id(), limpio(z.nombre())));
         boolean soltados = false;
@@ -190,8 +218,10 @@ public class PlanoService {
         if (soltados) {
             zonaRepository.flush();
         }
+    }
 
-        // Las zonas que siguen se actualizan y las nuevas se crean, en el orden en que vienen
+    /** Las zonas que siguen se actualizan y las nuevas se crean, en el orden en que vienen. */
+    private Map<String, Zona> guardarZonas(List<ZonaPlano> zonas) {
         Map<String, Zona> zonaDeClave = new HashMap<>();
         int orden = 0;
         for (ZonaPlano z : zonas) {
@@ -203,7 +233,10 @@ public class PlanoService {
             zona.setTipo(z.tipo() == null ? TipoZona.INTERIOR : z.tipo());
             zonaDeClave.put(clave(z), zonaRepository.saveAndFlush(zona));
         }
+        return zonaDeClave;
+    }
 
+    private void guardarElementos(List<ElementoDelPlano> elementos, Map<String, Zona> zonaDeClave) {
         for (ElementoDelPlano e : elementos) {
             ElementoPlano elemento = new ElementoPlano();
             elemento.setZona(zonaDeClave.get(e.zona()));
@@ -215,10 +248,10 @@ public class PlanoService {
             elemento.setGiro(e.giro());
             elementoRepository.save(elemento);
         }
+    }
 
-        // Las de antes, donde digan; los numeros que cambian se sueltan antes (la 3 pasa a ser la 4 y la
-        // 4 la 3 sin chocar con el indice unico)
-        soltarNumeros(mesas, guardadas);
+    /** Coloca las mesas que ya estaban guardadas; devuelve cuantas quedan en una zona. */
+    private int colocarGuardadas(List<MesaDelPlano> mesas, Map<Long, Mesa> guardadas, Map<String, Zona> zonaDeClave) {
         int colocadas = 0;
         for (MesaDelPlano m : mesas) {
             if (m.id() != null) {
@@ -232,11 +265,14 @@ public class PlanoService {
             }
         }
         mesaRepository.flush();
+        return colocadas;
+    }
 
-        // Las nuevas, con su codigo, su token de QR y, si no lo traen, el siguiente numero libre
+    /** Las nuevas, con su codigo, su token de QR y, si no lo traen, el siguiente numero libre. */
+    private List<Mesa> crearNuevas(List<MesaDelPlano> mesas, Map<String, Zona> zonaDeClave) {
         int siguiente = Math.max(mesaRepository.numeroMasAlto(), mesas.stream().map(MesaDelPlano::numero)
                 .filter(Objects::nonNull).mapToInt(Integer::intValue).max().orElse(0)) + 1;
-        int nuevas = 0;
+        List<Mesa> nuevas = new ArrayList<>();
         for (MesaDelPlano m : mesas) {
             if (m.id() == null) {
                 Mesa mesa = new Mesa();
@@ -245,17 +281,16 @@ public class PlanoService {
                 mesa.setNumero(m.numero() != null ? m.numero() : siguiente++);
                 mesa.setCodigoqr(codigoLibre(mesa.getNumero()));
                 colocar(mesa, m, zonaDeClave);
-                colocadas += mesa.getZona() != null ? 1 : 0;
                 mesaRepository.saveAndFlush(mesa);
-                nuevas++;
+                nuevas.add(mesa);
             }
         }
+        return nuevas;
+    }
 
-        Auditoria.detalle(zonas.size() + (zonas.size() == 1 ? " zona, " : " zonas, ") + colocadas
-                + (colocadas == 1 ? " mesa colocada, " : " mesas colocadas, ") + elementos.size()
-                + (elementos.size() == 1 ? " elemento" : " elementos")
-                + (nuevas > 0 ? " y " + nuevas + (nuevas == 1 ? " mesa nueva." : " mesas nuevas.") : "."));
-        return plano();
+    /** «1 zona», «3 zonas». */
+    private static String cuantos(int n, String uno, String varios) {
+        return n + " " + (n == 1 ? uno : varios);
     }
 
     /** Las mesas guardadas que cambian de numero se quedan antes sin el. */
@@ -288,6 +323,10 @@ public class PlanoService {
 
     // ---------- Comprobaciones ----------
 
+    /** Donde esta algo en su zona: posicion, tamaño y giro, tal como llegan (pueden faltar). */
+    private record Sitio(Integer x, Integer y, Integer ancho, Integer alto, Integer giro) {
+    }
+
     private Map<String, ZonaPlano> comprobarZonas(List<ZonaPlano> zonas) {
         if (zonas.size() > MAX_ZONAS) {
             throw new IllegalArgumentException("Como mucho " + MAX_ZONAS + " zonas.");
@@ -296,27 +335,32 @@ public class PlanoService {
         Set<String> nombres = new HashSet<>();
         Set<Long> ids = new HashSet<>();
         for (ZonaPlano z : zonas) {
-            String nombre = limpio(z.nombre());
-            if (nombre.isEmpty() || nombre.length() > MAX_NOMBRE_ZONA) {
-                throw new IllegalArgumentException("Cada zona necesita un nombre de hasta " + MAX_NOMBRE_ZONA + " caracteres.");
-            }
-            if (!nombres.add(nombre.toLowerCase(Locale.ROOT))) {
-                throw new IllegalArgumentException("Hay dos zonas que se llaman «" + nombre + "».");
-            }
-            if (z.ancho() == null || z.ancho() < ANCHO_MINIMO || z.ancho() > ANCHO_MAXIMO
-                    || z.alto() == null || z.alto() < ALTO_MINIMO || z.alto() > ALTO_MAXIMO) {
-                throw new IllegalArgumentException("La zona «" + nombre + "» tiene que medir de " + ANCHO_MINIMO + " a "
-                        + ANCHO_MAXIMO + " casillas de ancho y de " + ALTO_MINIMO + " a " + ALTO_MAXIMO + " de alto.");
-            }
-            if (z.id() != null && (!ids.add(z.id()) || !zonaRepository.existsById(z.id()))) {
-                throw new IllegalArgumentException("La zona «" + nombre + "» ya no existe: recarga el plano.");
-            }
+            comprobarZona(z, nombres, ids);
             String clave = clave(z);
             if (clave == null || porClave.putIfAbsent(clave, z) != null) {
                 throw new IllegalArgumentException("Cada zona necesita una clave distinta.");
             }
         }
         return porClave;
+    }
+
+    /** Su nombre (sin repetir), sus medidas y, si ya estaba guardada, que siga existiendo. */
+    private void comprobarZona(ZonaPlano z, Set<String> nombres, Set<Long> ids) {
+        String nombre = limpio(z.nombre());
+        if (nombre.isEmpty() || nombre.length() > MAX_NOMBRE_ZONA) {
+            throw new IllegalArgumentException("Cada zona necesita un nombre de hasta " + MAX_NOMBRE_ZONA + " caracteres.");
+        }
+        if (!nombres.add(nombre.toLowerCase(Locale.ROOT))) {
+            throw new IllegalArgumentException("Hay dos zonas que se llaman «" + nombre + "».");
+        }
+        if (z.ancho() == null || z.ancho() < ANCHO_MINIMO || z.ancho() > ANCHO_MAXIMO
+                || z.alto() == null || z.alto() < ALTO_MINIMO || z.alto() > ALTO_MAXIMO) {
+            throw new IllegalArgumentException("La zona «" + nombre + "» tiene que medir de " + ANCHO_MINIMO + " a "
+                    + ANCHO_MAXIMO + " casillas de ancho y de " + ALTO_MINIMO + " a " + ALTO_MAXIMO + " de alto.");
+        }
+        if (z.id() != null && (!ids.add(z.id()) || !zonaRepository.existsById(z.id()))) {
+            throw new IllegalArgumentException("La zona «" + nombre + "» ya no existe: recarga el plano.");
+        }
     }
 
     private void comprobarElementos(List<ElementoDelPlano> elementos, Map<String, ZonaPlano> zonas) {
@@ -332,25 +376,14 @@ public class PlanoService {
                 throw new IllegalArgumentException("Cada elemento tiene que ser barra, puerta, pared o columna.");
             }
             String que = nombreDe(e.tipo()) + " de «" + limpio(zona.nombre()) + "»";
-            comprobarSitio(que, zona, e.x(), e.y(), e.ancho(), e.alto(), e.giro(), Math.max(zona.ancho(), zona.alto()));
+            comprobarSitio(que, zona, new Sitio(e.x(), e.y(), e.ancho(), e.alto(), e.giro()),
+                    Math.max(zona.ancho(), zona.alto()));
         }
     }
 
     private void comprobarMesas(List<MesaDelPlano> mesas, Map<String, ZonaPlano> zonas, Map<Long, Mesa> guardadas) {
         Set<Long> ids = new HashSet<>();
-        Map<Integer, Long> numeros = new HashMap<>();
-        // Los numeros de las mesas que no vienen siguen siendo suyos
-        Set<Long> vienen = new HashSet<>();
-        for (MesaDelPlano m : mesas) {
-            if (m.id() != null) {
-                vienen.add(m.id());
-            }
-        }
-        for (Mesa mesa : guardadas.values()) {
-            if (!vienen.contains(mesa.getId()) && mesa.getNumero() != null) {
-                numeros.put(mesa.getNumero(), mesa.getId());
-            }
-        }
+        Map<Integer, Long> numeros = numerosDeLasQueNoVienen(mesas, guardadas);
         int nuevas = 0;
         Map<String, List<int[]>> ocupado = new HashMap<>();
         for (MesaDelPlano m : mesas) {
@@ -359,46 +392,84 @@ public class PlanoService {
             } else if (!guardadas.containsKey(m.id()) || !ids.add(m.id())) {
                 throw new IllegalArgumentException("Una de las mesas ya no existe: recarga el plano.");
             }
-            Integer numero = m.numero() != null ? m.numero()
-                    : m.id() != null ? guardadas.get(m.id()).getNumero() : null;
+            Integer numero = numeroDe(m, guardadas);
             String nombre = numero != null ? "La mesa " + numero : "Una mesa nueva";
             if (numero != null) {
-                if (numero < 1 || numero > MesaServiceImpl.NUMERO_MAXIMO) {
-                    throw new IllegalArgumentException("El número de la mesa tiene que ir del 1 al "
-                            + MesaServiceImpl.NUMERO_MAXIMO + ".");
-                }
-                if (numeros.putIfAbsent(numero, m.id() == null ? -1L : m.id()) != null) {
-                    throw new IllegalArgumentException("Hay dos mesas con el número " + numero + ".");
-                }
+                comprobarNumero(numero, m.id(), numeros);
             }
             if (m.plazas() != null && (m.plazas() < 1 || m.plazas() > MAX_PLAZAS)) {
                 throw new IllegalArgumentException(nombre + " tiene que tener de 1 a " + MAX_PLAZAS + " plazas.");
             }
-            if (m.zona() == null) {
-                continue;
+            if (m.zona() != null) {
+                comprobarMesaEnSuZona(m, nombre, numero, zonas, ocupado);
             }
-            ZonaPlano zona = zonas.get(m.zona());
-            if (zona == null) {
-                throw new IllegalArgumentException(nombre + " está en una zona que no existe.");
-            }
-            comprobarSitio(nombre, zona, m.x(), m.y(), m.ancho(), m.alto(), m.giro(), LADO_MESA_MAXIMO);
-            int[] hueco = hueco(m.x(), m.y(), m.ancho(), m.alto(), m.giro());
-            for (int[] otro : ocupado.computeIfAbsent(m.zona(), z -> new ArrayList<>())) {
-                if (seTocan(hueco, otro)) {
-                    throw new IllegalArgumentException(nombre + " se monta sobre la mesa " + otro[4]
-                            + " en «" + limpio(zona.nombre()) + "».");
-                }
-            }
-            ocupado.get(m.zona()).add(new int[]{hueco[0], hueco[1], hueco[2], hueco[3], numero == null ? 0 : numero});
         }
         if (nuevas > MAX_MESAS_NUEVAS) {
             throw new IllegalArgumentException("Como mucho " + MAX_MESAS_NUEVAS + " mesas nuevas de una vez.");
         }
     }
 
+    /** Los numeros de las mesas que no vienen siguen siendo suyos. */
+    private static Map<Integer, Long> numerosDeLasQueNoVienen(List<MesaDelPlano> mesas, Map<Long, Mesa> guardadas) {
+        Set<Long> vienen = new HashSet<>();
+        for (MesaDelPlano m : mesas) {
+            if (m.id() != null) {
+                vienen.add(m.id());
+            }
+        }
+        Map<Integer, Long> numeros = new HashMap<>();
+        for (Mesa mesa : guardadas.values()) {
+            if (!vienen.contains(mesa.getId()) && mesa.getNumero() != null) {
+                numeros.put(mesa.getNumero(), mesa.getId());
+            }
+        }
+        return numeros;
+    }
+
+    /** El numero que trae o, si no trae, el que ya tenia; null en una mesa nueva sin numero. */
+    private static Integer numeroDe(MesaDelPlano m, Map<Long, Mesa> guardadas) {
+        if (m.numero() != null) {
+            return m.numero();
+        }
+        return m.id() != null ? guardadas.get(m.id()).getNumero() : null;
+    }
+
+    private static void comprobarNumero(int numero, Long id, Map<Integer, Long> numeros) {
+        if (numero < 1 || numero > MesaServiceImpl.NUMERO_MAXIMO) {
+            throw new IllegalArgumentException("El número de la mesa tiene que ir del 1 al "
+                    + MesaServiceImpl.NUMERO_MAXIMO + ".");
+        }
+        if (numeros.putIfAbsent(numero, id == null ? -1L : id) != null) {
+            throw new IllegalArgumentException("Hay dos mesas con el número " + numero + ".");
+        }
+    }
+
+    /** Que su zona exista, que quepa en ella y que no se monte sobre otra mesa de la misma zona. */
+    private static void comprobarMesaEnSuZona(MesaDelPlano m, String nombre, Integer numero,
+                                              Map<String, ZonaPlano> zonas, Map<String, List<int[]>> ocupado) {
+        ZonaPlano zona = zonas.get(m.zona());
+        if (zona == null) {
+            throw new IllegalArgumentException(nombre + " está en una zona que no existe.");
+        }
+        comprobarSitio(nombre, zona, new Sitio(m.x(), m.y(), m.ancho(), m.alto(), m.giro()), LADO_MESA_MAXIMO);
+        int[] hueco = hueco(m.x(), m.y(), m.ancho(), m.alto(), m.giro());
+        List<int[]> ocupadoEnLaZona = ocupado.computeIfAbsent(m.zona(), z -> new ArrayList<>());
+        for (int[] otro : ocupadoEnLaZona) {
+            if (seTocan(hueco, otro)) {
+                throw new IllegalArgumentException(nombre + " se monta sobre la mesa " + otro[4]
+                        + " en «" + limpio(zona.nombre()) + "».");
+            }
+        }
+        ocupadoEnLaZona.add(new int[]{hueco[0], hueco[1], hueco[2], hueco[3], numero == null ? 0 : numero});
+    }
+
     /** Que algo quepa en su zona: dentro de la cuadricula, con lados de 1 a {@code ladoMaximo} y giro 0 o 90. */
-    private static void comprobarSitio(String que, ZonaPlano zona, Integer x, Integer y, Integer ancho, Integer alto,
-                                       Integer giro, int ladoMaximo) {
+    private static void comprobarSitio(String que, ZonaPlano zona, Sitio sitio, int ladoMaximo) {
+        Integer x = sitio.x();
+        Integer y = sitio.y();
+        Integer ancho = sitio.ancho();
+        Integer alto = sitio.alto();
+        Integer giro = sitio.giro();
         if (x == null || y == null || ancho == null || alto == null || giro == null) {
             throw new IllegalArgumentException(que + ": faltan la posición, el tamaño o el giro.");
         }

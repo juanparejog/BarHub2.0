@@ -22,6 +22,33 @@
   --brand-blue-light: #1e3a8a;  /* Azul secundario */
   --accent-blue: #3b82f6;       /* Azul interactivo */
   --border-color: #e2e8f0;      /* Bordes suaves */
+
+  /* Colores de los pedidos (ver «COLORES DE LOS PEDIDOS», más abajo) */
+  --tipo-mesa: #2563eb;
+  --tipo-mesa-fondo: #dbeafe;
+  --tipo-mesa-texto: #1e40af;
+  --tipo-recoger: #ea580c;
+  --tipo-recoger-fondo: #ffedd5;
+  --tipo-recoger-texto: #9a3412;
+  --tipo-domicilio: #9333ea;
+  --tipo-domicilio-fondo: #f3e8ff;
+  --tipo-domicilio-texto: #6b21a8;
+
+  --estado-pendiente: #ca8a04;
+  --estado-pendiente-fondo: #fef9c3;
+  --estado-pendiente-texto: #854d0e;
+  --estado-preparado: #0891b2;
+  --estado-preparado-fondo: #cffafe;
+  --estado-preparado-texto: #155e75;
+  --estado-camino: #db2777;
+  --estado-camino-fondo: #fce7f3;
+  --estado-camino-texto: #9d174d;
+  --estado-servido: #16a34a;
+  --estado-servido-fondo: #dcfce7;
+  --estado-servido-texto: #166534;
+  --estado-cancelado: #64748b;
+  --estado-cancelado-fondo: #f1f5f9;
+  --estado-cancelado-texto: #334155;
 }
 
 /* Bootstrap se carga despues de este fichero y vuelve a declarar su fuente en :root y en body:
@@ -153,6 +180,33 @@ h1 {
     --table-hover: #2d3748;
     --input-bg: #0f172a;
     --input-text: #f8fafc;
+
+    /* Colores de los pedidos en el modo oscuro */
+    --tipo-mesa: #60a5fa;
+    --tipo-mesa-fondo: #172554;
+    --tipo-mesa-texto: #bfdbfe;
+    --tipo-recoger: #fb923c;
+    --tipo-recoger-fondo: #431407;
+    --tipo-recoger-texto: #fed7aa;
+    --tipo-domicilio: #c084fc;
+    --tipo-domicilio-fondo: #3b0764;
+    --tipo-domicilio-texto: #e9d5ff;
+
+    --estado-pendiente: #facc15;
+    --estado-pendiente-fondo: #422006;
+    --estado-pendiente-texto: #fef08a;
+    --estado-preparado: #22d3ee;
+    --estado-preparado-fondo: #083344;
+    --estado-preparado-texto: #a5f3fc;
+    --estado-camino: #f472b6;
+    --estado-camino-fondo: #500724;
+    --estado-camino-texto: #fbcfe8;
+    --estado-servido: #4ade80;
+    --estado-servido-fondo: #052e16;
+    --estado-servido-texto: #bbf7d0;
+    --estado-cancelado: #94a3b8;
+    --estado-cancelado-fondo: #1e293b;
+    --estado-cancelado-texto: #cbd5e1;
   
     background-color: var(--bg-main);
     color: var(--text-main);
@@ -168,63 +222,9 @@ h1 {
    --tipo-texto (o --estado-color, --estado-fondo y --estado-texto).
    El color fuerte sirve para franjas e iconos; el texto sobre su fondo cumple
    el contraste AA en los dos temas.
+   Las variables de cada color están en :root, arriba del todo, y las del
+   modo oscuro en body.dark-theme.
    ========================================================================== */
-:root {
-  --tipo-mesa: #2563eb;
-  --tipo-mesa-fondo: #dbeafe;
-  --tipo-mesa-texto: #1e40af;
-  --tipo-recoger: #ea580c;
-  --tipo-recoger-fondo: #ffedd5;
-  --tipo-recoger-texto: #9a3412;
-  --tipo-domicilio: #9333ea;
-  --tipo-domicilio-fondo: #f3e8ff;
-  --tipo-domicilio-texto: #6b21a8;
-
-  --estado-pendiente: #ca8a04;
-  --estado-pendiente-fondo: #fef9c3;
-  --estado-pendiente-texto: #854d0e;
-  --estado-preparado: #0891b2;
-  --estado-preparado-fondo: #cffafe;
-  --estado-preparado-texto: #155e75;
-  --estado-camino: #db2777;
-  --estado-camino-fondo: #fce7f3;
-  --estado-camino-texto: #9d174d;
-  --estado-servido: #16a34a;
-  --estado-servido-fondo: #dcfce7;
-  --estado-servido-texto: #166534;
-  --estado-cancelado: #64748b;
-  --estado-cancelado-fondo: #f1f5f9;
-  --estado-cancelado-texto: #334155;
-}
-
-body.dark-theme {
-  --tipo-mesa: #60a5fa;
-  --tipo-mesa-fondo: #172554;
-  --tipo-mesa-texto: #bfdbfe;
-  --tipo-recoger: #fb923c;
-  --tipo-recoger-fondo: #431407;
-  --tipo-recoger-texto: #fed7aa;
-  --tipo-domicilio: #c084fc;
-  --tipo-domicilio-fondo: #3b0764;
-  --tipo-domicilio-texto: #e9d5ff;
-
-  --estado-pendiente: #facc15;
-  --estado-pendiente-fondo: #422006;
-  --estado-pendiente-texto: #fef08a;
-  --estado-preparado: #22d3ee;
-  --estado-preparado-fondo: #083344;
-  --estado-preparado-texto: #a5f3fc;
-  --estado-camino: #f472b6;
-  --estado-camino-fondo: #500724;
-  --estado-camino-texto: #fbcfe8;
-  --estado-servido: #4ade80;
-  --estado-servido-fondo: #052e16;
-  --estado-servido-texto: #bbf7d0;
-  --estado-cancelado: #94a3b8;
-  --estado-cancelado-fondo: #1e293b;
-  --estado-cancelado-texto: #cbd5e1;
-}
-
 .tipo-mesa {
   --tipo-color: var(--tipo-mesa);
   --tipo-fondo: var(--tipo-mesa-fondo);

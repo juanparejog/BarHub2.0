@@ -91,6 +91,14 @@ export function enlaceCorreo(correo: string | null | undefined, asunto: string, 
     : null;
 }
 
+/** «1 ingrediente», «3 ingredientes»; vacío si no hay ninguno. */
+function cuantos(n: number, uno: string, varios: string): string {
+  if (!n) {
+    return '';
+  }
+  return `${n} ${n === 1 ? uno : varios}`;
+}
+
 const FORMULARIO_VACIO: DatosProveedor = { nombre: '', telefono: '', correo: '', notas: '' };
 
 /**
@@ -176,10 +184,11 @@ export class GestionarProveedoresComponent implements OnInit, OnDestroy {
   }
 
   correo(grupo: GrupoCompra): string | null {
+    if (!this.seleccion(grupo).length) {
+      return null;
+    }
     const local = this.ajustes()?.nombre?.trim();
-    return this.seleccion(grupo).length
-      ? enlaceCorreo(grupo.proveedor?.correo, local ? `Pedido de ${local}` : 'Pedido', this.texto(grupo))
-      : null;
+    return enlaceCorreo(grupo.proveedor?.correo, local ? `Pedido de ${local}` : 'Pedido', this.texto(grupo));
   }
 
   /** Ha llegado lo marcado: suma las unidades escritas y deja los ingredientes disponibles. */
@@ -261,8 +270,8 @@ export class GestionarProveedoresComponent implements OnInit, OnDestroy {
   /** «3 ingredientes y 1 producto», o «Nada asignado». */
   asignados(proveedor: Proveedor): string {
     const partes = [
-      proveedor.ingredientes ? `${proveedor.ingredientes} ${proveedor.ingredientes === 1 ? 'ingrediente' : 'ingredientes'}` : '',
-      proveedor.productos ? `${proveedor.productos} ${proveedor.productos === 1 ? 'producto' : 'productos'}` : ''
+      cuantos(proveedor.ingredientes, 'ingrediente', 'ingredientes'),
+      cuantos(proveedor.productos, 'producto', 'productos')
     ].filter(Boolean);
     return partes.length ? partes.join(' y ') : 'Nada asignado';
   }

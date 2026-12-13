@@ -130,7 +130,7 @@ public class ReglasDelLocal {
         return activa(Funcion.CUENTA_POR_COMENSAL);
     }
 
-    /** Si el local lleva el stock de sus productos (unidades y «Agotado»). Apagado, todo se puede pedir. */
+    /** Si el local lleva el stock de sus productos (unidades y «Agotado»). Apagado, se puede pedir cualquier producto. */
     public boolean stockActivo() {
         return activa(Funcion.STOCK_PRODUCTOS);
     }

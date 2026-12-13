@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Cuentas de las mesas para el personal (ver SecurityConfig): verlas, cobrarlas (todo o lo de un
+ * Cuentas de las mesas para el personal (ver SecurityConfig): verlas, cobrarlas (entera o lo de un
  * comensal), cerrarlas y pasarlas a otra mesa. Los errores salen con su motivo: 404 si no existe, 400
  * si la peticion esta mal y 409 si la cuenta no esta para eso (cerrada, nada que cobrar, sin servir).
  */
@@ -35,7 +35,7 @@ public class CuentaController {
         this.cuentaService = cuentaService;
     }
 
-    /** Que cobrar: todo lo pendiente o, con la clave de un comensal, solo lo suyo. */
+    /** Que cobrar: lo pendiente entero o, con la clave de un comensal, solo lo suyo. */
     public record PeticionCobro(MetodoCobro metodo, String comensal) {
     }
 

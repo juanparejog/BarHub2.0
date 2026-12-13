@@ -33,7 +33,12 @@ public record IngredienteDto(
         return new IngredienteDto(ingrediente.getNombre(), ingrediente.isQuitable(), conAgotados && ingrediente.agotado());
     }
 
+    /** El nombre sin espacios de sobra, como se guarda en el catalogo. */
+    public String nombreLimpio() {
+        return nombre.strip().replaceAll("\\s+", " ");
+    }
+
     public IngredienteProducto to() {
-        return new IngredienteProducto(nombre.strip().replaceAll("\\s+", " "), quitable);
+        return new IngredienteProducto(nombreLimpio(), quitable);
     }
 }

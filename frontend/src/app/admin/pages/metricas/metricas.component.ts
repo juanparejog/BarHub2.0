@@ -9,7 +9,7 @@ import { Producto } from '../productos/interface/producto';
 import Chart from 'chart.js/auto';
 import { colorDeTipo } from 'src/app/shared/estados';
 
-const esCancelado = (p: { estado?: unknown }) => String(p.estado ?? '').toUpperCase() === 'CANCELADO';
+const esCancelado = (p: { estado?: unknown }) => typeof p.estado === 'string' && p.estado.toUpperCase() === 'CANCELADO';
 
 export interface ProductoRanking {
   nombre: string;

@@ -282,7 +282,7 @@ describe('GestionarMesasEmpleadoComponent: mapa de mesas', () => {
 
   it('si el plano no se puede leer (el administrador ha apagado el mapa), sigue con la lista', () => {
     const pantalla = crear(true, vi.fn(() => throwError(() => ({ status: 409 }))));
-    expect(pantalla.mesas.length).toBe(2);
+    expect(pantalla.mesas).toHaveLength(2);
     expect(pantalla.conMapa).toBe(false);
     pantalla.ngOnDestroy();
   });

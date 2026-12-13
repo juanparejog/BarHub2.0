@@ -32,8 +32,8 @@ import java.util.regex.Pattern;
 
 /**
  * Cuentas de las mesas. El primer pedido en una mesa libre abre su cuenta y los siguientes se suman a
- * ella; mientras esta abierta la mesa esta ocupada. El personal cobra lo pendiente (todo o lo de un
- * comensal) en efectivo o con el datafono, y cierra la cuenta cuando todo esta servido y cobrado. Lo
+ * ella; mientras esta abierta la mesa esta ocupada. El personal cobra lo pendiente (entero o lo de un
+ * comensal) en efectivo o con el datafono, y cierra la cuenta cuando esta servida y cobrada entera. Lo
  * pagado con tarjeta al pedir ya llega cobrado.
  */
 @Service

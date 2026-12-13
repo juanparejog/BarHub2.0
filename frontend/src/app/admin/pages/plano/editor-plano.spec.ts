@@ -52,7 +52,7 @@ describe('EditorPlanoComponent', () => {
 
     expect(editor.zona()?.nombre).toBe('Sala');
     expect(html.querySelector('[data-testid="mesa-editor-1"]')).not.toBeNull();
-    expect(html.querySelectorAll('.elemento').length).toBe(1);
+    expect(html.querySelectorAll('.elemento')).toHaveLength(1);
     expect(editor.sinColocar().map(m => m.numero)).toEqual([2]);
     expect(editor.sinGuardar()).toBe(false);
   });

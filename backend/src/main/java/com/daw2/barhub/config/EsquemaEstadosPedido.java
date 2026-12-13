@@ -26,13 +26,13 @@ import java.util.Locale;
 @Order(0)
 public class EsquemaEstadosPedido implements CommandLineRunner {
 
-    /** Tabla, columna y tipo nuevo. */
-    record Columna(String tabla, String columna, String tipo) {
+    /** Tabla, columna y la sentencia fija que la pasa a VARCHAR (sin nada que venga de fuera). */
+    record Columna(String tabla, String columna, String cambio) {
     }
 
     static final List<Columna> COLUMNAS = List.of(
-            new Columna("pedidos", "estado", "VARCHAR(30) NOT NULL"),
-            new Columna("pedidos", "estado_pago", "VARCHAR(20) NOT NULL"));
+            new Columna("pedidos", "estado", "ALTER TABLE pedidos MODIFY estado VARCHAR(30) NOT NULL"),
+            new Columna("pedidos", "estado_pago", "ALTER TABLE pedidos MODIFY estado_pago VARCHAR(20) NOT NULL"));
 
     private static final String CONSULTA = "SELECT DATA_TYPE FROM information_schema.COLUMNS "
             + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?";
@@ -53,10 +53,9 @@ public class EsquemaEstadosPedido implements CommandLineRunner {
             for (Columna c : COLUMNAS) {
                 if (esEnum(conexion, c)) {
                     try (Statement sentencia = conexion.createStatement()) {
-                        // Nombres fijos de esta clase, no datos de fuera
-                        sentencia.execute("ALTER TABLE " + c.tabla() + " MODIFY " + c.columna() + " " + c.tipo());
+                        sentencia.execute(c.cambio());
                     }
-                    log.info("Columna {}.{} convertida de ENUM a {}", c.tabla(), c.columna(), c.tipo());
+                    log.info("Columna {}.{} convertida de ENUM a VARCHAR", c.tabla(), c.columna());
                 }
             }
         }

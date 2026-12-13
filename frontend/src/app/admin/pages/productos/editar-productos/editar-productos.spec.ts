@@ -91,7 +91,7 @@ describe('EditarProductoComponent: alérgenos e ingredientes', () => {
     }));
     const formulario = crear('/admin/editar-productos/9');
     formulario.ngOnInit();
-    expect(formulario.ingredientes.length).toBe(2);
+    expect(formulario.ingredientes).toHaveLength(2);
     expect(formulario.ingredientes.at(1).value).toEqual({ nombre: 'Cebolla', quitable: true });
 
     formulario.anadirIngrediente();
@@ -111,6 +111,6 @@ describe('EditarProductoComponent: alérgenos e ingredientes', () => {
     for (let i = 0; i < 25; i++) {
       formulario.anadirIngrediente({ nombre: `Ingrediente ${i}`, quitable: false });
     }
-    expect(formulario.ingredientes.length).toBe(20);
+    expect(formulario.ingredientes).toHaveLength(20);
   });
 });

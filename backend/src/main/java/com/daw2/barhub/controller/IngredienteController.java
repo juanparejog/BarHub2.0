@@ -24,7 +24,7 @@ import java.util.function.Supplier;
 /**
  * Catalogo de ingredientes. El personal (empleados y administradores, ver SecurityConfig) lo ve y marca
  * cada ingrediente Disponible, Queda poco o Agotado; anadir, renombrar y borrar es de administradores.
- * Con «Ingredientes y proveedores» apagado en los ajustes, todo responde 409 con el motivo. Cada cambio
+ * Con «Ingredientes y proveedores» apagado en los ajustes, cada ruta responde 409 con el motivo. Cada cambio
  * queda en la auditoria.
  */
 @RestController

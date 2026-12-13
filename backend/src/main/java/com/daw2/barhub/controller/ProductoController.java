@@ -45,7 +45,7 @@ public class ProductoController {
         return ProductoDto.from(productoService.findAll(), stockService.activo(), stockService.ingredientesActivos());
     }
 
-    /** Ids de lo agotado ahora, para que la carta abierta lo vaya marcando sin recargarlo todo. */
+    /** Ids de lo agotado ahora, para que la carta abierta lo vaya marcando sin recargarla entera. */
     @GetMapping("/agotados")
     public List<Long> agotados() {
         return stockService.sinExistencias();
@@ -53,7 +53,7 @@ public class ProductoController {
 
     /**
      * Nombres (en espanol) de los ingredientes agotados, para que la carta abierta marque «Sin cebolla
-     * (agotada)» sin recargarlo todo. Vacia si el local no lleva los ingredientes.
+     * (agotada)» sin recargarla entera. Vacia si el local no lleva los ingredientes.
      */
     @GetMapping("/ingredientes-agotados")
     public List<String> ingredientesAgotados() {

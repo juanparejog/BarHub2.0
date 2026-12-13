@@ -55,16 +55,16 @@
 
       <!-- Lo que ahora no se puede pedir (pausa del local o fuera del horario de pedidos) y cuánto se tarda -->
       @if (avisosCierre.length) {
-        <div class="avisos-cierre mb-3" role="status">
+        <output class="avisos-cierre mb-3">
           @for (aviso of avisosCierre; track aviso) {
-            <p class="aviso-cierre">
+            <span class="aviso-cierre">
               <i class="bi bi-pause-circle-fill" aria-hidden="true"></i> {{ aviso }}
-            </p>
+            </span>
           }
           @if (esPersonal) {
-            <p class="aviso-cierre-personal">{{ 'cierre.personal' | t }}</p>
+            <span class="aviso-cierre-personal">{{ 'cierre.personal' | t }}</span>
           }
-        </div>
+        </output>
       }
       @if (tiempoEstimado) {
         <p class="tiempo-estimado mb-3">
@@ -475,7 +475,7 @@
 <!-- FICHA DEL PRODUCTO: ingredientes (los quitables con casilla) y nota -->
 @if (productoAbierto; as p) {
   <!-- Pulsar fuera de la ficha la cierra, igual que Escape o la X -->
-  <div class="modal d-block ficha-producto" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo" tabindex="-1"
+  <dialog open class="modal d-block ficha-producto dialogo-propio" aria-modal="true" aria-labelledby="ficha-titulo" tabindex="-1"
        (keydown.escape)="cerrarProducto()" (click)="cerrarSiEsFuera($event)">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
@@ -540,6 +540,6 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
   <div class="modal-backdrop show" aria-hidden="true"></div>
 }

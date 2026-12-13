@@ -63,6 +63,10 @@ jobs:
         # - java:S2143 en JwtUtils: JJWT 0.13 solo acepta java.util.Date en issuedAt y expiration
         # - Web:S6840 en el telefono del perfil: tel-national es un valor valido de autocomplete;
         #   con tel el navegador pondria el prefijo +34 y no cabria en las 9 cifras
+        # - Web:S6819 en la sala en plano: cada zona es un <svg> con role="group" (las mesas son botones
+        #   dentro); un <svg> no se puede cambiar por <fieldset>
+        # - java:S9438 en los DTO: Lombok (@Data) genera los setters de sus campos y se usan, asi que
+        #   no pueden ser final
         with:
           args: >
             -Dsonar.organization=juanparejog
@@ -77,7 +81,7 @@ jobs:
             -Dsonar.java.test.binaries=backend/build/classes/java/test
             -Dsonar.coverage.jacoco.xmlReportPaths=backend/build/reports/jacoco/test/jacocoTestReport.xml
             -Dsonar.javascript.lcov.reportPaths=frontend/coverage/BarHub/lcov.info
-            -Dsonar.issue.ignore.multicriteria=movimiento,totp,jwt,telefono
+            -Dsonar.issue.ignore.multicriteria=movimiento,totp,jwt,telefono,svgzona,lombokdto
             -Dsonar.issue.ignore.multicriteria.movimiento.ruleKey=css:S9440
             -Dsonar.issue.ignore.multicriteria.movimiento.resourceKey=frontend/src/app/**/*.css
             -Dsonar.issue.ignore.multicriteria.totp.ruleKey=java:S4790
@@ -86,6 +90,10 @@ jobs:
             -Dsonar.issue.ignore.multicriteria.jwt.resourceKey=backend/src/main/java/com/daw2/barhub/auth/jwt/JwtUtils.java
             -Dsonar.issue.ignore.multicriteria.telefono.ruleKey=Web:S6840
             -Dsonar.issue.ignore.multicriteria.telefono.resourceKey=frontend/src/app/public/perfil/direccion/perfil-direccion.component.html
+            -Dsonar.issue.ignore.multicriteria.svgzona.ruleKey=Web:S6819
+            -Dsonar.issue.ignore.multicriteria.svgzona.resourceKey=frontend/src/app/public/gestionar-mesas-empleado/sala-plano/sala-plano.component.html
+            -Dsonar.issue.ignore.multicriteria.lombokdto.ruleKey=java:S9438
+            -Dsonar.issue.ignore.multicriteria.lombokdto.resourceKey=backend/src/main/java/com/daw2/barhub/model/dto/*.java
 
   e2e:
     # La aplicacion completa (MariaDB, backend, frontend y Caddy) levantada con Docker Compose

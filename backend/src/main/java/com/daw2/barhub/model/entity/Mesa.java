@@ -30,7 +30,7 @@ public class Mesa {
     private String codigoqr;
 
     /**
-     * Numero que ve todo el mundo («Mesa 7»), en lugar del id; unico. Las mesas de antes del plano lo
+     * Numero que ven todos («Mesa 7»), en lugar del id; unico. Las mesas de antes del plano lo
      * reciben al arrancar (ver EsquemaPlanoMesas) y las nuevas, el siguiente libre.
      */
     @Column(unique = true)

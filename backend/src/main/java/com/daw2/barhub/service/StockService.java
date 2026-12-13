@@ -28,7 +28,7 @@ import java.util.stream.Stream;
  *
  * <p>Las unidades bajan al crear el pedido, en su misma transaccion y solo si quedan: el descuento es
  * una sola sentencia en la base de datos ({@code stock >= cantidad}), asi que dos clientes no se llevan
- * la ultima a la vez. Vuelven al cancelarlo. Con la funcion apagada todo se puede pedir, no se descuenta
+ * la ultima a la vez. Vuelven al cancelarlo. Con la funcion apagada se puede pedir cualquier producto, no se descuenta
  * nada y los datos se guardan.
  *
  * <p>Si ademas lleva los ingredientes ({@link Funcion#INGREDIENTES_PROVEEDORES}), un producto con un
@@ -96,7 +96,7 @@ public class StockService {
     // ---------- pedidos ----------
 
     /**
-     * Comprueba, sin descontar, que hay de todo lo del pedido. Para el pago con tarjeta: lo que no se
+     * Comprueba, sin descontar, que hay de cada linea del pedido. Para el pago con tarjeta: lo que no se
      * va a poder pedir no se cobra.
      */
     @Transactional(readOnly = true)

@@ -91,7 +91,7 @@
   }
 
   <div class="sala-pie">
-    <div class="filtros" role="group" aria-label="Resaltar las mesas">
+    <fieldset class="filtros" aria-label="Resaltar las mesas">
       @for (f of filtros; track f.valor) {
         <button type="button" class="filtro" [class.activo]="filtro() === f.valor" [attr.aria-pressed]="filtro() === f.valor"
           [attr.data-estado]="f.valor" (click)="filtro.set(f.valor)">
@@ -99,15 +99,15 @@
         </button>
       }
       <span class="filtro filtro-leyenda"><span class="filtro-punto preparado" aria-hidden="true"></span>Preparado sin servir</span>
-    </div>
-    <div class="zoom" role="group" aria-label="Tamaño del plano">
+    </fieldset>
+    <fieldset class="zoom" aria-label="Tamaño del plano">
       <button type="button" (click)="ampliar(-1)" [disabled]="escala() <= escalaMinima" aria-label="Alejar">
         <i class="bi bi-dash-lg" aria-hidden="true"></i>
       </button>
       <button type="button" (click)="ampliar(1)" [disabled]="escala() >= escalaMaxima" aria-label="Acercar">
         <i class="bi bi-plus-lg" aria-hidden="true"></i>
       </button>
-    </div>
+    </fieldset>
   </div>
 
   @if (sinColocar().length) {

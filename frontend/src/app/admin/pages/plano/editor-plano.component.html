@@ -176,12 +176,12 @@
               </div>
               <div>
                 <span class="form-label d-block" id="mesa-forma">Forma</span>
-                <div class="segmentado" role="group" aria-labelledby="mesa-forma">
+                <fieldset class="segmentado" aria-labelledby="mesa-forma">
                   @for (f of formas; track f) {
                     <button type="button" [class.activo]="m.forma === f" [attr.aria-pressed]="m.forma === f"
                       (click)="ponerForma(m, f)">{{ nombreForma[f] }}</button>
                   }
-                </div>
+                </fieldset>
               </div>
               <div class="row g-2">
                 <div class="col-6">
@@ -258,13 +258,13 @@
             </div>
             <div>
               <span class="form-label d-block" id="zona-tipo">Cómo se dibuja</span>
-              <div class="segmentado" role="group" aria-labelledby="zona-tipo" data-testid="zona-tipo">
+              <fieldset class="segmentado" aria-labelledby="zona-tipo" data-testid="zona-tipo">
                 @for (t of tiposZona; track t) {
                   <button type="button" [class.activo]="z.tipo === t" [attr.aria-pressed]="z.tipo === t" (click)="ponerTipo(z, t)">
                     <i class="bi me-1" [class.bi-house]="t === 'INTERIOR'" [class.bi-sun]="t === 'TERRAZA'" aria-hidden="true"></i>{{ nombreTipoZona[t] }}
                   </button>
                 }
-              </div>
+              </fieldset>
             </div>
             <div class="row g-2">
               <div class="col-6">

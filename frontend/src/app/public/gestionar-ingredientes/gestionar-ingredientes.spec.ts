@@ -91,7 +91,7 @@ describe('GestionarIngredientesComponent', () => {
     const c = crearComponente();
     avisos.next();
     expect(c.cargando).toBe(false);
-    expect(c.ingredientes.length).toBe(3);
+    expect(c.ingredientes).toHaveLength(3);
     expect(c.porPedir).toBe(1);
     c.soloPorPedir = true;
     expect(c.filtrados.map(i => i.id)).toEqual([2]);

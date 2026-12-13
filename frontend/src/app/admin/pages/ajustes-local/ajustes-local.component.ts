@@ -13,10 +13,20 @@ const HTTPS = /^https:\/\/\S+$/;
 /** Importe en euros con coma o punto y hasta dos decimales: 10, 10,5 o 10.50. */
 const IMPORTE = /^\d{1,3}(?:[.,]\d{1,2})?$/;
 const MINIMO_DOMICILIO_MAXIMO = 500;
-/** Códigos postales de cinco cifras separados por comas, espacios o saltos de línea (o ninguno). */
-const CODIGOS_POSTALES = /^[\s,;]*(?:\d{5}(?:[\s,;]+\d{5})*)?[\s,;]*$/;
+/** Un código postal: cinco cifras. */
+const CODIGO_POSTAL = /^\d{5}$/;
 /** Días del horario de pedidos, en el orden del servidor. */
 export const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
+
+/**
+ * Códigos postales de cinco cifras separados por comas, espacios o saltos de línea (o ninguno). Se
+ * comprueba trozo a trozo y no con una sola expresión regular, que tardaría mucho con textos largos.
+ */
+function codigosPostalesValidos(control: AbstractControl): ValidationErrors | null {
+  const texto: string = control.value ?? '';
+  const malos = texto.split(/[\s,;]+/).filter(c => c && !CODIGO_POSTAL.test(c));
+  return malos.length ? { pattern: true } : null;
+}
 
 /** Los códigos postales escritos en el formulario, sin repetir y en orden. */
 export function leerCodigosPostales(texto: string): string[] {
@@ -121,7 +131,7 @@ export class AjustesLocalComponent implements OnInit {
     minutosMesa: [0, [Validators.required, Validators.min(0), Validators.max(180)]],
     minutosRecoger: [20, [Validators.required, Validators.min(0), Validators.max(180)]],
     minutosDomicilio: [40, [Validators.required, Validators.min(0), Validators.max(180)]],
-    codigosPostales: ['', Validators.pattern(CODIGOS_POSTALES)],
+    codigosPostales: ['', codigosPostalesValidos],
     pagoEfectivo: [true],
     cajaActiva: [true],
     pantallaCocina: [true],

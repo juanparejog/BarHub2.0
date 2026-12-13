@@ -48,7 +48,7 @@ class EsquemaIngredientesTest {
             List<Map<String, Object>> filas = jdbc.queryForList("SELECT pi.producto_id, i.nombre, pi.quitable "
                     + "FROM producto_ingredientes pi JOIN ingredientes i ON i.id = pi.ingrediente_id "
                     + "WHERE pi.producto_id IN (?, ?) ORDER BY pi.producto_id, pi.orden", tortilla, gazpacho);
-            assertThat(filas).extracting(f -> f.get("NOMBRE") != null ? f.get("NOMBRE") : f.get("nombre"))
+            assertThat(filas).extracting(f -> f.get(f.get("NOMBRE") != null ? "NOMBRE" : "nombre"))
                     .containsExactly("Huevo esquema", "Cebolla esquema", "Cebolla esquema");
             // El estado que ya tenia el ingrediente del catalogo se respeta
             assertThat(jdbc.queryForObject("SELECT estado FROM ingredientes WHERE nombre = 'Huevo esquema'", String.class))

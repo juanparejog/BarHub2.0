@@ -6,6 +6,7 @@ import { PedidoService } from '../../admin/pages/pedidos/services/pedido';
 import { type ConfiguracionPago, type LineaPago, PagoService } from './pago.service';
 import { AvisoService } from '../../shared/avisos/aviso.service';
 import { IdiomaService } from '../../shared/i18n/idioma.service';
+import type { Clave } from '../../shared/i18n/textos';
 import { type ProductoTraducible, nombreDe } from '../../shared/i18n/producto-idioma';
 import { traducirIngrediente } from '../../shared/i18n/ingredientes';
 import { type AjustesLocal, AjustesService } from '../../services/ajustes.service';
@@ -66,6 +67,17 @@ function detallesDeLinea(item: { sin?: string[]; nota?: string }, traducir: (nom
     textos.push(`Nota: ${item.nota}`);
   }
   return textos;
+}
+
+/**
+ * El aviso de un pedido que no se ha podido guardar. En efectivo, un 409 es que ahora no se puede pedir
+ * así (pausa o fuera del horario de pedidos); con tarjeta, esos códigos son un pago rechazado.
+ */
+function claveDelError(status: number | undefined, esTarjeta: boolean): Clave {
+  if (status === 409 && !esTarjeta) {
+    return 'confirmar.toast.cerrado';
+  }
+  return [402, 403, 409, 503].includes(status ?? 0) ? 'confirmar.toast.pagoRechazado' : 'confirmar.toast.error';
 }
 
 @Component({
@@ -430,9 +442,7 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
           this.olvidarPagoPendiente();
         }
         console.error('Error al guardar el pedido:', err);
-        // En efectivo, un 409 es que ahora no se puede pedir así (pausa o fuera del horario de pedidos)
-        const clave = err?.status === 409 && !esTarjeta ? 'confirmar.toast.cerrado'
-          : [402, 403, 409, 503].includes(err?.status) ? 'confirmar.toast.pagoRechazado' : 'confirmar.toast.error';
+        const clave = claveDelError(err?.status, esTarjeta);
         this.showToastMessage(this.idiomas.delServidor(err?.error?.message, clave), 'error');
       }
     });

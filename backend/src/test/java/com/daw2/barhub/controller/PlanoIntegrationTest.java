@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Plano de la sala: el administrador lo guarda entero (zonas, mesas colocadas y elementos fijos) con la
- * version que leyo; el personal lo lee. Todo cuelga de «Mapa de mesas». Cada prueba se deshace al terminar.
+ * version que leyo; el personal lo lee. El plano entero cuelga de «Mapa de mesas». Cada prueba se deshace al terminar.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

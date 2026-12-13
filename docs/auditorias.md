@@ -26,6 +26,7 @@ Lo que encontró cada herramienta la primera vez y lo que queda ahora:
 | **SonarQube** (local) | Frontend | 1 de seguridad, 145 de fiabilidad, 173 de mantenibilidad | 0 abiertas, Quality Gate superado |
 | **SonarCloud** (CI, 15-nov-2026) | Repositorio completo | 10 de seguridad (C), 49 de fiabilidad (C), 363 de mantenibilidad (A) | 0 de seguridad (A), 45 de fiabilidad (A), 363 de mantenibilidad (A) |
 | **SonarCloud** (CI, cierre de la 2.1, 28-nov-2026) | Código nuevo de la 2.1 | 131 incidencias, fiabilidad D y seguridad D, Quality Gate no superado | 0 abiertas, todo A, cobertura 81,6 %, Quality Gate superado ([detalle](#revisión-del-28-de-noviembre-de-2026-cierre-de-la-21)) |
+| **SonarCloud** (CI, 2.2, 13-dic-2026) | Repositorio completo | 99 incidencias abiertas (4 bugs, 1 vulnerabilidad, 94 de mantenibilidad), unos 570 min de deuda | 97 corregidas y 2 descartadas en el workflow ([detalle](#revisión-del-13-de-diciembre-de-2026-22)) |
 | **Snyk** | Dependencias del backend | 136 incidencias | 2 (reanálisis del 28-nov-2026, con Spring Boot 4.2): ninguna crítica y ninguna explotable, sin parche publicado ([detalle](#1-snyk)) |
 | **Snyk** | Dependencias del frontend y de los E2E | 29 incidencias | 0 (reanálisis del 28-nov-2026, con Angular 22) |
 | **Trivy** | Dockerfiles | 1 HIGH y 2 LOW | 0 (usuario no root y `HEALTHCHECK`) |
@@ -339,6 +340,29 @@ En todo el repositorio, la cobertura es del 57,6 % y la duplicación del 0,7 %.
 **Avisos que introdujo la propia revisión.** Al fusionar selectores quedaron dos reglas con `background-color` seguido de `background` (`css:S4657`) y seis con el contraste mal calculado (`css:S7924`), y al extraer un método quedaron dos javadoc seguidos (`java:S8491`). Se corrigieron el mismo día, en dos commits.
 
 **Por qué se descartan en el workflow y no en la interfaz.** El aviso de `JwtUtils`, aceptado en la interfaz el 22 de noviembre, volvió a aparecer abierto en un análisis posterior. Por eso los tres descartes se declaran en el workflow (`sonar.issue.ignore.multicriteria`), como el de `css:S9440`: cada uno limitado a una regla y a un archivo, con su motivo en un comentario. Así la decisión queda versionada y se revisa con el resto del código, y cualquier otra incidencia en esos archivos se sigue marcando.
+
+#### Revisión del 13 de diciembre de 2026 (2.2)
+
+Tras los parches de la 2.2 (stock, ingredientes, proveedores, ajustes de pedidos y mapa de mesas), SonarCloud tenía 99 incidencias abiertas en todo el repositorio, con unos 570 minutos de deuda técnica: 4 bugs (tres posibles nulos y una duración calculada sin zona horaria en un test), 1 vulnerabilidad (una sentencia SQL montada al ejecutarla) y 94 de mantenibilidad. Se corrigen 97 en el código sin cambiar el comportamiento (en verde los 520 tests del backend, los 409 del frontend y los 61 E2E) y se descartan 2 en el workflow.
+
+| Regla | Avisos | Decisión |
+| :--- | :---: | :--- |
+| `java:S1135`, `Web:S1135` | 25 | **Corregido.** No eran tareas pendientes: es la palabra «todo» de los comentarios en español («todo se puede pedir»). Se reescriben los comentarios («se puede pedir cualquier producto») y la regla sigue activa para los TODO de verdad |
+| `java:S3776`, `typescript:S3776` | 8 | **Corregido.** `PlanoService` (guardar y comprobar el plano, de 43 y 47 a menos de 15) se parte en métodos con un solo trabajo; también los errores de los ajustes, el horario de pedidos, «Recibido» de proveedores, los ingredientes quitados de un pedido y los problemas del plano en el editor |
+| `Web:S6819` | 11 | **Corregido** en 10: `role="group"` pasa a `<fieldset>`, `role="status"` a `<output>` y `role="dialog"` a `<dialog open class="dialogo-propio">`, como en la revisión anterior. **Descartado** en 1: cada zona de la sala es un `<svg role="group">` con las mesas dentro, y un `<svg>` no se puede cambiar por `<fieldset>` |
+| `java:S3358`, `typescript:S3358`, `typescript:S4624` | 13 | **Corregido.** Ternarios anidados y plantillas dentro de plantillas pasan a variables o funciones con nombre (`cuantos`, `claveDelError`, la lista de bordes de las sillas) |
+| `css:S4666` | 5 | **Corregido.** Selectores repetidos fusionados en comandas; las variables de color de los pedidos pasan al primer `:root` y al primer `body.dark-theme` de `styles.css` |
+| `java:S1192` | 4 | **Corregido.** Constantes para «Pedidos », «Ingrediente #» y «Proveedor #», y la que ya había para «Pedido no encontrado.» |
+| `javabugs:S2259` | 3 | **Corregido.** No podían fallar (el pedido y el nombre del ingrediente nunca llegan nulos), pero se deja explícito con `Objects.requireNonNull` y con `IngredienteDto.nombreLimpio()` |
+| `java:S8786`, `typescript:S8786` | 3 | **Corregido.** Expresiones regulares con retroceso: el correo del proveedor usa la misma que el resto de la aplicación, el motivo de la pausa se recorta sin regex y los códigos postales de los ajustes se comprueban uno a uno |
+| `java:S1845` | 2 | **Corregido.** La constante `HorarioPedidos.DIAS` pasa a `DIAS_SEMANA`, para no confundirla con el campo y el método `dias` |
+| `java:S1168` | 1 | **Corregido.** `HorarioPedidos.normalizado` ya no devuelve null: «sin horario» lo decide quien lo llama |
+| `java:S2077` | 1 | **Corregido.** Las sentencias de `EsquemaEstadosPedido` son textos fijos y no se montan al ejecutarlas |
+| `java:S107` | 1 | **Corregido.** La posición, el tamaño y el giro viajan juntos en un `record Sitio` |
+| `shell:S7679` | 2 | **Corregido.** `copias.sh` guarda `$1` en una variable local |
+| `typescript:S5906` | 7 | **Corregido.** `toHaveLength` en los tests |
+| `java:S9438` | 1 | **Descartado.** Pide hacer `final` el campo `sin` de `DetallePedidoDto`, pero Lombok (`@Data`) genera su setter y se usa. Es el mismo falso positivo que el de `PedidoDto` del 22 de noviembre, así que se descarta en el workflow para todos los DTO |
+| Otras menores (`java:S5411`, `S1130`, `S8700`, `S9358`; `typescript:S1121`, `S1994`, `S6551`, `S7737`, `S7755`) | 12 | **Corregido.** `Boolean.TRUE.equals` en el registro, asignaciones fuera de las expresiones, `.at(-1)`, un bucle `while` en lugar de un `for` que no avanzaba su propia variable, y otras |
 
 ## 3. Trivy
 

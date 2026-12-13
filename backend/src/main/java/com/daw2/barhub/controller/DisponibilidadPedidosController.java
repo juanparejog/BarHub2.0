@@ -30,6 +30,8 @@ import java.util.function.Function;
 @RequestMapping("/pedidos/disponibilidad")
 public class DisponibilidadPedidosController {
 
+    private static final String PEDIDOS = "Pedidos ";
+
     private final DisponibilidadPedidos disponibilidad;
 
     /** Lo que envia el personal al pausar: el motivo (lo ve el cliente) y, si quiere, la hora de vuelta (HH:MM). */
@@ -56,7 +58,7 @@ public class DisponibilidadPedidosController {
         return cambiar(tipo, t -> {
             DisponibilidadPedidos.Estado estado = disponibilidad.pausar(t, peticion == null ? null : peticion.motivo(),
                     peticion == null ? null : peticion.hasta(), autenticacion.getName());
-            Auditoria.detalle("Pedidos " + t + " en pausa"
+            Auditoria.detalle(PEDIDOS + t + " en pausa"
                     + (estado.pausaHasta() == null ? "" : " hasta " + estado.pausaHasta())
                     + (estado.motivoPausa() == null ? "" : ": " + estado.motivoPausa()));
             return estado;
@@ -67,7 +69,7 @@ public class DisponibilidadPedidosController {
     @Auditar(AccionAuditoria.PEDIDOS_REANUDADOS)
     public ResponseEntity<?> reanudar(@PathVariable String tipo, Authentication autenticacion) {
         return cambiar(tipo, t -> {
-            Auditoria.detalle("Pedidos " + t + " reanudados");
+            Auditoria.detalle(PEDIDOS + t + " reanudados");
             return disponibilidad.reanudar(t, autenticacion.getName());
         });
     }
@@ -79,7 +81,7 @@ public class DisponibilidadPedidosController {
         return cambiar(tipo, t -> {
             Integer minutos = peticion == null ? null : peticion.minutos();
             DisponibilidadPedidos.Estado estado = disponibilidad.minutosExtra(t, minutos, autenticacion.getName());
-            Auditoria.detalle("Pedidos " + t + ": " + estado.minutosExtra() + " min de más");
+            Auditoria.detalle(PEDIDOS + t + ": " + estado.minutosExtra() + " min de más");
             return estado;
         });
     }

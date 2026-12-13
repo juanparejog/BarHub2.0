@@ -12,7 +12,7 @@
 
     <div class="d-flex align-items-center gap-2 flex-wrap">
       @if (conMapa) {
-        <div class="btn-group vista-mesas" role="group" aria-label="Cómo ver las mesas">
+        <fieldset class="btn-group vista-mesas" aria-label="Cómo ver las mesas">
           <button type="button" class="btn btn-sm" [class.btn-primary]="vista === 'mapa'" [class.btn-outline-primary]="vista !== 'mapa'"
             [attr.aria-pressed]="vista === 'mapa'" (click)="cambiarVista('mapa')" data-testid="vista-mapa">
             <i class="bi bi-map me-1" aria-hidden="true"></i>Plano
@@ -21,7 +21,7 @@
             [attr.aria-pressed]="vista === 'lista'" (click)="cambiarVista('lista')" data-testid="vista-lista">
             <i class="bi bi-list-ul me-1" aria-hidden="true"></i>Lista
           </button>
-        </div>
+        </fieldset>
       }
       <button class="btn btn-refresh d-flex align-items-center gap-2" (click)="cargarMesas()">
         <span class="material-icons icon-spin">refresh</span>
@@ -302,7 +302,7 @@
 }
 @if (mesaCuenta) {
   <div class="modal-backdrop-custom fade show" (click)="cerrarPanelCuenta()" (keydown.escape)="cerrarPanelCuenta()"></div>
-  <div class="modal fade show d-block" tabindex="-1" aria-modal="true" role="dialog" aria-labelledby="titulo-cuenta">
+  <dialog open class="modal fade show d-block dialogo-propio" tabindex="-1" aria-modal="true" aria-labelledby="titulo-cuenta">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
       <div class="modal-content qr-modal-content cuenta-modal">
         <div class="qr-modal-header">
@@ -326,7 +326,7 @@
               <div><span class="cuenta-etiqueta">Pendiente</span><strong data-testid="cuenta-pendiente" [class.text-danger]="cuenta.pendiente > 0">{{ cuenta.pendiente | precio }}</strong></div>
             </div>
 
-            <!-- Lo pedido: por comensal o todo junto -->
+            <!-- Lo pedido: por comensal o la mesa entera junta -->
             @if (cuenta.porComensal) {
               @for (comensal of cuenta.comensales; track comensal.clave) {
                 <section class="cuenta-comensal" [attr.data-testid]="'comensal-' + (comensal.nombre || 'mesa')">
@@ -363,7 +363,7 @@
               </details>
             }
 
-            <!-- Cobrar todo y partes iguales -->
+            <!-- Cobrar la cuenta entera y partes iguales -->
             @if (cuenta.pendiente > 0) {
               <section class="cuenta-cobro">
                 <h6 id="cuenta-cobro" tabindex="-1">Cobrar todo lo pendiente</h6>
@@ -425,7 +425,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 }
 
 

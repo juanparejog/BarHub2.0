@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  */
 public final class HorarioPedidos {
 
-    public static final int DIAS = 7;
+    public static final int DIAS_SEMANA = 7;
     public static final int MAX_FRANJAS = 2;
 
     private static final Pattern HORA = Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
@@ -46,7 +46,7 @@ public final class HorarioPedidos {
         }
         String[] partes = texto.split("\\|", -1);
         List<List<FranjaHoraria>> dias = new ArrayList<>();
-        for (int i = 0; i < DIAS; i++) {
+        for (int i = 0; i < DIAS_SEMANA; i++) {
             List<FranjaHoraria> franjas = new ArrayList<>();
             String dia = i < partes.length ? partes[i] : "";
             for (String franja : dia.split(",")) {
@@ -76,25 +76,26 @@ public final class HorarioPedidos {
 
     /**
      * Quita espacios y las franjas vacias (sin ninguna de sus dos horas). Lo que no tenga forma de
-     * horario lo deja como esta, para que {@link #errores} lo diga.
+     * horario lo deja como esta, para que {@link #errores} lo diga. Sin horario (null) no se llama.
      */
     public static List<List<FranjaHoraria>> normalizado(List<List<FranjaHoraria>> dias) {
-        if (dias == null) {
-            return null;
-        }
-        List<List<FranjaHoraria>> limpios = new ArrayList<>();
-        for (List<FranjaHoraria> dia : dias) {
-            List<FranjaHoraria> franjas = new ArrayList<>();
-            for (FranjaHoraria franja : dia == null ? List.<FranjaHoraria>of() : dia) {
-                String desde = franja == null || franja.desde() == null ? "" : franja.desde().strip();
-                String hasta = franja == null || franja.hasta() == null ? "" : franja.hasta().strip();
-                if (!desde.isEmpty() || !hasta.isEmpty()) {
-                    franjas.add(new FranjaHoraria(conCero(desde), conCero(hasta)));
-                }
+        return dias.stream().map(HorarioPedidos::diaNormalizado).toList();
+    }
+
+    private static List<FranjaHoraria> diaNormalizado(List<FranjaHoraria> dia) {
+        List<FranjaHoraria> franjas = new ArrayList<>();
+        for (FranjaHoraria franja : dia == null ? List.<FranjaHoraria>of() : dia) {
+            String desde = franja == null ? "" : sinEspacios(franja.desde());
+            String hasta = franja == null ? "" : sinEspacios(franja.hasta());
+            if (!desde.isEmpty() || !hasta.isEmpty()) {
+                franjas.add(new FranjaHoraria(conCero(desde), conCero(hasta)));
             }
-            limpios.add(List.copyOf(franjas));
         }
-        return List.copyOf(limpios);
+        return List.copyOf(franjas);
+    }
+
+    private static String sinEspacios(String hora) {
+        return hora == null ? "" : hora.strip();
     }
 
     /** 9:30 pasa a 09:30, como lo da un campo de hora. */
@@ -108,12 +109,12 @@ public final class HorarioPedidos {
         if (dias == null) {
             return errores;
         }
-        if (dias.size() != DIAS) {
+        if (dias.size() != DIAS_SEMANA) {
             errores.add("El horario de pedidos tiene que traer los siete días de la semana.");
             return errores;
         }
         boolean algunDia = false;
-        for (int i = 0; i < DIAS; i++) {
+        for (int i = 0; i < DIAS_SEMANA; i++) {
             List<FranjaHoraria> franjas = dias.get(i);
             String dia = "El " + NOMBRES_DIAS[i];
             if (franjas.size() > MAX_FRANJAS) {

@@ -56,9 +56,12 @@ export class EditarProductoComponent implements OnInit {
     return this.formulario.get('ingredientes') as FormArray<FormGroup>;
   }
 
-  anadirIngrediente(ingrediente: Ingrediente = { nombre: '', quitable: true }): void {
+  /** Una fila más; sin ingrediente, en blanco y quitable. */
+  anadirIngrediente(ingrediente?: Ingrediente): void {
     if (this.ingredientes.length < this.maxIngredientes) {
-      this.ingredientes.push(this.fb.group({ nombre: [ingrediente.nombre], quitable: [ingrediente.quitable] }));
+      this.ingredientes.push(this.fb.group({
+        nombre: [ingrediente?.nombre ?? ''], quitable: [ingrediente?.quitable ?? true]
+      }));
     }
   }
 

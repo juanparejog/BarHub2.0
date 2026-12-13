@@ -28,10 +28,24 @@ const TAMANO_ELEMENTO: Readonly<Record<TipoElementoPlano, { ancho: number; alto:
  * comprobar.
  */
 export function problemasDelPlano(plano: Plano): string[] {
-  const problemas: string[] = [];
   const zonas = new Map(plano.zonas.map(z => [z.clave, z]));
+  const problemas = [
+    ...problemasDeZonas(plano.zonas),
+    ...problemasDeMesas(plano.mesas, zonas),
+    ...problemasDeElementos(plano.elementos, zonas)
+  ];
+  const montadas = [...mesasMontadas(plano.mesas)].map(m => m.numero).sort((a, b) => (a ?? 0) - (b ?? 0));
+  if (montadas.length) {
+    problemas.push(`Se montan unas mesas sobre otras: ${montadas.join(', ')}.`);
+  }
+  return problemas;
+}
+
+/** Zonas sin nombre o con el nombre repetido. */
+function problemasDeZonas(zonas: ZonaPlano[]): string[] {
+  const problemas: string[] = [];
   const nombres = new Set<string>();
-  for (const z of plano.zonas) {
+  for (const z of zonas) {
     const nombre = z.nombre.trim();
     if (!nombre) {
       problemas.push('Hay una zona sin nombre.');
@@ -40,8 +54,14 @@ export function problemasDelPlano(plano: Plano): string[] {
     }
     nombres.add(nombre.toLowerCase());
   }
+  return problemas;
+}
+
+/** Mesas que se salen de su zona y números repetidos. */
+function problemasDeMesas(mesas: MesaDelPlano[], zonas: Map<string, ZonaPlano>): string[] {
+  const problemas: string[] = [];
   const numeros = new Map<number, number>();
-  for (const m of plano.mesas) {
+  for (const m of mesas) {
     if (m.numero != null) {
       numeros.set(m.numero, (numeros.get(m.numero) ?? 0) + 1);
     }
@@ -55,15 +75,17 @@ export function problemasDelPlano(plano: Plano): string[] {
       problemas.push(`Hay ${veces} mesas con el número ${numero}.`);
     }
   });
-  for (const e of plano.elementos) {
+  return problemas;
+}
+
+/** Elementos fijos que se salen de su zona. */
+function problemasDeElementos(elementos: ElementoDelPlano[], zonas: Map<string, ZonaPlano>): string[] {
+  const problemas: string[] = [];
+  for (const e of elementos) {
     const zona = zonas.get(e.zona);
     if (zona && !cabeEnZona(hueco(e), zona)) {
       problemas.push(`${NOMBRE_ELEMENTO[e.tipo]} se sale de «${zona.nombre}».`);
     }
-  }
-  const montadas = [...mesasMontadas(plano.mesas)].map(m => m.numero).sort((a, b) => (a ?? 0) - (b ?? 0));
-  if (montadas.length) {
-    problemas.push(`Se montan unas mesas sobre otras: ${montadas.join(', ')}.`);
   }
   return problemas;
 }
@@ -207,8 +229,10 @@ export class EditorPlanoComponent implements OnInit {
     }
     const usados = new Set(plano.zonas.map(z => z.nombre.trim().toLowerCase()));
     let nombre: string = NOMBRES_DE_ZONA.find(n => !usados.has(n.toLowerCase())) ?? '';
-    for (let n = plano.zonas.length + 1; !nombre || usados.has(nombre.toLowerCase()); n++) {
+    let n = plano.zonas.length + 1;
+    while (!nombre || usados.has(nombre.toLowerCase())) {
       nombre = `Zona ${n}`;
+      n++;
     }
     const zona: ZonaPlano = {
       id: null, clave: `nueva-${++this.nuevas}`, nombre, orden: plano.zonas.length, ancho: 24, alto: 16, tipo: tipoPorNombre(nombre)
@@ -239,8 +263,7 @@ export class EditorPlanoComponent implements OnInit {
   }
 
   esUltima(zona: ZonaPlano): boolean {
-    const zonas = this.zonas();
-    return zonas[zonas.length - 1] === zona;
+    return this.zonas().at(-1) === zona;
   }
 
   moverZona(zona: ZonaPlano, paso: -1 | 1): void {

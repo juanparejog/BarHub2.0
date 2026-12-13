@@ -134,7 +134,7 @@ describe('GestionarProveedoresComponent', () => {
     const c = crearComponente();
     avisos.next();
     expect(c.cargando).toBe(false);
-    expect(c.grupos.length).toBe(2);
+    expect(c.grupos).toHaveLength(2);
     expect(c.ediciones['PRODUCTO-1']).toEqual({ incluir: true, cantidad: '8' });
     expect(c.ediciones['INGREDIENTE-1']).toEqual({ incluir: true, cantidad: '' });
     c.ediciones['PRODUCTO-1'].cantidad = '12';

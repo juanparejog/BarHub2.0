@@ -164,7 +164,7 @@ public record AjustesLocalDto(
                 // Tambien apagada si no llega
                 Boolean.TRUE.equals(ingredientesProveedores),
                 // Sin horario, se pide siempre; sin tiempos, los de serie
-                HorarioPedidos.normalizado(horarioPedidos),
+                horarioPedidos == null ? null : HorarioPedidos.normalizado(horarioPedidos),
                 cierreAntesMinutos == null ? 0 : cierreAntesMinutos,
                 minutosMesa == null ? 0 : minutosMesa,
                 minutosRecoger == null ? MINUTOS_RECOGER : minutosRecoger,
@@ -209,22 +209,8 @@ public record AjustesLocalDto(
         red(errores, x, "X", "x.com", "twitter.com");
 
         casillas(errores);
-        // Una funcion encendida sin lo que necesita (la cuenta por comensal sin pedidos en mesa)
-        for (Funcion funcion : Funcion.values()) {
-            String falta = funcion.faltaRequisito(this);
-            if (falta != null) {
-                errores.add(falta);
-            }
-        }
-        if (domicilioMinimo != null && (domicilioMinimo.signum() < 0 || domicilioMinimo.compareTo(MAX_MINIMO_DOMICILIO) > 0
-                || domicilioMinimo.scale() > 2)) {
-            errores.add("El pedido mínimo a domicilio tiene que estar entre 0 y " + MAX_MINIMO_DOMICILIO
-                    + " €, con dos decimales como mucho.");
-        }
-        if (cancelacionClienteMinutos != null
-                && (cancelacionClienteMinutos < 0 || cancelacionClienteMinutos > MAX_CANCELACION)) {
-            errores.add("El tiempo para que el cliente cancele tiene que ser de 0 a " + MAX_CANCELACION + " minutos.");
-        }
+        funciones(errores);
+        minimoYCancelacion(errores);
         errores.addAll(HorarioPedidos.errores(horarioPedidos));
         pedidos(errores);
         colores(errores);
@@ -257,6 +243,29 @@ public record AjustesLocalDto(
         } else if (!Boolean.TRUE.equals(pedidoEnMesa) && !Boolean.TRUE.equals(pedidoRecoger)
                 && !Boolean.TRUE.equals(pedidoDomicilio)) {
             errores.add("Tiene que haber al menos una forma de pedir: en mesa, para recoger o a domicilio.");
+        }
+    }
+
+    /** Una funcion encendida sin lo que necesita (la cuenta por comensal sin pedidos en mesa). */
+    private void funciones(List<String> errores) {
+        for (Funcion funcion : Funcion.values()) {
+            String falta = funcion.faltaRequisito(this);
+            if (falta != null) {
+                errores.add(falta);
+            }
+        }
+    }
+
+    /** El pedido minimo a domicilio y el tiempo que tiene el cliente para cancelar. */
+    private void minimoYCancelacion(List<String> errores) {
+        if (domicilioMinimo != null && (domicilioMinimo.signum() < 0 || domicilioMinimo.compareTo(MAX_MINIMO_DOMICILIO) > 0
+                || domicilioMinimo.scale() > 2)) {
+            errores.add("El pedido mínimo a domicilio tiene que estar entre 0 y " + MAX_MINIMO_DOMICILIO
+                    + " €, con dos decimales como mucho.");
+        }
+        if (cancelacionClienteMinutos != null
+                && (cancelacionClienteMinutos < 0 || cancelacionClienteMinutos > MAX_CANCELACION)) {
+            errores.add("El tiempo para que el cliente cancele tiene que ser de 0 a " + MAX_CANCELACION + " minutos.");
         }
     }
 

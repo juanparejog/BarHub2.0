@@ -16,7 +16,7 @@ class HorarioPedidosTest {
     /** El mismo horario todos los dias. */
     private static List<List<FranjaHoraria>> todosLosDias(FranjaHoraria... franjas) {
         List<List<FranjaHoraria>> dias = new ArrayList<>();
-        for (int i = 0; i < HorarioPedidos.DIAS; i++) {
+        for (int i = 0; i < HorarioPedidos.DIAS_SEMANA; i++) {
             dias.add(List.of(franjas));
         }
         return dias;
@@ -90,7 +90,6 @@ class HorarioPedidosTest {
         List<List<FranjaHoraria>> dias = todosLosDias(new FranjaHoraria(" 9:30 ", "12:00"), new FranjaHoraria("", " "));
 
         assertThat(HorarioPedidos.normalizado(dias).get(0)).containsExactly(new FranjaHoraria("09:30", "12:00"));
-        assertThat(HorarioPedidos.normalizado(null)).isNull();
     }
 
     @Test

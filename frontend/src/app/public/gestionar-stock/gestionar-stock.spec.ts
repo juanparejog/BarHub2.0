@@ -115,7 +115,7 @@ describe('GestionarStockComponent', () => {
     const c = crear();
     avisos.next();
     expect(c.cargando).toBe(false);
-    expect(c.productos.length).toBe(2);
+    expect(c.productos).toHaveLength(2);
     expect(c.avisosDeStock).toBe(1);
     c.soloBajoMinimo = true;
     expect(c.filtrados.map(p => p.id)).toEqual([1]);

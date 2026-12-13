@@ -269,16 +269,20 @@ export function mesaConSillas(
     }
     cuenta[mejor]++;
   }
+  // Donde empieza el fondo de las sillas en cada lado (arriba, abajo, izquierda y derecha)
+  const pegadas = [
+    sitio.y + separacion,
+    sitio.y + sitio.alto - separacion - fondo,
+    sitio.x + separacion,
+    sitio.x + sitio.ancho - separacion - fondo
+  ];
   cuenta.forEach((cuantas, lado) => {
     const horizontal = lado < 2;
     const largoLado = largos[lado];
     const largo = Math.min(0.5, (largoLado / Math.max(cuantas, 1)) * 0.7);
     for (let j = 0; j < cuantas; j++) {
       const medio = (horizontal ? cuerpo.x : cuerpo.y) + ((j + 0.5) * largoLado) / cuantas;
-      const pegada = lado === 0 ? sitio.y + separacion
-        : lado === 1 ? sitio.y + sitio.alto - separacion - fondo
-          : lado === 2 ? sitio.x + separacion
-            : sitio.x + sitio.ancho - separacion - fondo;
+      const pegada = pegadas[lado];
       sillas.push(horizontal
         ? { x: r3(medio - largo / 2), y: r3(pegada), ancho: r3(largo), alto: r3(fondo), rx: r3(fondo / 2), transform: null }
         : { x: r3(pegada), y: r3(medio - largo / 2), ancho: r3(fondo), alto: r3(largo), rx: r3(fondo / 2), transform: null });

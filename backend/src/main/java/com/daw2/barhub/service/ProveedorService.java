@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
  * correo con el mensaje ya escrito: BarHub no envia nada por su cuenta ni pasa datos a terceros.
  *
  * <p>Al recibir el pedido, «Recibido» suma las unidades de los productos y deja los ingredientes en
- * Disponible. Con la funcion apagada todo responde 409 y los datos se guardan.
+ * Disponible. Con la funcion apagada cada ruta responde 409 y los datos se guardan.
  */
 @Service
 public class ProveedorService {
@@ -45,8 +45,11 @@ public class ProveedorService {
     private static final Pattern TELEFONO = Pattern.compile("\\+?\\d{9,15}");
     /** Lo que se quita de un telefono al escribirlo: espacios, guiones, puntos y parentesis. */
     private static final Pattern SEPARADORES_TELEFONO = Pattern.compile("[\\s\\-.()]");
-    private static final Pattern CORREO = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+    private static final Pattern CORREO = Pattern.compile("[^@\\s]+@[^@\\s.]+\\.[^@\\s]+");
     private static final Pattern CONTROL = Pattern.compile("[\\p{Cntrl}&&[^\\n]]");
+
+    /** Como sale el proveedor en la auditoria, delante de su id. */
+    private static final String OBJETIVO_PROVEEDOR = "Proveedor #";
 
     /** Tipos de linea de la lista de la compra. */
     public static final String INGREDIENTE = "INGREDIENTE";
@@ -128,7 +131,7 @@ public class ProveedorService {
         Proveedor nuevo = new Proveedor();
         rellenar(nuevo, datos);
         Proveedor guardado = proveedores.save(nuevo);
-        Auditoria.objetivo("Proveedor #" + guardado.getId());
+        Auditoria.objetivo(OBJETIVO_PROVEEDOR + guardado.getId());
         Auditoria.detalle("Nuevo: " + guardado.getNombre());
         avisar(guardado.getId());
         return vista(guardado);
@@ -142,7 +145,7 @@ public class ProveedorService {
         rellenar(proveedor, datos);
         String despues = resumen(proveedor);
         if (!antes.equals(despues)) {
-            Auditoria.objetivo("Proveedor #" + id);
+            Auditoria.objetivo(OBJETIVO_PROVEEDOR + id);
             Auditoria.detalle(antes + " a " + despues);
             avisar(id);
         }
@@ -157,7 +160,7 @@ public class ProveedorService {
         String nombre = proveedor.getNombre();
         int sueltos = proveedores.soltarIngredientes(id) + proveedores.soltarProductos(id);
         proveedores.deleteById(id);
-        Auditoria.objetivo("Proveedor #" + id);
+        Auditoria.objetivo(OBJETIVO_PROVEEDOR + id);
         Auditoria.detalle("Borrado: " + nombre + (sueltos > 0 ? " (" + sueltos + " sin proveedor)" : ""));
         avisar(id);
     }
@@ -252,7 +255,7 @@ public class ProveedorService {
 
     /**
      * Ha llegado el pedido: suma las unidades de cada producto (sin pisar lo vendido mientras tanto) y
-     * deja los ingredientes en Disponible. O todo o nada: si algo no vale, no cambia nada. La pantalla
+     * deja los ingredientes en Disponible. Se hace entero o no se hace: si algo no vale, no cambia nada. La pantalla
      * vuelve a pedir la lista despues (las unidades se suman en la base de datos, no en memoria).
      */
     @Transactional
@@ -265,40 +268,16 @@ public class ProveedorService {
         }
         Proveedor proveedor = recepcion.proveedorId() == null ? null : buscar(recepcion.proveedorId());
 
-        // Primero se comprueba todo y despues se cambia: si algo no vale, no se toca nada
-        Set<Long> vistos = new HashSet<>();
-        List<ExistenciasProducto> aSumar = new ArrayList<>();
-        for (ProductoRecibido recibido : deProductos) {
-            if (recibido == null || recibido.id() == null || !vistos.add(recibido.id())) {
-                throw new IllegalArgumentException("Cada producto se recibe una sola vez.");
-            }
-            Integer unidades = recibido.unidades();
-            if (unidades == null || unidades < 1 || unidades > StockService.MAX_AJUSTE) {
-                throw new IllegalArgumentException("Las unidades recibidas tienen que estar entre 1 y " + StockService.MAX_AJUSTE + ".");
-            }
-            ExistenciasProducto hay = productos.existencias(recibido.id())
-                    .orElseThrow(() -> new EntityNotFoundException("Producto no encontrado."));
-            if (hay.stock() == null) {
-                throw new IllegalArgumentException("«" + hay.nombre() + "» no lleva la cuenta de unidades: ponlas antes en Stock.");
-            }
-            aSumar.add(hay);
-        }
-        vistos.clear();
-        List<Ingrediente> aReponer = new ArrayList<>();
-        for (Long id : deIngredientes) {
-            if (id == null || !vistos.add(id)) {
-                throw new IllegalArgumentException("Cada ingrediente se recibe una sola vez.");
-            }
-            aReponer.add(ingredientes.findById(id)
-                    .orElseThrow(() -> new EntityNotFoundException("Ingrediente no encontrado.")));
-        }
+        // Primero se comprueba cada linea y despues se cambia: si algo no vale, no se toca nada
+        List<ExistenciasProducto> aSumar = productosARecibir(deProductos);
+        List<Ingrediente> aReponer = ingredientesAReponer(deIngredientes);
 
         List<String> hecho = new ArrayList<>();
         for (int i = 0; i < aSumar.size(); i++) {
             ExistenciasProducto hay = aSumar.get(i);
             int unidades = deProductos.get(i).unidades();
             if (productos.sumarStock(hay.id(), unidades) == 0) {
-                throw new IllegalArgumentException("«" + hay.nombre() + "» no lleva la cuenta de unidades: ponlas antes en Stock.");
+                throw new IllegalArgumentException(sinCuentaDeUnidades(hay));
             }
             hecho.add(hay.nombre() + " +" + unidades);
             eventos.publishEvent(new CambioEnTiempoReal(CambioEnTiempoReal.PRODUCTO, hay.id(), null));
@@ -312,9 +291,49 @@ public class ProveedorService {
             hecho.add(ingrediente.getNombre() + " disponible");
         }
 
-        Auditoria.objetivo(proveedor == null ? "Sin proveedor" : "Proveedor #" + proveedor.getId());
+        Auditoria.objetivo(proveedor == null ? "Sin proveedor" : OBJETIVO_PROVEEDOR + proveedor.getId());
         Auditoria.detalle((proveedor == null ? "" : proveedor.getNombre() + ": ") + String.join(", ", hecho));
         return new Recibido(hecho);
+    }
+
+    /** Los productos recibidos, comprobados: cada uno una vez, con unidades validas y llevando la cuenta. */
+    private List<ExistenciasProducto> productosARecibir(List<ProductoRecibido> deProductos) {
+        Set<Long> vistos = new HashSet<>();
+        List<ExistenciasProducto> aSumar = new ArrayList<>();
+        for (ProductoRecibido recibido : deProductos) {
+            if (recibido == null || recibido.id() == null || !vistos.add(recibido.id())) {
+                throw new IllegalArgumentException("Cada producto se recibe una sola vez.");
+            }
+            Integer unidades = recibido.unidades();
+            if (unidades == null || unidades < 1 || unidades > StockService.MAX_AJUSTE) {
+                throw new IllegalArgumentException("Las unidades recibidas tienen que estar entre 1 y " + StockService.MAX_AJUSTE + ".");
+            }
+            ExistenciasProducto hay = productos.existencias(recibido.id())
+                    .orElseThrow(() -> new EntityNotFoundException("Producto no encontrado."));
+            if (hay.stock() == null) {
+                throw new IllegalArgumentException(sinCuentaDeUnidades(hay));
+            }
+            aSumar.add(hay);
+        }
+        return aSumar;
+    }
+
+    /** Los ingredientes recibidos, cada uno una vez y que existan. */
+    private List<Ingrediente> ingredientesAReponer(List<Long> deIngredientes) {
+        Set<Long> vistos = new HashSet<>();
+        List<Ingrediente> aReponer = new ArrayList<>();
+        for (Long id : deIngredientes) {
+            if (id == null || !vistos.add(id)) {
+                throw new IllegalArgumentException("Cada ingrediente se recibe una sola vez.");
+            }
+            aReponer.add(ingredientes.findById(id)
+                    .orElseThrow(() -> new EntityNotFoundException("Ingrediente no encontrado.")));
+        }
+        return aReponer;
+    }
+
+    private static String sinCuentaDeUnidades(ExistenciasProducto hay) {
+        return "«" + hay.nombre() + "» no lleva la cuenta de unidades: ponlas antes en Stock.";
     }
 
     // ---------- ayudas ----------

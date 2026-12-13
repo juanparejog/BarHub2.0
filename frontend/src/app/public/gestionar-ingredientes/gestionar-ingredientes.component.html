@@ -71,7 +71,7 @@
                   </div>
                 </td>
                 <td>
-                  <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="'Estado de ' + i.nombre">
+                  <fieldset class="btn-group btn-group-sm" [attr.aria-label]="'Estado de ' + i.nombre">
                     @for (e of estados; track e.valor) {
                       <button type="button" class="btn"
                               [class.btn-success]="e.valor === 'DISPONIBLE' && i.estado === e.valor"
@@ -82,7 +82,7 @@
                               [attr.data-testid]="'estado-' + i.id + '-' + e.valor"
                               [disabled]="guardando === i.id" (click)="cambiarEstado(i, e.valor)">{{ e.texto }}</button>
                     }
-                  </div>
+                  </fieldset>
                 </td>
                 <td>
                   @if (esAdmin) {

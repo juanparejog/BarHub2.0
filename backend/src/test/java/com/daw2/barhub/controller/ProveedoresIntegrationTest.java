@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Proveedores y lista de la compra: el administrador da de alta proveedores y dice a quien se le pide
  * cada ingrediente y cada producto; la lista junta por proveedor lo que falta y «Recibido» lo repone.
- * Todo cuelga de «Ingredientes y proveedores». Cada prueba se deshace al terminar.
+ * La pantalla entera cuelga de «Ingredientes y proveedores». Cada prueba se deshace al terminar.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

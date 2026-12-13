@@ -42,9 +42,13 @@ export function textoCierre(estado: EstadoPedidos | null | undefined, idiomas: T
     return null;
   }
   const tipo = idiomas.t(CLAVES_TIPO[estado.tipo]);
-  let texto = estado.cerrado === 'PAUSA'
-    ? idiomas.t('cierre.pausa', { tipo }) + (estado.motivoPausa ? ` ${idiomas.t('cierre.motivo', { motivo: estado.motivoPausa })}` : '')
-    : idiomas.t('cierre.horario', { tipo });
+  let texto: string;
+  if (estado.cerrado === 'PAUSA') {
+    const motivo = estado.motivoPausa ? ` ${idiomas.t('cierre.motivo', { motivo: estado.motivoPausa })}` : '';
+    texto = idiomas.t('cierre.pausa', { tipo }) + motivo;
+  } else {
+    texto = idiomas.t('cierre.horario', { tipo });
+  }
   if (estado.abre) {
     texto += ` ${idiomas.t('cierre.vuelve', { cuando: cuando(estado.abre, idiomas, ahora) })}`;
   }

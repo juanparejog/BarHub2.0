@@ -38,6 +38,8 @@ public class IngredienteService {
 
     /** Lo mismo que acepta el formulario del producto: sin comas, que separan los quitados en el pedido. */
     private static final Pattern NOMBRE_VALIDO = Pattern.compile("[^,;\\p{Cntrl}]+");
+    /** Como sale el ingrediente en la auditoria, delante de su id. */
+    private static final String OBJETIVO_INGREDIENTE = "Ingrediente #";
 
     private final IngredienteRepository ingredientes;
     private final ReglasDelLocal reglasDelLocal;
@@ -132,7 +134,7 @@ public class IngredienteService {
         EstadoIngrediente antes = ingrediente.getEstado();
         if (antes != estado) {
             ingrediente.setEstado(estado);
-            Auditoria.objetivo("Ingrediente #" + id);
+            Auditoria.objetivo(OBJETIVO_INGREDIENTE + id);
             Auditoria.detalle(ingrediente.getNombre() + ": " + texto(antes) + " a " + estado.texto());
             avisar(id);
         }
@@ -148,7 +150,7 @@ public class IngredienteService {
             throw new IllegalArgumentException("Ya hay un ingrediente «" + limpio + "».");
         }
         Ingrediente nuevo = ingredientes.save(new Ingrediente(limpio));
-        Auditoria.objetivo("Ingrediente #" + nuevo.getId());
+        Auditoria.objetivo(OBJETIVO_INGREDIENTE + nuevo.getId());
         Auditoria.detalle("Nuevo: " + limpio);
         avisar(nuevo.getId());
         return vista(nuevo);
@@ -168,7 +170,7 @@ public class IngredienteService {
         String antes = ingrediente.getNombre();
         if (!antes.equals(limpio)) {
             ingrediente.setNombre(limpio);
-            Auditoria.objetivo("Ingrediente #" + id);
+            Auditoria.objetivo(OBJETIVO_INGREDIENTE + id);
             Auditoria.detalle(antes + " a " + limpio);
             avisar(id);
         }
@@ -187,7 +189,7 @@ public class IngredienteService {
                     + ": quítalo antes de la ficha del producto.");
         }
         ingredientes.delete(ingrediente);
-        Auditoria.objetivo("Ingrediente #" + id);
+        Auditoria.objetivo(OBJETIVO_INGREDIENTE + id);
         Auditoria.detalle("Borrado: " + ingrediente.getNombre());
         avisar(id);
     }

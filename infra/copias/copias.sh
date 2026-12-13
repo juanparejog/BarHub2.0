@@ -39,7 +39,8 @@ base_de_datos() {
 }
 
 en_marcha() {
-    [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]] || fallo "el contenedor $1 no esta en marcha"
+    local contenedor="$1"
+    [[ "$(docker inspect -f '{{.State.Running}}' "$contenedor" 2>/dev/null)" == "true" ]] || fallo "el contenedor $contenedor no esta en marcha"
 }
 
 hacer() {

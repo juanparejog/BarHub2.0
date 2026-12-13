@@ -58,7 +58,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Ajustes de pedidos: la pausa por forma de pedir (con su hora de vuelta), el horario de pedidos, el
- * tiempo estimado con sus minutos de mas y la zona de reparto. El servidor lo comprueba todo para los
+ * tiempo estimado con sus minutos de mas y la zona de reparto. El servidor lo comprueba entero para los
  * clientes; el personal puede seguir anotando pedidos. Cada prueba se deshace al terminar.
  */
 @SpringBootTest
@@ -161,7 +161,7 @@ class AjustesPedidosIntegrationTest {
     private static List<List<FranjaHoraria>> horarioDePasadoManana() {
         LocalDate pasadoManana = LocalDate.now(DisponibilidadPedidos.MADRID).plusDays(2);
         List<List<FranjaHoraria>> dias = new ArrayList<>();
-        for (int i = 0; i < HorarioPedidos.DIAS; i++) {
+        for (int i = 0; i < HorarioPedidos.DIAS_SEMANA; i++) {
             dias.add(i == pasadoManana.getDayOfWeek().getValue() - 1
                     ? List.of(new FranjaHoraria("10:00", "12:00")) : List.of());
         }
@@ -260,7 +260,8 @@ class AjustesPedidosIntegrationTest {
         Map<?, ?> creado = mapper.readValue(respuesta, Map.class);
         LocalDateTime fecha = LocalDateTime.parse((String) creado.get("fecha"));
         LocalDateTime estimada = LocalDateTime.parse((String) creado.get("hora_estimada"));
-        assertThat(ChronoUnit.SECONDS.between(fecha, estimada)).isBetween(29L * 60, 30L * 60);
+        assertThat(ChronoUnit.SECONDS.between(fecha.atZone(DisponibilidadPedidos.MADRID), estimada.atZone(DisponibilidadPedidos.MADRID)))
+                .isBetween(29L * 60, 30L * 60);
 
         // En mesa la demostracion no da estimacion
         ajustesCon(Map.of("minutosRecoger", 0));
