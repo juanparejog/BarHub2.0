@@ -193,7 +193,7 @@ La respuesta a incidentes completa (contención, análisis, recuperación y lecc
 - **Grafana.** Pide usuario (`SOC_GRAFANA_USUARIO`, `admin` por defecto) y la contraseña de `SOC_GRAFANA_CLAVE`, que solo se aplica la primera vez que arranca: después se cambia desde el propio Grafana. Sin registro, sin acceso anónimo y sin informes a Grafana Labs. `soc.py` no despliega sin una contraseña de al menos 12 caracteres.
 - **Alloy.** Corre como root para poder leer el log de Caddy (permisos `0600`), pero sin ninguna capacidad, con `no-new-privileges`, sin acceso a Docker y con los dos volúmenes de logs en solo lectura.
 - **Datos personales.** Las IP son datos personales. Loki las guarda **30 días** (`retention_period: 720h`), lo necesario para investigar un incidente; el registro de auditoría de la base de datos las guarda un año por interés legítimo en la seguridad. El SOC no recibe nombres de usuario, contraseñas, códigos ni tokens.
-- **Memoria.** Los cuatro contenedores usan del orden de 500 a 700 MB con este volumen de logs. En un VPS pequeño conviene revisarlo antes de dejarlos siempre encendidos.
+- **Memoria.** Los cuatro contenedores usan del orden de 500 a 700 MB con este volumen de logs. En un VPS de 4 GB caben con la aplicación, porque el backend tiene un techo de 1,5 GB (`BACKEND_MEMORIA`); con menos memoria conviene revisarlo con `docker stats --no-stream` antes de dejarlos siempre encendidos.
 
 ## 9. Tests y CI
 

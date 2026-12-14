@@ -224,6 +224,7 @@ APP_SEED_ADMIN_PASSWORD=
 | `JWT_SECRET` | Secreto de firma de los tokens JWT |
 | `APP_TOTP_CLAVE` | Clave para cifrar los secretos de la verificación en dos pasos (`openssl rand -base64 32`). Vacía, se deriva de `JWT_SECRET`. Si cambia, quien tenga la verificación activada la tiene que configurar de nuevo |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_STARTTLS`, `APP_CORREO_REMITENTE` | Solo producción. SMTP real para los correos de la aplicación (confirmación, recuperación, cambio de correo y avisos). Sin ellas, los correos van a Mailpit (`http://localhost:8025`) |
+| `BACKEND_MEMORIA` | Opcional. Memoria máxima del contenedor del backend (por defecto `1536m`); Java usa el 75 % para el heap |
 | `CSP_CABECERA` | Opcional. `Content-Security-Policy-Report-Only` deja la CSP solo en modo aviso, para probar un cambio sin romper nada |
 | `SOC_*` | Solo con el perfil `soc`: usuario y contraseña de Grafana, SMTP y destinatario de las alertas y, opcionalmente, Telegram ([`seguridad/soc/README.md`](../seguridad/soc/README.md)) |
 | `APP_SEED_DEMO` | `true` carga 19 productos, 10 mesas con su plano y 3 proveedores de ejemplo si la base de datos está vacía |
@@ -524,7 +525,7 @@ flowchart TB
 Los logs de Caddy y del backend los vigila el SOC de [`seguridad/soc/`](../seguridad/soc): Alloy los recoge, Loki los guarda y evalúa las reglas de alerta, Alertmanager avisa y Grafana los muestra. Qué detecta, cómo se despliega y se prueba con `soc.py`, qué hacer con cada alerta y qué datos guarda está en [`seguridad/soc/README.md`](../seguridad/soc/README.md). Lo que importa para el servidor:
 
 - Los cuatro contenedores solo arrancan con el perfil `soc` y ningún puerto sale de `127.0.0.1`. Se entra por un túnel SSH: `ssh -p 22022 -L 3000:127.0.0.1:3000 -L 9093:127.0.0.1:9093 usuario@servidor` y, en el navegador, `http://127.0.0.1:3000`.
-- Usan del orden de 500 a 700 MB de memoria con este volumen de logs: en un VPS pequeño conviene revisarlo antes de dejarlos siempre encendidos.
+- Usan del orden de 500 a 700 MB de memoria con este volumen de logs. En un servidor de 4 GB caben con el resto si el backend tiene techo: `mem_limit` lo deja en 1,5 GB (`BACKEND_MEMORIA` en el `.env`), y conviene un fichero de intercambio de 2 GB como colchón. `docker stats --no-stream` enseña lo que usa cada contenedor.
 - En producción, las alertas tienen que ir a un SMTP real o a Telegram (variables `SOC_*` del `.env`): Mailpit no entrega nada.
 
 ### 12.2. Capas de control

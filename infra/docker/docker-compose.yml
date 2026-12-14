@@ -25,6 +25,10 @@ services:
     build: ../../backend
     container_name: barhub-backend
     restart: unless-stopped
+    # Techo de memoria. Java usa el 75 % para el heap (MaxRAMPercentage del Dockerfile); sin techo
+    # tomaria el 75 % de toda la memoria del servidor y, en un VPS pequeno, podria dejar sin sitio a
+    # MariaDB y al SOC
+    mem_limit: ${BACKEND_MEMORIA:-1536m}
     depends_on:
       mysql:
         condition: service_healthy
