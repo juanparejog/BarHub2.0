@@ -1,13 +1,13 @@
 # Estado y hoja de ruta
 
-Qué se hizo en cada versión de BarHub 2.0, qué queda para cerrar la 2.2 y qué viene después. Las tareas numeradas siguen la prioridad que se les dio al planificar; las que llevan «—» se añadieron por el camino. Cada cambio, con su detalle, está en el [CHANGELOG](../CHANGELOG.md).
+Qué se hizo en cada versión de BarHub 2.0 y qué viene después. Las tareas numeradas siguen la prioridad que se les dio al planificar; las que llevan «—» se añadieron por el camino. Cada cambio, con su detalle, está en el [CHANGELOG](../CHANGELOG.md).
 
 | Versión | Fecha | Estado |
 | :--- | :--- | :--- |
 | 2.0.0 | 15 de noviembre de 2026 | Publicada |
 | 2.0.1, 2.0.2 y 2.0.3 | 18, 19 y 20 de noviembre de 2026 | Publicadas |
-| 2.1.0 | 29 de noviembre de 2026 | Publicada: es la última versión etiquetada |
-| 2.2 | — | Terminada en `main`; falta el despliegue y el tag `v2.2.0` |
+| 2.1.0 | 29 de noviembre de 2026 | Publicada |
+| 2.2.0 | 14 de diciembre de 2026 | Publicada: es la última versión etiquetada, en producción con [demo pública](https://barhub2.duckdns.org) |
 
 ## Hecho en 2.0.0
 
@@ -67,9 +67,9 @@ Qué se hizo en cada versión de BarHub 2.0, qué queda para cerrar la 2.2 y qu�
 | — | Seguridad de las cuentas: sesiones en el servidor, verificación en dos pasos, confirmación del correo, recuperación de la contraseña, perfil por pestañas y privacidad | Hecho |
 | — | Registro de jornada, registro de auditoría, paginación y estilos revisados, guías de uso con capturas nuevas | Hecho |
 
-## 2.2: la lógica del bar y el despliegue
+## Hecho en 2.2.0: la lógica del bar y el despliegue
 
-En `main`, sin publicar. El detalle está en el [CHANGELOG](../CHANGELOG.md), en «Sin publicar».
+El detalle está en el [CHANGELOG](../CHANGELOG.md), en «2.2.0», y la pasada final en [cierre-2.2-2026-12-14](evidencias/cierre-2.2-2026-12-14.md).
 
 | Prioridad | Tarea | Estado |
 | :-: | :--- | :--- |
@@ -88,14 +88,16 @@ En `main`, sin publicar. El detalle está en el [CHANGELOG](../CHANGELOG.md), en
 | — | Mapa de mesas: número de mesa, editor del plano por zonas y sala en plano para el camarero | Hecho |
 | — | `!important` quitados de las pantallas, del menú en móvil y de los estilos comunes del panel (quedan solo los de impresión y movimiento reducido), comprobado con la comparación visual de `e2e/visual` | Hecho |
 | — | Script de copias de seguridad (base de datos e imágenes subidas) con envío fuera del servidor, temporizador diario y restauración probada (`infra/copias`) | Hecho |
-| 19 | Despliegue en VPS con HTTPS, bastionado, copias de seguridad programadas y demo pública | En curso |
-| — | Facturación conforme a VeriFactu | Antes de vender la caja y los tickets |
+| 19 | Despliegue en VPS con HTTPS, bastionado, copias de seguridad programadas y demo pública ([barhub2.duckdns.org](https://barhub2.duckdns.org)) | Hecho |
+| 20 | SOC en producción, con avisos por Telegram, y Uptime Kuma vigilando la web | Hecho |
+| — | Techo de memoria del backend, para que Java no se quede con la memoria del servidor | Hecho |
 
-## Cuando haya servidor
+## Siguiente
 
 | Prioridad | Tarea | Objetivo |
 | :-: | :--- | :--- |
-| 20 | SOC en producción | Monitorización real |
+| — | Correo real (SMTP con SPF, DKIM y DMARC) en producción | Que lleguen la confirmación de la cuenta, la recuperación de la contraseña y los avisos del SOC por correo |
+| — | Facturación conforme a VeriFactu | Antes de vender la caja y los tickets |
 | 21 | Stripe real | Último paso, tras validar todo en pruebas |
 
 ## Más adelante

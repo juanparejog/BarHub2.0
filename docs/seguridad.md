@@ -144,8 +144,10 @@ Ataques físicos al local, ingeniería social contra el personal y seguridad del
 
 ## 4. Pruebas dinámicas
 
-La API en ejecución se probó con un script propio contra una instancia local y se repitió tras cada cambio del backend. El script no se versiona; los resultados sí:
+La API en ejecución se probó con un script propio contra una instancia local, tras cada cambio del backend, y en el cierre de la 2.2 contra producción. El script no se versiona; los resultados sí:
 
+- [Pasada final del cierre de la 2.2 (14 de diciembre de 2026): puesta en producción, pruebas automáticas y pruebas de seguridad contra producción](evidencias/cierre-2.2-2026-12-14.md)
+- [Pruebas de seguridad ({{FECHA_SEGURIDAD}}, contra producción con HTTPS)](evidencias/{{INFORME_SEGURIDAD}}.md)
 - [Pasada final del cierre de la 2.1 (28 de noviembre de 2026): backend, Vitest, E2E, pruebas de seguridad y SOC](evidencias/cierre-2.1-2026-11-28.md)
 - [Pruebas de seguridad (6 de diciembre de 2026, con el token del QR de las mesas)](evidencias/seguridad-2026-12-06.md)
 - [Pruebas de seguridad (2 de diciembre de 2026, con los ajustes del local)](evidencias/seguridad-2026-12-02.md)
@@ -156,7 +158,7 @@ La API en ejecución se probó con un script propio contra una instancia local y
 - [Pruebas de seguridad (14 de noviembre de 2026)](evidencias/seguridad-2026-11-14.md)
 - [Subidas de archivos y errores](evidencias/subidas-y-errores.md)
 
-Resultado de la última ejecución guardada (6 de diciembre de 2026): 154 OK y 0 fallos en 15 secciones, que ya cubren también la CSP, el correo, la verificación en dos pasos, el perfil, la privacidad, el tiempo real, el pago con tarjeta, los ajustes del local y el QR de las mesas. En el cierre de la 2.1 fueron 138 OK en 13 secciones. La 2.2 añade secciones nuevas al script (cuentas de las mesas, stock, ingredientes, proveedores, pausa y horario de los pedidos, plano del local); su pasada conjunta se guardará aquí como evidencia en el cierre de la 2.2.
+Resultado de la última ejecución guardada ({{FECHA_SEGURIDAD}}, cierre de la 2.2, contra `https://barhub2.duckdns.org`): {{OK_SEGURIDAD}} OK y 0 fallos en {{SECCIONES_SEGURIDAD}} secciones, que a las de antes (CSP, correo, verificación en dos pasos, perfil, privacidad, tiempo real, pago con tarjeta, ajustes del local y QR de las mesas) suman las de la 2.2: cuentas de las mesas, stock, ingredientes, proveedores, pausa y horario de los pedidos y plano del local. En local fueron 154 OK en 15 secciones el 6 de diciembre y 138 OK en 13 en el cierre de la 2.1.
 
 ## 5. SOC: detección y alertas
 
@@ -172,7 +174,7 @@ El SOC de la aplicación vive en [`seguridad/soc/`](../seguridad/soc), junto al 
 
 | Tema | Detalle |
 | :--- | :--- |
-| Pago con tarjeta | Solo en modo de pruebas de Stripe (las claves reales se rechazan). El pedido se crea con el pago ya comprobado en Stripe, sin webhook: si el navegador se cierra entre el cobro y la creación del pedido, el pago queda cobrado sin pedido hasta que el cliente reintente desde ese navegador (se guarda para no cobrar dos veces) o se devuelva desde el panel de Stripe. Antes del modo real (tarea 21 de la [hoja de ruta](hoja-de-ruta.md#cuando-haya-servidor)) hacen falta el webhook `payment_intent.succeeded` con su firma, el límite de intentos de pago por IP y las condiciones de venta y devolución |
+| Pago con tarjeta | Solo en modo de pruebas de Stripe (las claves reales se rechazan). El pedido se crea con el pago ya comprobado en Stripe, sin webhook: si el navegador se cierra entre el cobro y la creación del pedido, el pago queda cobrado sin pedido hasta que el cliente reintente desde ese navegador (se guarda para no cobrar dos veces) o se devuelva desde el panel de Stripe. Antes del modo real (tarea 21 de la [hoja de ruta](hoja-de-ruta.md#siguiente)) hacen falta el webhook `payment_intent.succeeded` con su firma, el límite de intentos de pago por IP y las condiciones de venta y devolución |
 | Verificación en dos pasos | La primera configuración la hace quien conoce la contraseña, así que el personal tiene que activarla en cuanto recibe su cuenta. Si un empleado pierde el móvil y los códigos de recuperación, el administrador se la restablece desde el panel; si es el propio administrador, hay que hacerlo en la base de datos ([primeros pasos](primeros-pasos.md#6-si-se-pierde-la-verificación-en-dos-pasos)). Los login a medias viven en memoria 5 minutos. Si cambia `APP_TOTP_CLAVE` (o `JWT_SECRET` sin ella), los secretos guardados dejan de descifrarse |
 | Límite de intentos | El login bloquea 15 minutos una cuenta tras 5 fallos seguidos y una IP tras 20 fallos contra cualquier cuenta. Los contadores viven en memoria (se pierden al reiniciar y no se comparten entre réplicas), alguien puede bloquear a propósito una cuenta ajena durante 15 minutos, y la creación de pedidos sigue sin límite |
 | Correo | En local los correos solo llegan a Mailpit. En producción hace falta un SMTP real con SPF, DKIM y DMARC en el dominio, o acabarán en la carpeta de correo no deseado. Las cuentas creadas antes de la 2.1 y las que da de alta un administrador cuentan como confirmadas |

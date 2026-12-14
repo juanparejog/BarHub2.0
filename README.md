@@ -8,6 +8,8 @@
 
 El cliente pide desde el móvil sin instalar nada; el personal lleva la sala, las comandas, la caja y el almacén en tiempo real; y el bar lo ajusta todo desde su panel, sin tocar código.
 
+**[Ver la demo en barhub2.duckdns.org](https://barhub2.duckdns.org)**
+
 <br>
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
@@ -21,7 +23,8 @@ El cliente pide desde el móvil sin instalar nada; el personal lleva la sala, la
 ![SonarQube](https://img.shields.io/badge/Calidad-SonarQube_·_SonarCloud-4E9BCD?style=flat-square&logo=sonarqubeserver&logoColor=white)
 ![Snyk](https://img.shields.io/badge/Dependencias-Snyk-4C4A73?style=flat-square&logo=snyk&logoColor=white)
 ![Trivy](https://img.shields.io/badge/Contenedores-Trivy-1904DA?style=flat-square&logo=aqua&logoColor=white)
-![Versión](https://img.shields.io/badge/Versión-2.2_en_main_·_2.1.0_publicada-0A2342?style=flat-square)
+![Versión](https://img.shields.io/badge/Versión-2.2.0-0A2342?style=flat-square)
+[![Demo](https://img.shields.io/badge/Demo-barhub2.duckdns.org-2E7D32?style=flat-square)](https://barhub2.duckdns.org)
 ![Licencia](https://img.shields.io/badge/Licencia-Propietaria-lightgrey?style=flat-square)
 
 [Funcionalidades](#funcionalidades) ·
@@ -43,7 +46,7 @@ BarHub 2.0 es una aplicación web para bares y restaurantes. El cliente escanea 
 Es la segunda versión de mi TFC. Además de rehacer la interfaz y añadir la lógica de un bar de verdad, he trabajado el ciclo de vida seguro del software: auditorías de dependencias, de código y de contenedores, pruebas de seguridad propias, integración continua, un SOC que avisa de los ataques y el bastionado del servidor.
 
 > [!NOTE]
-> **Estado:** la 2.2 está terminada en `main` y probada en local. Falta publicarla: el despliegue en VPS con HTTPS y la demo pública están en preparación. Detalle en [Estado del proyecto](#estado-del-proyecto) y en la [hoja de ruta](docs/hoja-de-ruta.md).
+> **Estado:** la 2.2.0 está publicada y en producción en un VPS con HTTPS, bastionado, copias diarias y el SOC avisando por Telegram. La demo pública, con el bar de ejemplo, está en **[barhub2.duckdns.org](https://barhub2.duckdns.org)**. Detalle en [Estado del proyecto](#estado-del-proyecto) y en la [hoja de ruta](docs/hoja-de-ruta.md).
 
 ---
 
@@ -164,7 +167,7 @@ He intentado tratar la seguridad como parte del desarrollo y no como algo que se
 
 ### Pruebas de seguridad dinámicas
 
-Además de las auditorías estáticas, he probado el backend en ejecución (instancia local con Docker Compose, a través de Caddy) con un script propio: en la última ejecución, ya con los ajustes del local y el token del QR de las mesas de la 2.2, **154 comprobaciones y 0 fallos** ([informe](docs/evidencias/seguridad-2026-12-06.md)); en el cierre de la 2.1 fueron 138 ([informe](docs/evidencias/seguridad-2026-11-28.md)). La pasada final de todas las pruebas automáticas está en [`docs/evidencias/cierre-2.1-2026-11-28.md`](docs/evidencias/cierre-2.1-2026-11-28.md).
+Además de las auditorías estáticas, he probado el backend en ejecución con un script propio. En la pasada final de la 2.2, contra producción (`https://barhub2.duckdns.org`, a través de Caddy y con HTTPS): **{{OK_SEGURIDAD}} comprobaciones y 0 fallos** en {{SECCIONES_SEGURIDAD}} secciones ([informe](docs/evidencias/{{INFORME_SEGURIDAD}}.md)). Antes, en local: 154 el 6 de diciembre ([informe](docs/evidencias/seguridad-2026-12-06.md)) y 138 en el cierre de la 2.1 ([informe](docs/evidencias/seguridad-2026-11-28.md)). La pasada final de todas las pruebas automáticas y de la puesta en producción está en [`docs/evidencias/cierre-2.2-2026-12-14.md`](docs/evidencias/cierre-2.2-2026-12-14.md).
 
 | Área | Qué se comprueba | Resultado |
 | :--- | :--- | :---: |
@@ -183,8 +186,8 @@ Además de las auditorías estáticas, he probado el backend en ejecución (inst
 | Tiempo real | Canales cerrados sin sesión, el del personal cerrado a clientes y cada cliente solo con sus pedidos | Verificado |
 | Ajustes del local | Se leen sin sesión y solo con los datos públicos; sin sesión o como cliente no se cambian; el servidor aplica las formas de pedir y de pago del local | Verificado |
 | QR de las mesas | El token no sale en el JSON público, el enlace del QR es solo del personal y un pedido en mesa sin token válido se rechaza | Verificado |
-
-La 2.2 añade al script las cuentas de las mesas, el stock, los ingredientes, los proveedores, la pausa y el horario de los pedidos y el plano del local; su pasada conjunta se guardará como evidencia al cerrar la 2.2.
+| Lógica del bar (2.2) | Cuentas de las mesas, stock, ingredientes, proveedores, pausa y horario de los pedidos y plano del local: cada acción solo con el rol que le toca, con la función del local encendida y con los datos comprobados en el servidor | {{VERIFICADO}} |
+| HTTPS en producción | Certificado válido y `Strict-Transport-Security` servida de verdad (en local solo era informativa) | {{VERIFICADO}} |
 
 ### SOC: detección y alertas
 
@@ -242,8 +245,8 @@ El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (J
 | Versión | Estado |
 | :--- | :--- |
 | **2.1.0** | Publicada el 29 de noviembre de 2026: migración a Spring Boot 4.2 y Angular 22, alérgenos, QR, tres idiomas, tiempo real, pago con tarjeta en pruebas, seguridad de las cuentas, auditoría y SOC en local |
-| **2.2** | Terminada en `main`, sin publicar: ajustes y funciones del local, cuenta de cada mesa, pedidos cancelables y seguimiento sin cuenta, stock, ingredientes y proveedores, ajustes de pedidos, mapa de mesas, copias de seguridad y demo con datos |
-| **Siguiente paso** | Despliegue en VPS con HTTPS, bastionado, copias programadas y demo pública; después, el tag `v2.2.0` |
+| **2.2.0** | Publicada el 14 de diciembre de 2026: ajustes y funciones del local, cuenta de cada mesa, pedidos cancelables y seguimiento sin cuenta, stock, ingredientes y proveedores, ajustes de pedidos, mapa de mesas, copias de seguridad y despliegue en producción con [demo pública](https://barhub2.duckdns.org) |
+| **Siguiente paso** | Correo real (SMTP) en producción; después, Stripe real, facturación conforme a VeriFactu, RGPD y cliente piloto |
 
 La tabla completa de cada versión y lo que viene después están en la [hoja de ruta](docs/hoja-de-ruta.md); cada cambio, en el [CHANGELOG](CHANGELOG.md).
 

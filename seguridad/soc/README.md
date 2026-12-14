@@ -230,7 +230,7 @@ En CI, el job `soc` ejecuta estos tests y `soc.py validar`, que pasa la configur
 - **La respuesta es manual.** El SOC no bloquea IP por su cuenta; eso lo hace el backend en el login, y Fail2Ban queda como mejora ([infraestructura](../../docs/infraestructura.md#14-mejoras-recomendadas)).
 - **Solo ve la aplicación.** Los logs del sistema (`auditd`, `aide`, `auth.log`) no pasan por el SOC, sino por las herramientas del servidor.
 - **Un solo nodo.** Loki guarda en disco local y sin réplica: si se pierde el disco, se pierde el histórico del SOC (no el de la auditoría, que está en la base de datos).
-- **En producción todavía no.** Hoy funciona en local; el SOC en el servidor es la tarea 20 de la [hoja de ruta](../../docs/hoja-de-ruta.md#cuando-haya-servidor), cuando haya VPS.
+- **Avisos en producción.** Desde la 2.2.0 el SOC funciona también en el servidor de la demo y avisa por Telegram. Con el SMTP real que falta en el servidor ([hoja de ruta](../../docs/hoja-de-ruta.md#siguiente)), llegarán también por correo.
 
 ## 12. Ficheros
 

@@ -71,7 +71,7 @@ jobs:
           args: >
             -Dsonar.organization=juanparejog
             -Dsonar.projectKey=juanparejog_BarHub2.0
-            -Dsonar.projectVersion=2.1.0
+            -Dsonar.projectVersion=2.2.0
             -Dsonar.sources=.
             -Dsonar.exclusions=backend/build/**,backend/src/test/**,backend/src/main/resources/demo/**,frontend/src/**/*.spec.ts,e2e/**,seguridad/soc/test_*.py
             -Dsonar.coverage.exclusions=seguridad/**,frontend/src/**/*.module.ts,frontend/src/environments/**,frontend/src/main.ts

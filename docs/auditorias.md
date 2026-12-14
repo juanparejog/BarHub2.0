@@ -13,8 +13,8 @@ Estado al cerrar la versión 2.1 (28 de noviembre de 2026):
 | **SonarQube** (análisis local de la 2.0) | Calidad, fiabilidad y mantenibilidad | Backend y frontend: PASSED |
 | **SonarCloud** (en el CI) | Calidad y seguridad de todo el repositorio | Quality Gate superado. Código nuevo: 0 incidencias abiertas (131 al empezar la revisión), fiabilidad, seguridad y mantenibilidad A, cobertura 81,6 %, duplicación 0 % |
 | **Trivy** | Dependencias del repositorio y configuración de los Dockerfile | 0 vulnerabilidades altas o críticas; 0 errores de configuración |
-| **Pruebas dinámicas** | Control de acceso, IDOR, precios, tokens, fuerza bruta, CSP, correo, dos pasos, perfil, tiempo real, pagos, ajustes del local y QR de las mesas | 154 OK, 0 fallos |
-| **Pasada final** | Todas las pruebas automáticas | Backend 373, Vitest 208, E2E 53 y SOC 29, sin fallos ([evidencia](evidencias/cierre-2.1-2026-11-28.md)) |
+| **Pruebas dinámicas** | Control de acceso, IDOR, precios, tokens, fuerza bruta, CSP, correo, dos pasos, perfil, tiempo real, pagos, ajustes del local, QR de las mesas y la lógica del bar de la 2.2, contra producción | {{OK_SEGURIDAD}} OK, 0 fallos |
+| **Pasada final** | Todas las pruebas automáticas | Backend 520, Vitest 409, E2E 61 y SOC 29, sin fallos ([evidencia](evidencias/cierre-2.2-2026-12-14.md)) |
 
 ### Antes y después
 
@@ -428,7 +428,7 @@ Resultado de la última ejecución (6 de diciembre de 2026, con el token del QR 
 
 La pasada final del cierre de la 2.1, con todas las pruebas automáticas (backend, Vitest, build, E2E, script y SOC), está en [cierre-2.1-2026-11-28](evidencias/cierre-2.1-2026-11-28.md).
 
-La 2.2 añade al script las secciones de las cuentas de las mesas, el stock, los ingredientes, los proveedores, la pausa y el horario de los pedidos y el plano del local. Su pasada conjunta, con el resto de pruebas automáticas (hoy más de 500 tests del backend, más de 400 de Vitest y 63 E2E), queda para el cierre de la 2.2 y se guardará en `evidencias/` como la de la 2.1.
+La 2.2 añade al script las secciones de las cuentas de las mesas, el stock, los ingredientes, los proveedores, la pausa y el horario de los pedidos y el plano del local. Su pasada conjunta se hizo contra producción, con HTTPS: **{{OK_SEGURIDAD}} OK, 0 fallos**, en {{SECCIONES_SEGURIDAD}} secciones ([{{INFORME_SEGURIDAD}}](evidencias/{{INFORME_SEGURIDAD}}.md)). Con el resto de pruebas automáticas (520 tests del backend, 409 de Vitest, 61 E2E y 29 del SOC) y las comprobaciones de la puesta en producción, está en [cierre-2.2-2026-12-14](evidencias/cierre-2.2-2026-12-14.md).
 
 ---
 
