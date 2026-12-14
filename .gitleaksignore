@@ -5,3 +5,9 @@
 32bf2d234ec53ace892662ac46cbacdf99633f71:docs/infraestructura.md:generic-api-key:188
 # sonar.projectKey: identificador público del proyecto en SonarCloud
 723dbb0c94b613bfdb0ded55bdc28aa4f6fd945a:.github/workflows/ci-cd.yml:generic-api-key:38
+# Revisados el 2026-12-14, antes de publicar la 2.2.0
+# Claves de Stripe inventadas en los tests (sk_test_51Abcdefghij), que no existen en Stripe
+0cb6fe90c2030685e6df907315867e34a3f06d44:backend/src/test/java/com/daw2/barhub/pago/StripePasarelaTest.java:generic-api-key:41
+0cb6fe90c2030685e6df907315867e34a3f06d44:backend/src/test/java/com/daw2/barhub/pago/StripePasarelaTest.java:stripe-access-token:14
+# Nombre de una clave de traducción ('perfil.clave.cambiada1'), no un secreto
+627c3e8dbc709f7b17ba2b0745359cdc2e02eed5:frontend/src/app/shared/i18n/textos.en.ts:generic-api-key:440

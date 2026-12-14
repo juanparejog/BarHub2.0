@@ -1,0 +1,10 @@
+# Configuración de gitleaks: las reglas de serie y los falsos positivos ya revisados.
+# Los hallazgos sueltos van por huella en .gitleaksignore.
+title = "BarHub"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Volcado de incidencias de SonarCloud (claves de incidencia, no secretos): entró en 142b97f y se borró en c95760e"
+paths = ['''^sonar-issues\.json$''']

@@ -14,6 +14,7 @@ El código de la 2.2.0 es el del commit `32e42a9` (techo de memoria del backend)
 | Tests del frontend (Vitest) | CI, `npm test` | **409 OK** en 64 archivos |
 | E2E (Playwright, Chromium) | CI, contra la aplicación completa en Docker | **61 OK** en 24 archivos (10,4 min); 2 omitidos: los de `15-pago-tarjeta` que necesitan las claves de pruebas de Stripe |
 | Tests del SOC | CI, `python3 -m unittest discover -s seguridad/soc -p "test_*.py"` | **29 OK** |
+| Secretos en el repositorio (gitleaks 8.30) | `gitleaks git .`, con las reglas de serie, sobre todo el historial (282 commits) | **0 secretos**. Falsos positivos revisados: las claves de Stripe inventadas de los tests, el nombre de una clave de traducción y el volcado de incidencias de SonarCloud que estuvo un commit en el repositorio (en `.gitleaksignore` y `.gitleaks.toml`) |
 | Pruebas dinámicas de seguridad | Script propio contra `https://barhub2.duckdns.org/api` | **{{OK_SEGURIDAD}} OK, 0 fallos** en {{SECCIONES_SEGURIDAD}} secciones ([informe]({{INFORME_SEGURIDAD}}.md)) |
 | Puesta en producción | Servidor | Todas las comprobaciones correctas (abajo) |
 
