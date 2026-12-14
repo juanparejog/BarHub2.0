@@ -52,6 +52,8 @@ services:
       - SPRING_MAIL_USERNAME=${MAIL_USERNAME:-}
       - SPRING_MAIL_PASSWORD=${MAIL_PASSWORD:-}
       - SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=${MAIL_STARTTLS:-false}
+      # Remitente de los correos. Con un SMTP real tiene que ser una direccion que ese proveedor deje usar
+      - APP_CORREO_REMITENTE=${APP_CORREO_REMITENTE:-BarHub <no-responder@barhub.local>}
       - APP_URL_PUBLICA=${SITE_ADDRESS:-http://localhost}
       # Ademas de la consola, el log va en JSON a un fichero que lee el SOC (perfil "soc").
       # Spring Boot lo rota a los 10 MB y guarda 7 dias

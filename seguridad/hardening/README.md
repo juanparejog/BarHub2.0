@@ -66,14 +66,14 @@ Operaciones principales:
 - Elimina el archivo de configuración anterior del repositorio de Docker, si existe.
 - Crea el directorio `/etc/apt/keyrings`.
 - Descarga la clave de firma del repositorio oficial de Docker.
-- Configura el repositorio de Docker para Debian Bookworm y arquitectura AMD64.
+- Configura el repositorio oficial de Docker para la distribución, la versión y la arquitectura del sistema, leídas de `/etc/os-release` y de `dpkg --print-architecture` (por ejemplo, Ubuntu 24.04 en ARM64). Cualquier otra derivada de Debian, como Kali, usa el de Debian 12 (*bookworm*).
 - Actualiza los índices de paquetes.
 - Instala Lynis, cURL, Docker Engine, Docker CLI, containerd y el complemento Docker Compose.
 - Inicia y habilita el servicio Docker si detecta el archivo de unidad de servicio esperado.
 
 **Finalidad de seguridad:** preparar las herramientas necesarias para la administración y auditoría del entorno.
 
-**Consideraciones:** la configuración del repositorio está fijada a Debian Bookworm y AMD64. Debe revisarse antes de ejecutar el script en otra distribución, versión o arquitectura.
+**Consideraciones:** solo se reconocen Debian y Ubuntu. Si Docker ya estaba instalado desde su repositorio oficial, el script lo deja apuntando al mismo; si se instaló con el paquete `docker.io` de la distribución, conviene quitarlo antes.
 
 ### Fase 1. Gestión de usuarios y políticas de contraseñas
 
@@ -188,7 +188,7 @@ Instala herramientas orientadas a la supervisión del sistema, la auditoría y l
 
 Entre los paquetes instalados se encuentran:
 
-- `apt-listbugs`
+- `apt-listbugs` (solo en Debian: Ubuntu no lo tiene, y se instala aparte para que su falta no impida instalar el resto)
 - `apt-listchanges`
 - `debsums`
 - `apt-show-versions`
@@ -200,6 +200,8 @@ Entre los paquetes instalados se encuentran:
 - `rkhunter`
 - `chkrootkit`
 - `needrestart`
+
+Antes de instalarlos deja contestada la pregunta de `postfix`, el servidor de correo que recomiendan rkhunter y chkrootkit: solo correo local (`loopback-only`), sin el puerto 25 abierto hacia fuera. Todo el script corre con `DEBIAN_FRONTEND=noninteractive`, porque la salida de cada orden se recoge y una pregunta de `apt` no se vería.
 
 Posteriormente:
 
@@ -292,7 +294,7 @@ Las directivas que añade son:
 | `LogLevel` | `VERBOSE` | Aumenta el nivel de detalle de los registros de SSH. |
 | `Banner` | `/etc/issue.net` | Establece el banner legal para las conexiones que lo utilicen. |
 
-Finalmente, ejecuta `sshd -t` para comprobar la sintaxis de la configuración y reinicia el servicio SSH.
+Finalmente, ejecuta `sshd -t` para comprobar la sintaxis de la configuración y reinicia SSH. En Ubuntu 22.10 y posteriores el puerto lo abre `ssh.socket` (activación por socket) y sale de `sshd_config` al recargar systemd, así que el script ejecuta `systemctl daemon-reload` y reinicia `ssh.socket`; reiniciar solo `ssh.service` dejaría SSH en el puerto 22. Las sesiones abiertas no se cortan. Al terminar comprueba con `ss` que SSH escucha en el `22022`.
 
 **Finalidad de seguridad:** reducir las posibilidades de autenticación remota mediante contraseñas, limitar ciertas funcionalidades de SSH y aumentar el detalle de los registros.
 
@@ -339,6 +341,7 @@ Las reglas añadidas permiten:
 | TCP/80 | Aceptar | Permitir tráfico HTTP. |
 | TCP/443 | Aceptar | Permitir tráfico HTTPS. |
 | ICMPv6 (solo IPv6) | Aceptar | IPv6 lo necesita para descubrir vecinos y rutas. |
+| TCP/22 (solo si SSH no escucha en el `22022`) | Aceptar | Que un cambio de puerto fallido no deje fuera las sesiones nuevas. |
 | Resto del tráfico entrante | Denegar | Aplicar la política predeterminada `DROP` a `INPUT`. |
 
 `FORWARD`, `OUTPUT`, la tabla NAT y las cadenas de Docker no se tocan: los puertos que publica Docker pasan por `FORWARD`, y Docker gestiona esa cadena.
@@ -349,7 +352,8 @@ Finalmente, ejecuta `netfilter-persistent save` para guardar las reglas.
 
 **Consideraciones críticas:**
 
-- Vaciar `INPUT` elimina las reglas de entrada que hubiera antes (de otro cortafuegos o del proveedor).
+- Vaciar `INPUT` elimina las reglas de entrada que hubiera antes (de otro cortafuegos o del proveedor). En Oracle Cloud, por ejemplo, desaparece su `REJECT` final y quedan intactas las reglas de salida hacia `169.254.0.0/16` (cadena `InstanceServices`), que la instancia necesita.
+- El cortafuegos del sistema no sustituye al del proveedor: en Oracle Cloud hay que abrir también `22022`, `80` y `443` en la *security list* de la VCN, y el `22022` **antes** de ejecutar el script. El *Edge Network Firewall* de OVHcloud, en cambio, no bloquea nada mientras no se le añadan reglas.
 - Los servicios que publica Docker no pasan por `INPUT`: lo que protege que solo Caddy sea accesible es que el resto de puertos de `docker-compose.yml` solo escuchan en `127.0.0.1`.
 - El ping (ICMP de IPv4) entrante se descarta; los mensajes de error ICMP de conexiones existentes pasan como `RELATED`.
 - No se configura un mecanismo de reversión automática si se pierde el acceso remoto.

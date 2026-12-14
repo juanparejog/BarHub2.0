@@ -49,14 +49,42 @@ def check_root():
         print("[!] Este script debe ejecutarse como ROOT (sudo python3 hardening-linux.py)")
         sys.exit(1)
 
+def leer_os_release(ruta="/etc/os-release"):
+    """Campos de /etc/os-release (ID, VERSION_CODENAME...) en un diccionario."""
+    campos = {}
+    try:
+        with open(ruta) as f:
+            for linea in f:
+                clave, igual, valor = linea.strip().partition("=")
+                if igual:
+                    campos[clave] = valor.strip('"\'')
+    except OSError:
+        pass
+    return campos
+
+def repositorio_docker(os_release, arquitectura):
+    """Distribucion, version y arquitectura del repositorio oficial de Docker para este sistema.
+    Ubuntu y Debian usan el suyo; cualquier otra derivada de Debian (Kali, por ejemplo) el de Debian 12."""
+    distro = os_release.get("ID", "")
+    version = os_release.get("VERSION_CODENAME", "")
+    if distro not in ("ubuntu", "debian") or not version:
+        distro, version = "debian", "bookworm"
+    return distro, version, arquitectura or "amd64"
+
+def es_ubuntu():
+    return leer_os_release().get("ID") == "ubuntu"
+
 def paso_0_preparacion():
     print("\n=== [0] Preparación e Instalación de Docker ===")
+    arquitectura = (run_cmd(["dpkg", "--print-architecture"]) or "").strip()
+    distro, version, arquitectura = repositorio_docker(leer_os_release(), arquitectura)
+    print(f"[*] Repositorio de Docker: {distro} {version} ({arquitectura})")
     run_cmd(["rm", "-f", "/etc/apt/sources.list.d/docker.list"])
     run_cmd(["mkdir", "-p", "/etc/apt/keyrings"])
-    run_cmd(["curl", "-fsSL", "https://download.docker.com/linux/debian/gpg", "-o", "/etc/apt/keyrings/docker.asc"])
+    run_cmd(["curl", "-fsSL", f"https://download.docker.com/linux/{distro}/gpg", "-o", "/etc/apt/keyrings/docker.asc"])
     run_cmd(["chmod", "a+r", "/etc/apt/keyrings/docker.asc"])
     
-    repo_line = 'deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable'
+    repo_line = f'deb [arch={arquitectura} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/{distro} {version} stable'
     with open("/etc/apt/sources.list.d/docker.list", "w") as f:
         f.write(repo_line + "\n")
         
@@ -151,7 +179,14 @@ def paso_4_eliminar_servicios():
 
 def paso_5_auditoria():
     print("\n=== [5] Auditoría Avanzada y Logs ===")
-    run_cmd(["apt", "install", "apt-listbugs", "apt-listchanges", "debsums", "apt-show-versions", "fail2ban", "aide", "-y"])
+    # rkhunter y chkrootkit recomiendan un servidor de correo (postfix en Ubuntu y Debian): sin respuesta
+    # previa, su pregunta de instalacion se quedaria esperando sin verse. Solo correo local, sin puerto 25 abierto
+    run_cmd(["debconf-set-selections"], input_data="postfix postfix/main_mailer_type select Local only\n")
+    run_cmd(["apt", "install", "apt-listchanges", "debsums", "apt-show-versions", "fail2ban", "aide", "-y"])
+    # apt-listbugs consulta el gestor de fallos de Debian: Ubuntu no lo tiene, y pedirlo en la misma
+    # orden haria fallar la instalacion del resto (fail2ban y aide incluidos)
+    if not es_ubuntu():
+        run_cmd(["apt", "install", "apt-listbugs", "-y"])
     run_cmd(["apt", "install", "acct", "auditd", "sysstat", "rkhunter", "chkrootkit", "needrestart", "-y"])
     
     run_cmd(["sed", "-i", 's/ENABLED="false"/ENABLED="true"/g', "/etc/default/sysstat"])
@@ -244,7 +279,28 @@ def paso_8_ssh_hardening():
         print("[-] La configuracion de SSH no es valida: se quita la de BarHub y no se reinicia SSH.")
         os.remove(SSHD_BARHUB)
         return
-    run_cmd(["systemctl", "restart", "ssh"])
+    reiniciar_ssh()
+    if ssh_escucha_en(SSH_PUERTO):
+        print(f"[+] SSH escucha en el puerto {SSH_PUERTO}. Prueba a entrar por el desde otra terminal antes de cerrar esta.")
+    else:
+        print(f"[!] SSH no escucha en el puerto {SSH_PUERTO}: el cortafuegos dejara tambien el 22 abierto.")
+
+def reiniciar_ssh():
+    """Reinicia SSH para que coja el puerto nuevo. En Ubuntu 22.10 y posteriores lo abre ssh.socket
+    (activacion por socket): el puerto sale de sshd_config al recargar systemd, y lo que hay que
+    reiniciar es el socket. Las sesiones abiertas no se cortan (KillMode=process)."""
+    run_cmd(["systemctl", "daemon-reload"])
+    socket_activo = subprocess.run(["systemctl", "is-active", "--quiet", "ssh.socket"], check=False).returncode == 0
+    if socket_activo:
+        run_cmd(["systemctl", "stop", "ssh.service"])
+        run_cmd(["systemctl", "restart", "ssh.socket"])
+    else:
+        run_cmd(["systemctl", "restart", "ssh"])
+
+def ssh_escucha_en(puerto):
+    """Si algun proceso (sshd o systemd, con ssh.socket) escucha en ese puerto TCP."""
+    salida = run_cmd(["ss", "-Htln", f"sport = :{puerto}"])
+    return bool(salida and salida.strip())
 
 def paso_9_red():
     print("\n=== [9] Control de Acceso por Red (Fail2ban) ===")
@@ -276,6 +332,10 @@ def paso_10_firewall():
             print(f"[!] {programa} no disponible: se omite.")
             continue
         reglas = [["-F", "INPUT"]] + [["-A", "INPUT", *regla] for regla in REGLAS_ENTRADA]
+        if not ssh_escucha_en(SSH_PUERTO):
+            # Si SSH no ha cambiado de puerto, cerrar el 22 dejaria fuera a cualquier sesion nueva
+            print(f"[!] SSH no escucha en {SSH_PUERTO}: se deja tambien el 22 abierto en {programa}.")
+            reglas.append(["-A", "INPUT", "-p", "tcp", "--dport", "22", "-m", "conntrack", "--ctstate", "NEW", "-j", "ACCEPT"])
         if icmp:
             # IPv6 necesita ICMPv6 para descubrir vecinos y rutas
             reglas.append(["-A", "INPUT", *icmp])
@@ -289,6 +349,11 @@ def paso_10_firewall():
 
 def main():
     check_root()
+    # La salida de cada orden se recoge para mostrarla despues: una pregunta de apt o de debconf no
+    # se veria y el script se quedaria parado. Sin preguntas, se usan los valores por defecto, y
+    # needrestart solo lista los servicios que habria que reiniciar (no reinicia Docker por su cuenta)
+    os.environ["DEBIAN_FRONTEND"] = "noninteractive"
+    os.environ["NEEDRESTART_MODE"] = "l"
     print(SEPARADOR)
     print("[*] Iniciando Script de Hardening (Docker Compatible)")
     print(SEPARADOR)

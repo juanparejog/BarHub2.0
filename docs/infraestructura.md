@@ -83,11 +83,11 @@ BarHub2.0/
 
 | Requisito | Detalle |
 | :--- | :--- |
-| Sistema operativo | Linux: **Debian 12** o **Ubuntu LTS** |
+| Sistema operativo | Linux: **Debian 12** o **Ubuntu LTS**, en x86_64 o ARM64 (todas las imágenes tienen las dos arquitecturas, y el backend y el frontend se compilan en el propio servidor) |
 | Acceso administrativo | Canal SSH seguro (ver [sección 5](#5-conexión-ssh-segura)) |
 | Dominio | Operativo, p. ej. `barhub2.duckdns.org`, con registro **A/AAAA** apuntando a la IP pública del servidor |
 | Credenciales | Parámetros confidenciales preparados de antemano (ver [sección 6](#6-repositorio-y-variables-de-entorno)) |
-| Puertos accesibles | `80` y `443` desde Internet (necesarios para emitir el certificado TLS) |
+| Puertos accesibles | `80` y `443` desde Internet (necesarios para emitir el certificado TLS) y el `22022` de SSH. Si el proveedor tiene su propio cortafuegos (la *security list* de Oracle Cloud, los *security groups* de AWS...), se abren también allí |
 
 ## 4. Preparación del servidor
 
@@ -105,6 +105,14 @@ Por seguridad operativa se usa un usuario dedicado en lugar de `root`:
 adduser barhubadmin
 usermod -aG sudo barhubadmin
 ```
+
+**En un VPS con Ubuntu 24.04** (OVHcloud, Oracle Cloud...) cambian tres cosas:
+
+- La imagen ya trae el usuario `ubuntu`, con `sudo`; se puede usar ese en lugar de crear otro. Su clave pública se pone al encargar el servidor o, si el proveedor manda una contraseña temporal, después (sección 5.3).
+- SSH arranca con `ssh.socket` (activación por socket): el puerto sale de `sshd_config` al recargar systemd. El bastionado ya lo tiene en cuenta; a mano, tras cambiar el puerto, hay que hacer `systemctl daemon-reload` y `systemctl restart ssh.socket`.
+- El proveedor puede tener su propio cortafuegos delante del servidor. Donde filtra por defecto (la *security list* de Oracle) se abren `80`, `443` y `22022`, este **antes** del bastionado. El *Edge Network Firewall* de OVHcloud no bloquea nada si no se le añaden reglas. En los dos casos, el cortafuegos del sistema es el del bastionado ([sección 9](#9-endurecimiento-del-sistema-hardening)); no se usa `ufw`.
+
+Para el correo de la aplicación se usa el puerto `587` con STARTTLS: Oracle bloquea el 25, y OVHcloud lo corta si detecta envíos de spam.
 
 ## 5. Conexión SSH segura
 
@@ -209,7 +217,7 @@ APP_SEED_ADMIN_PASSWORD=
 | `DB_USERNAME` / `DB_PASSWORD` | Usuario y contraseña que usa el backend |
 | `MYSQL_ROOT_PASSWORD` | Contraseña del usuario `root` de la base de datos |
 | `DUCKDNS_DOMAINS` | Solo producción. Subdominio registrado (sin `.duckdns.org`) |
-| `SITE_ADDRESS` | Solo producción. Dominio completo (por defecto `http://localhost`, sin HTTPS) |
+| `SITE_ADDRESS` | Solo producción. Dirección completa del sitio, con el esquema: `https://barhub2.duckdns.org`. Caddy saca el certificado igual que sin él, y es la base de los enlaces de los correos, que sin `https://` no se pueden pulsar. Por defecto `http://localhost`, sin HTTPS |
 | `CORS_ALLOWED_ORIGINS` | Solo producción. Orígenes permitidos por el backend, separados por comas |
 | `DUCKDNS_TOKEN` | Solo producción. Token de tu cuenta de DuckDNS |
 | `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` | Opcionales. Claves de **pruebas** de Stripe (`sk_test_...` y `pk_test_...`, en *dashboard.stripe.com/test/apikeys*). Sin ellas, la carta solo ofrece pagar en efectivo. Las claves reales se rechazan mientras `app.pagos.solo-pruebas` sea `true` |
@@ -383,7 +391,7 @@ Fase final del despliegue: un script automatizado endurece el sistema operativo 
 sudo python3 seguridad/hardening/hardening-linux.py
 ```
 
-> **Importante:** despliega primero los contenedores (sección 7) y comprueba que tu clave SSH funciona. Mantén **otra sesión SSH abierta** mientras se aplica el script, por si algo bloquea el acceso.
+> **Importante:** despliega primero los contenedores (sección 7) y comprueba que tu clave SSH funciona. Abre el `22022` en el cortafuegos del proveedor, si lo tiene, antes de lanzar el script. Mantén **otra sesión SSH abierta** mientras se aplica, por si algo bloquea el acceso, y no la cierres hasta haber entrado por el `22022` desde otra terminal.
 
 ### 9.1. Directivas aplicadas
 
