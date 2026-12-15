@@ -11,9 +11,12 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     boolean existsByPagoId(String pagoId);
+
+    Optional<Pedido> findByPagoId(String pagoId);
 
     /** Los pedidos de una cuenta de mesa, del primero al ultimo, con sus lineas. */
     @EntityGraph(attributePaths = {"detalles", "detalles.producto", "mesa"})

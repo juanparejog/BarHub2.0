@@ -51,6 +51,7 @@ describe('ConfirmarPedidoComponent', () => {
   /** Con la tarjeta ya montada: Stripe.js sustituido por un doble. */
   function conTarjetaMontada(componente: ConfirmarPedidoComponent): void {
     componente.metodoPago = 'tarjeta';
+    componente.aceptaCondiciones = true;
     componente.stripe = { confirmCardPayment } as any;
     componente.card = { id: 'tarjeta' } as any;
   }
@@ -213,9 +214,22 @@ describe('ConfirmarPedidoComponent', () => {
     expect(componente.showToastMessage).toHaveBeenCalledWith('El pago no coincide con el pedido y se ha devuelto.', 'error');
   });
 
+  it('con tarjeta, sin aceptar las condiciones de venta no se cobra', async () => {
+    const componente = crear(conTarjeta);
+    conTarjetaMontada(componente);
+    componente.aceptaCondiciones = false;
+
+    await componente.finalizarPedido();
+
+    expect(crearIntento).not.toHaveBeenCalled();
+    expect(postCrearSeguro).not.toHaveBeenCalled();
+    expect(componente.showToastMessage).toHaveBeenCalledWith('confirmar.condiciones.falta', 'error');
+  });
+
   it('sin la tarjeta escrita no se intenta cobrar', async () => {
     const componente = crear(conTarjeta);
     componente.metodoPago = 'tarjeta';
+    componente.aceptaCondiciones = true;
 
     await componente.finalizarPedido();
 

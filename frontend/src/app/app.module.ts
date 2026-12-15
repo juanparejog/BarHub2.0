@@ -23,6 +23,7 @@ import { GestionarPagosEfectivoComponent } from './public/gestionar-pagos-efecti
 import { SeguimientoPedidosComponent } from './public/seguimiento-pedidos/seguimiento-pedidos.component';
 import { PoliticaPrivacidadComponent } from './public/politica-privacidad/politica-privacidad.component';
 import { TerminosCondicionesComponent } from './public/terminos-condiciones/terminos-condiciones.component';
+import { CondicionesVentaComponent } from './public/condiciones-venta/condiciones-venta.component';
 import { SharedModule } from './shared/shared.module';
 import { AppComponent } from './app.component';
 import { HomeComponent } from './public/home/home.component';
@@ -50,7 +51,8 @@ import { PrecioPipe, TraducirPipe } from './shared/i18n/traducir.pipe';
         HomeComponent,
         FooterComponent,
         PoliticaPrivacidadComponent,
-        TerminosCondicionesComponent
+        TerminosCondicionesComponent,
+        CondicionesVentaComponent
     ],
     exports: [
         CartaComponent

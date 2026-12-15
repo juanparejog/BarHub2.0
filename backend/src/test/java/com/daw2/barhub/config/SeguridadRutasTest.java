@@ -59,6 +59,7 @@ class SeguridadRutasTest {
         // Pago con tarjeta: como los pedidos, tambien sin cuenta
         assertPermitido(get("/pagos/configuracion"));
         assertPermitido(post("/pagos/intento").contentType(MediaType.APPLICATION_JSON).content("{}"));
+        assertPermitido(post("/pagos/webhook").contentType(MediaType.APPLICATION_JSON).content("{}"));
         // Seguimiento y cancelacion por el enlace del pedido: el token lo comprueba el controlador
         assertPermitido(get("/pedidos/1/seguimiento"));
         assertPermitido(post("/pedidos/1/seguimiento/cancelar").contentType(MediaType.APPLICATION_JSON).content("{}"));

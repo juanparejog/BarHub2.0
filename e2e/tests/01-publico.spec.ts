@@ -9,6 +9,14 @@ test.describe('Visitante sin sesión', () => {
     await expect(page.getByRole('heading', { name: 'Carta Digital' })).toBeVisible();
   });
 
+  test('las condiciones de venta se abren desde el pie', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('app-footer').getByRole('link', { name: 'Condiciones de venta' }).click();
+    await expect(page).toHaveURL(/\/condiciones-venta$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Condiciones de venta' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '6. Derecho de desistimiento' })).toBeVisible();
+  });
+
   test('en el móvil, el menú se recoge al elegir una opción o al tocar fuera', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/home');

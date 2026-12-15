@@ -25,7 +25,7 @@ El backend de BarHub 2.0 expone una **API REST** securizada con JWT. Los cambios
 | Conector BBDD | `mariadb-java-client` 4.0.0 | TLS por defecto con el certificado del servidor verificado ([evidencia](evidencias/tls-mariadb-2026-11-20.md)) |
 | JSON | Jackson 3 con `spring.jackson.use-jackson2-defaults` | La API acepta y devuelve el mismo JSON que con Spring Boot 3.5 |
 | Actualización de datos | Server-Sent Events (`SseEmitter`) | Ver [sección 6](#6-actualización-de-datos) |
-| Pagos | `stripe-java` 34.2.0 | Tarjeta en modo de pruebas ([3.10](#310-pago-con-tarjeta--pagos)) |
+| Pagos | `stripe-java` 34.2.0 | Tarjeta con Stripe, en modo de pruebas de serie y real con las claves y el webhook de cada bar ([3.10](#310-pago-con-tarjeta--pagos)) |
 | Correo | `spring-boot-starter-mail` | Confirmación, recuperación, cambio de correo y avisos; Mailpit en local |
 | Fechas | `java.time` / `Instant` | Sustituye al obsoleto `new Date()`; solo `JwtUtils` lo convierte a `Date`, porque JJWT lo exige |
 | Tests | JUnit 5, Spring Boot Test y Mockito | Más de 500 tests unitarios y de integración; cobertura con JaCoCo, que se envía a SonarCloud |
@@ -227,16 +227,19 @@ Con `metodo_pago` `TARJETA`, el pedido lleva `pago_id` (el pago ya cobrado en St
 
 ### 3.10. Pago con tarjeta · `/pagos`
 
-Stripe (PaymentIntents) en **modo de pruebas**. Los datos de la tarjeta van del navegador a Stripe, nunca a BarHub; el servidor crea el intento de pago y, al crear el pedido, comprueba el pago en Stripe con la clave secreta.
+Stripe (PaymentIntents), en **modo de pruebas** de serie y en modo real con las claves de cada bar ([guía](pagos-stripe.md)). Los datos de la tarjeta van del navegador a Stripe, nunca a BarHub; el servidor crea el intento de pago y, al crear el pedido, comprueba el pago en Stripe con la clave secreta.
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/pagos/configuracion` | Público | `{tarjeta, clavePublica, pruebas}`: si hay pago con tarjeta y la clave publicable para Stripe.js |
-| `POST` | `/pagos/intento` | Público (con sesión si el pedido va a ir con ella) | Con `{detalles: [{id_producto, cantidad}], tipoPedido, codigoPostal}` (el tipo es opcional; con él se comprueban antes las reglas del local para ese tipo, como el mínimo a domicilio, la zona de reparto, la pausa y el horario, y no se cobra lo que no se va a poder pedir: `400` o `409`), crea el intento de pago por el total que calcula el servidor con los precios de la carta (el que mande el navegador se ignora) y responde `201` con `{id, clientSecret, importe}`. Sin claves de Stripe, `503` |
+| `POST` | `/pagos/intento` | Público (con sesión si el pedido va a ir con ella) | Con `{detalles: [{id_producto, cantidad}], tipoPedido, codigoPostal}` (el tipo es opcional; con él se comprueban antes las reglas del local para ese tipo, como el mínimo a domicilio, la zona de reparto, la pausa y el horario, y no se cobra lo que no se va a poder pedir: `400` o `409`), crea el intento de pago por el total que calcula el servidor con los precios de la carta (el que mande el navegador se ignora) y responde `201` con `{id, clientSecret, importe}`. Hace falta `aceptaCondiciones: true` (la casilla de las condiciones de venta; sin ella, `400`, y la versión aceptada va en los metadatos del intento, `barhub_condiciones`). Más de 10 intentos en 10 minutos desde la misma IP o la misma cuenta, `429`. Sin claves de Stripe, `503` |
+| `POST` | `/pagos/webhook` | Público, con la firma de Stripe | Avisos de Stripe (`payment_intent.succeeded`, `charge.refunded` y `charge.dispute.created`). Solo se leen con la cabecera `Stripe-Signature` válida y reciente (5 minutos) para el secreto `STRIPE_WEBHOOK_SECRET`: sin firma, con otra o antigua, `400`; sin secreto, `503`. Responde `200` aunque el aviso no sea de BarHub, para que Stripe no lo repita |
 
 Al crear el pedido, `VerificacionPago` exige, por este orden: claves de Stripe (`503`), un `pago_id` con formato `pi_...` (`400`), que no lo use ya otro pedido (`409`; `pedidos.pago_id` es único), que exista en Stripe (`400`), que sea del mismo usuario (o de un anónimo, si el pedido es anónimo) (`403`), que esté cobrado (`succeeded`, si no `402`) y que sea por el mismo importe, en euros y para los mismos productos (`409`, y el pago **se devuelve** al momento). Usuario y productos van en los metadatos del intento (`barhub_usuario` y una huella SHA-256 del carrito), así que un pago no sirve para otro carrito del mismo importe ni para otra persona.
 
-Las claves salen de `STRIPE_SECRET_KEY` y `STRIPE_PUBLISHABLE_KEY`. Con `app.pagos.solo-pruebas=true` (por defecto) solo se aceptan claves de pruebas: con unas reales, la tarjeta queda desactivada y se anota en el log. Sin claves, solo se puede pagar en efectivo.
+Las claves salen de `STRIPE_SECRET_KEY` y `STRIPE_PUBLISHABLE_KEY`, y el secreto de los avisos de `STRIPE_WEBHOOK_SECRET`. Con `app.pagos.solo-pruebas=true` (por defecto, `APP_PAGOS_SOLO_PRUEBAS`) solo se aceptan claves de pruebas: con unas reales, la tarjeta queda desactivada y se anota en el log. En modo real hacen falta las dos claves reales y el secreto del webhook (`whsec_...`); si falta alguna, la tarjeta queda desactivada. Sin claves, solo se puede pagar en efectivo.
+
+**Pagos sin pedido.** Con el aviso `payment_intent.succeeded`, el pago se anota en `pagos_sin_pedido`. Si a los 20 minutos (`APP_PAGOS_SIN_PEDIDO_MINUTOS`, mínimo 5) sigue sin pedido (el cliente cerró el navegador justo después de pagar), `PagosSinPedido` lo devuelve en Stripe (revisa cada 5 minutos y reintenta las devoluciones que fallan, con un error en el log al tercer fallo) y ese pago ya no sirve para crear un pedido (`409`, «Este pago se devolvió porque el pedido no llegó a hacerse»). Las devoluciones llevan clave de idempotencia (`barhub-devolucion-<pago>`), así que reintentar no devuelve dos veces. Con `charge.refunded` por el importe entero (una devolución hecha desde el panel de Stripe), el pedido pagado pasa a `DEVUELTO`; una devolución parcial solo se anota en el log. Un contracargo (`charge.dispute.created`) se anota como error en el log para que el bar lo atienda en Stripe.
 
 Si la forma de pedir se pausa (o se acaba su horario) mientras el cliente paga, el pedido no se crea: el pago se devuelve al momento y la respuesta es `409` con «El pago con tarjeta se ha devuelto». El personal no tiene pausa ni horario.
 
@@ -357,7 +360,7 @@ Se definen en la tabla `roles` (relación N:M con `users` mediante `user_roles`)
 
 El acceso se aplica a dos niveles: **backend** (Spring Security con el JWT y los roles de `UserDetailsImpl`) y **frontend** (`auth.guard.ts` / `role.guard.ts`). El backend es la barrera real; los guardas del frontend solo mejoran la experiencia.
 
-**Denegación por defecto.** `SecurityConfig` solo deja sin sesión `/auth/**`, la lectura de la carta, las mesas y los ajustes del local, crear un pedido, ver si ahora se puede pedir (`GET /pedidos/disponibilidad`), la configuración y el intento de pago (`/pagos/configuracion` y `/pagos/intento`) y los avisos de la CSP; cada una de las demás rutas lleva su rol, y cualquier ruta no declarada se rechaza (`anyRequest().denyAll()`). Las operaciones de escritura llevan además `@PreAuthorize` por rol. Los intentos de acceder a pedidos o perfiles ajenos reciben un `404` uniforme.
+**Denegación por defecto.** `SecurityConfig` solo deja sin sesión `/auth/**`, la lectura de la carta, las mesas y los ajustes del local, crear un pedido, ver si ahora se puede pedir (`GET /pedidos/disponibilidad`), la configuración y el intento de pago (`/pagos/configuracion` y `/pagos/intento`), los avisos de Stripe (`POST /pagos/webhook`, que se protege con su firma) y los avisos de la CSP; cada una de las demás rutas lleva su rol, y cualquier ruta no declarada se rechaza (`anyRequest().denyAll()`). Las operaciones de escritura llevan además `@PreAuthorize` por rol. Los intentos de acceder a pedidos o perfiles ajenos reciben un `404` uniforme.
 
 ## 5. Ciclo de vida de un pedido
 

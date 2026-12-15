@@ -37,6 +37,8 @@
 | Documento | Contenido |
 | :--- | :--- |
 | [Infraestructura y despliegue](infraestructura.md) | Contenedores, variables de entorno, Caddy y HTTPS, acceso SSH, CI/CD y monitorización |
+| [Varios bares en el mismo servidor](../infra/bares/README.md) | Una copia de BarHub por bar detrás de un Caddy común: alta, lista, actualizar, baja y copias de cada bar |
+| [Pagos con tarjeta](pagos-stripe.md) | Cómo se cobra con Stripe, qué protege el cobro, pasar a cobrar de verdad con las claves de cada bar y condiciones de venta |
 | [Copias de seguridad](../infra/copias/README.md) | Copia de la base de datos y de las imágenes, comprobación, restauración y temporizador de systemd |
 | [Bastionado del servidor](../seguridad/hardening/README.md) | Script de endurecimiento de Linux: SSH, contraseñas, servicios, `auditd`, `aide` y cortafuegos |
 | [`infra/`](../infra/README.md) | Contenido de la carpeta de infraestructura |
@@ -82,7 +84,7 @@ flowchart LR
     end
 
     DB[(MariaDB)]
-    ST[Stripe<br/>modo de pruebas]
+    ST[Stripe]
     MAIL[Correo<br/>SMTP]
 
     C & E & A --> F
@@ -98,7 +100,7 @@ flowchart LR
 | Capacidad | Cliente | Empleado | Admin |
 | :--- | :---: | :---: | :---: |
 | Ver la carta y hacer pedidos (también sin cuenta) | Sí | Sí | Sí |
-| Pagar con tarjeta (Stripe, modo de pruebas) | Sí | Sí | Sí |
+| Pagar con tarjeta (Stripe, con condiciones de venta) | Sí | Sí | Sí |
 | Seguir sus pedidos y cancelarlos en los primeros minutos (también sin cuenta) | Sí | — | — |
 | Perfil: datos, dirección, correo, contraseña, sesiones, verificación en dos pasos, descargar sus datos | Sí | Sí | Sí |
 | Eliminar su cuenta | Sí | — | — |

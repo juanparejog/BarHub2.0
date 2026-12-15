@@ -45,9 +45,12 @@ services:
       - JWT_SECRET=${JWT_SECRET:?Falta_JWT_SECRET}
       # Verificacion en dos pasos: clave para cifrar los secretos TOTP (vacia: se deriva de JWT_SECRET)
       - APP_TOTP_CLAVE=${APP_TOTP_CLAVE:-}
-      # Pago con tarjeta con Stripe, solo en modo de pruebas (sk_test_ y pk_test_). Sin claves, solo efectivo
+      # Pago con tarjeta con Stripe. Sin claves, solo efectivo. Las reales (sk_live_) necesitan
+      # APP_PAGOS_SOLO_PRUEBAS=false y el secreto del webhook (whsec_), ver docs/pagos-stripe.md
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}
       - STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-}
+      - APP_PAGOS_SOLO_PRUEBAS=${APP_PAGOS_SOLO_PRUEBAS:-true}
       - APP_UPLOAD_USUARIOS=/data/uploads/usuarios/
       - APP_UPLOAD_PRODUCTOS=/data/uploads/productos/
       - APP_UPLOAD_LOCAL=/data/uploads/local/

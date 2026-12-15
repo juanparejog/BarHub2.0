@@ -18,6 +18,7 @@ import { HomeComponent } from './public/home/home.component';
 import { SeguimientoPedidosComponent } from './public/seguimiento-pedidos/seguimiento-pedidos.component';
 import { PoliticaPrivacidadComponent } from './public/politica-privacidad/politica-privacidad.component';
 import { TerminosCondicionesComponent } from './public/terminos-condiciones/terminos-condiciones.component';
+import { CondicionesVentaComponent } from './public/condiciones-venta/condiciones-venta.component';
 import { PerfilComponent } from './public/perfil/perfil.component';
 import { PerfilDatosComponent } from './public/perfil/datos/perfil-datos.component';
 import { PerfilDireccionComponent } from './public/perfil/direccion/perfil-direccion.component';
@@ -46,6 +47,7 @@ const routes: Routes = [
   { path: 'contacto', component: ContactoComponent },
   { path: 'politica-privacidad', component: PoliticaPrivacidadComponent },
   { path: 'terminos-condiciones', component: TerminosCondicionesComponent },
+  { path: 'condiciones-venta', component: CondicionesVentaComponent },
   {
     path: 'perfil', component: PerfilComponent,
     children: [

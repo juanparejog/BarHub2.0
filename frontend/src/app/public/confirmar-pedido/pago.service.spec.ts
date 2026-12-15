@@ -23,20 +23,21 @@ describe('PagoService', () => {
 
     const [url, cuerpo, opciones] = post.mock.calls[0];
     expect(url).toBe(`${environment.urlBackendSpring}/pagos/intento`);
-    expect(cuerpo).toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }] });
+    expect(cuerpo).toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }], aceptaCondiciones: true });
     expect(opciones.headers.get('Authorization')).toBe('Bearer token-del-cliente');
   });
 
   it('con el tipo de pedido, lo manda para que el servidor compruebe las condiciones antes de cobrar', () => {
     servicio.crearIntento([{ id_producto: 3, cantidad: 2 }], 'DOMICILIO').subscribe();
 
-    expect(post.mock.calls.at(-1)?.[1]).toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }], tipoPedido: 'DOMICILIO' });
+    expect(post.mock.calls.at(-1)?.[1])
+      .toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }], tipoPedido: 'DOMICILIO', aceptaCondiciones: true });
   });
 
   it('a domicilio manda también el código postal, para la zona de reparto', () => {
     servicio.crearIntento([{ id_producto: 3, cantidad: 2 }], 'DOMICILIO', '06001').subscribe();
 
     expect(post.mock.calls.at(-1)?.[1])
-      .toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }], tipoPedido: 'DOMICILIO', codigoPostal: '06001' });
+      .toEqual({ detalles: [{ id_producto: 3, cantidad: 2 }], tipoPedido: 'DOMICILIO', codigoPostal: '06001', aceptaCondiciones: true });
   });
 });

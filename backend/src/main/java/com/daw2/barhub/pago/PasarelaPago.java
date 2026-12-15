@@ -27,9 +27,25 @@ public interface PasarelaPago {
     /** Devuelve el importe entero de un pago ya cobrado; false si la pasarela no lo ha aceptado. */
     boolean devolver(String id);
 
+    /** Si hay secreto para comprobar la firma de los avisos de la pasarela (webhook). */
+    boolean avisosActivos();
+
+    /**
+     * Comprueba que el aviso lo firma la pasarela con el secreto del local y lo lee. Lanza
+     * {@link PagoRechazadoException} si no hay secreto o la firma no vale.
+     */
+    Aviso leerAviso(String cuerpo, String firma);
+
     record Intento(String id, String secretoCliente) {
     }
 
     record Consulta(String id, String estado, long centimos, String moneda, Map<String, String> metadatos) {
+    }
+
+    /**
+     * Un aviso de la pasarela: su id, su tipo (payment_intent.succeeded, charge.refunded...), el pago al
+     * que se refiere (puede ser null) y, en una devolucion, si es del importe entero.
+     */
+    record Aviso(String id, String tipo, String pagoId, boolean devueltoEntero) {
     }
 }

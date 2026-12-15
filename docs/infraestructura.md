@@ -203,8 +203,10 @@ MYSQL_ROOT_PASSWORD=contrasena_root_muy_segura
 JWT_SECRET=secreto-aleatorio-de-al-menos-32-bytes
 
 # Opcional: pago con tarjeta con Stripe, claves de PRUEBAS (sin ellas, solo efectivo)
+# Para cobrar de verdad: claves reales, STRIPE_WEBHOOK_SECRET y APP_PAGOS_SOLO_PRUEBAS=false
 STRIPE_SECRET_KEY=
 STRIPE_PUBLISHABLE_KEY=
+STRIPE_WEBHOOK_SECRET=
 
 # Solo producción (perfil prod)
 DUCKDNS_DOMAINS=barhub2
@@ -225,7 +227,10 @@ APP_SEED_ADMIN_PASSWORD=
 | `SITE_ADDRESS` | Solo producción. Dirección completa del sitio, con el esquema: `https://barhub2.duckdns.org`. Caddy saca el certificado igual que sin él, y es la base de los enlaces de los correos, que sin `https://` no se pueden pulsar. Por defecto `http://localhost`, sin HTTPS |
 | `CORS_ALLOWED_ORIGINS` | Solo producción. Orígenes permitidos por el backend, separados por comas |
 | `DUCKDNS_TOKEN` | Solo producción. Token de tu cuenta de DuckDNS |
-| `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` | Opcionales. Claves de **pruebas** de Stripe (`sk_test_...` y `pk_test_...`, en *dashboard.stripe.com/test/apikeys*). Sin ellas, la carta solo ofrece pagar en efectivo. Las claves reales se rechazan mientras `app.pagos.solo-pruebas` sea `true` |
+| `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` | Opcionales. Claves de **pruebas** de Stripe (`sk_test_...` y `pk_test_...`, en *dashboard.stripe.com/test/apikeys*). Sin ellas, la carta solo ofrece pagar en efectivo. Las claves reales se rechazan mientras `APP_PAGOS_SOLO_PRUEBAS` sea `true` |
+| `STRIPE_WEBHOOK_SECRET` | Secreto de firma (`whsec_...`) del webhook `https://dominio/api/pagos/webhook` que se da de alta en Stripe. Obligatorio para cobrar de verdad; con claves de pruebas es opcional (sin él no se devuelven solos los pagos sin pedido). Pasos en [pagos-stripe.md](pagos-stripe.md) |
+| `APP_PAGOS_SOLO_PRUEBAS` | `true` de serie: solo claves de pruebas. `false` para cobrar de verdad |
+| `APP_PAGOS_SIN_PEDIDO_MINUTOS`, `APP_PAGOS_INTENTOS_MAXIMO` | Opcionales. Minutos tras los que se devuelve un pago sin pedido (20, mínimo 5) e intentos de pago permitidos por IP y por cuenta cada 10 minutos (10) |
 | `JWT_SECRET` | Secreto de firma de los tokens JWT |
 | `APP_TOTP_CLAVE` | Clave para cifrar los secretos de la verificación en dos pasos (`openssl rand -base64 32`). Vacía, se deriva de `JWT_SECRET`. Si cambia, quien tenga la verificación activada la tiene que configurar de nuevo |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_STARTTLS`, `APP_CORREO_REMITENTE` | Solo producción. SMTP real para los correos de la aplicación (confirmación, recuperación, cambio de correo y avisos). Sin ellas, los correos van a Mailpit (`http://localhost:8025`) |
@@ -570,6 +575,7 @@ Los logs de Caddy y del backend los vigila el SOC de [`seguridad/soc/`](../segur
 | Escaneo de rutas | `EscaneoOAbusoDesdeUnaIp` | SOC (log de Caddy) | Bloquear la IP con `iptables` si sigue |
 | XSS o recurso de fuera | `InfraccionCSP` | SOC (avisos de la CSP) | Ver la página y el recurso bloqueado en el panel |
 | Fallo de la aplicación | `ErroresDelServidor`, `ErroresDelBackend` | SOC (Caddy y backend) | Ver la traza en el panel y `docker logs barhub-backend` |
+| Contracargo o devolución que no sale | `ProblemaConUnPago` | SOC (backend) | Ver el pago en el panel de Stripe ([pagos con tarjeta](pagos-stripe.md)) |
 | Puerto inesperado abierto | Nuevo servicio en escucha | `ss -tlnp` | Cerrar y auditar |
 | Descuadre de caja | `diferencia` distinta de 0 al cierre | Aplicación | Revisión por gerencia |
 
@@ -613,7 +619,7 @@ Propuestas **aún no implementadas**, ordenadas por prioridad. Se irán marcando
 | Prioridad | Mejora | Motivo |
 | :---: | :--- | :--- |
 | Media | Fail2Ban (SSH y logs de Caddy) | La detección y los avisos ya son automáticos (SOC); falta la respuesta: bloquear la IP en el cortafuegos |
-| Media | Límite de peticiones en la creación de pedidos y de intentos de pago (el login ya se bloquea por cuenta y por IP) | Abuso de la API |
+| Media | Límite de peticiones en la creación de pedidos (el login y los intentos de pago ya se limitan por cuenta y por IP) | Abuso de la API |
 | Media | Endurecer los contenedores de la aplicación con `security_opt: [no-new-privileges:true]` y `cap_drop: [ALL]` donde sea posible, como ya llevan los del SOC | Reducir lo que puede hacer un contenedor comprometido |
 | Media | Pipeline del backend y `trivy image` sobre las imágenes finales, más `gitleaks` | Cobertura completa de CI y detección de secretos |
 | Baja | Quitar DuckDNS cuando el servidor tenga IP fija | Un servicio y una credencial menos |

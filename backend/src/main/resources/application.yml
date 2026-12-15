@@ -68,6 +68,17 @@ app:
     stripe:
       clave-secreta: ${STRIPE_SECRET_KEY:}
       clave-publica: ${STRIPE_PUBLISHABLE_KEY:}
+      # Secreto de firma del webhook (whsec_...), del endpoint https://dominio/api/pagos/webhook. Sin el no
+      # se aceptan avisos de Stripe, y en el modo real la tarjeta queda desactivada
+      secreto-avisos: ${STRIPE_WEBHOOK_SECRET:}
+    # Un pago cobrado cuyo pedido no llega en este tiempo (el cliente cerro la pagina) se devuelve solo.
+    # Se revisa cada "revision"
+    sin-pedido-minutos: ${APP_PAGOS_SIN_PEDIDO_MINUTOS:20}
+    revision: PT5M
+    # Intentos de pago con tarjeta por IP y por cuenta en cada ventana (frena la prueba de tarjetas robadas)
+    intentos:
+      maximo: ${APP_PAGOS_INTENTOS_MAXIMO:10}
+      ventana: PT10M
   correo:
     remitente: ${APP_CORREO_REMITENTE:BarHub <no-responder@barhub.local>}
   # Avisos en tiempo real (Server-Sent Events): cada conexion dura como mucho esto y luego el

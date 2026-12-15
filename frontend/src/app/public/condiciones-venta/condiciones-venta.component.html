@@ -1,0 +1,116 @@
+<div class="legal-container">
+  <header class="legal-header">
+    <span class="badge">{{ 'venta.etiqueta' | t }}</span>
+    <h1>{{ 'venta.titulo' | t }}</h1>
+    <p class="intro">{{ 'venta.intro' | t: { local: ajustes()?.nombre ?? '' } }}</p>
+  </header>
+
+  <div class="legal-sections-grid">
+
+    <section class="legal-card">
+      <div class="card-header">
+        <div class="icon-wrapper"><i class="bi bi-shop" aria-hidden="true"></i></div>
+        <h2>{{ 'venta.1' | t }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">{{ 'venta.1.texto' | t: { vendedor: vendedor(), local: ajustes()?.nombre ?? '' } }}</p>
+        <div class="info-list">
+          @if (ajustes()?.nif; as nif) {
+            <div class="info-item">
+              <span class="label">{{ 'venta.1.nif' | t }}</span>
+              <span class="value">{{ nif }}</span>
+            </div>
+          }
+          <div class="info-item">
+            <span class="label">{{ 'venta.1.direccion' | t }}</span>
+            <span class="value">{{ ajustes()?.direccion }}</span>
+          </div>
+          @if (ajustes()?.correo || ajustes()?.telefono) {
+            <div class="info-item">
+              <span class="label">{{ 'venta.1.contacto' | t }}</span>
+              <div class="links-group">
+                @if (ajustes()?.correo; as correo) {
+                  <a [href]="'mailto:' + correo" class="value link">{{ correo }}</a>
+                }
+                @if (ajustes()?.correo && ajustes()?.telefono) {
+                  <span class="separator">•</span>
+                }
+                @if (ajustes()?.telefono; as telefono) {
+                  <a [href]="'tel:' + telefono" class="value link">{{ telefono }}</a>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="legal-card">
+      <div class="card-header">
+        <div class="icon-wrapper"><i class="bi bi-tag" aria-hidden="true"></i></div>
+        <h2>{{ 'venta.2' | t }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">{{ 'venta.2.texto' | t }}</p>
+      </div>
+    </section>
+
+    <section class="legal-card">
+      <div class="card-header">
+        <div class="icon-wrapper"><i class="bi bi-receipt" aria-hidden="true"></i></div>
+        <h2>{{ 'venta.3' | t }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">{{ 'venta.3.texto' | t }}</p>
+      </div>
+    </section>
+
+    <section class="legal-card">
+      <div class="card-header">
+        <div class="icon-wrapper"><i class="bi bi-credit-card" aria-hidden="true"></i></div>
+        <h2>{{ 'venta.4' | t }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">{{ 'venta.4.texto' | t }}</p>
+      </div>
+    </section>
+
+    <section class="legal-card">
+      <div class="card-header">
+        <div class="icon-wrapper"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></div>
+        <h2>{{ 'venta.5' | t }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">
+          @if (minutosCancelacion() > 0) {
+            {{ 'venta.5.cancelar' | t: { n: minutosCancelacion() } }}
+          } @else {
+            {{ 'venta.5.sinCancelar' | t }}
+          }
+        </p>
+        <p class="description">{{ 'venta.5.devolucion' | t }}</p>
+      </div>
+    </section>
+
+    <section class="legal-card">
+      <div class="card-header">
+        <div class="icon-wrapper"><i class="bi bi-slash-circle" aria-hidden="true"></i></div>
+        <h2>{{ 'venta.6' | t }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">{{ 'venta.6.texto' | t }}</p>
+      </div>
+    </section>
+
+    <section class="legal-card">
+      <div class="card-header">
+        <div class="icon-wrapper"><i class="bi bi-chat-left-text" aria-hidden="true"></i></div>
+        <h2>{{ 'venta.7' | t }}</h2>
+      </div>
+      <div class="card-body">
+        <p class="description">{{ 'venta.7.texto' | t }}</p>
+      </div>
+    </section>
+
+  </div>
+</div>

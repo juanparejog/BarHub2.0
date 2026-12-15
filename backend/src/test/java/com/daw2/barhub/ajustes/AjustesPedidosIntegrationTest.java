@@ -292,7 +292,7 @@ class AjustesPedidosIntegrationTest {
 
         // Antes de cobrar con tarjeta: fuera de la zona no se cobra
         mvc.perform(post("/pagos/intento").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"tipo_pedido\":\"DOMICILIO\",\"codigo_postal\":\"28001\",\"detalles\":"
+                        .content("{\"acepta_condiciones\":true,\"tipo_pedido\":\"DOMICILIO\",\"codigo_postal\":\"28001\",\"detalles\":"
                                 + "[{\"id_producto\":" + tortilla + ",\"cantidad\":3}]}"))
                 .andExpect(status().isBadRequest());
         verify(pasarela, never()).crear(anyLong(), anyString(), anyMap(), anyString());
@@ -305,7 +305,7 @@ class AjustesPedidosIntegrationTest {
                 .andExpect(status().isOk());
 
         mvc.perform(post("/pagos/intento").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"tipo_pedido\":\"RECOGER\",\"detalles\":[{\"id_producto\":" + tortilla + ",\"cantidad\":3}]}"))
+                        .content("{\"acepta_condiciones\":true,\"tipo_pedido\":\"RECOGER\",\"detalles\":[{\"id_producto\":" + tortilla + ",\"cantidad\":3}]}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Ahora mismo no aceptamos pedidos para recoger: Cocina llena."));
         verify(pasarela, never()).crear(anyLong(), anyString(), anyMap(), anyString());

@@ -99,7 +99,7 @@ class PagoConStockIntegrationTest {
 
     @Test
     void loQueNoQuedaNoSeCobra() throws Exception {
-        MockHttpServletResponse respuesta = enviar("/pagos/intento", "{\"detalles\":" + lineas() + "}");
+        MockHttpServletResponse respuesta = enviar("/pagos/intento", "{\"acepta_condiciones\":true,\"detalles\":" + lineas() + "}");
 
         assertThat(respuesta.getStatus()).isEqualTo(400);
         assertThat(mensaje(respuesta)).isEqualTo("Solo queda 1 de Lata de la tarjeta.");

@@ -30,3 +30,8 @@ jwt:
 # las prueban las llaman directamente.
 app:
   tareas-programadas: false
+  # Todos los tests comparten el mismo limite de intentos de pago (un solo contexto de Spring): sin el, el
+  # undecimo intento desde la misma IP de prueba daria 429. El limite se prueba en LimiteIntentosPagoTest
+  pagos:
+    intentos:
+      maximo: 100000

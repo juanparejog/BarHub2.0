@@ -45,7 +45,7 @@ class VerificacionPagoTest {
     void preparar() {
         pasarela = mock(PasarelaPago.class);
         pedidos = mock(PedidoRepository.class);
-        verificacion = new VerificacionPago(pasarela, pedidos);
+        verificacion = new VerificacionPago(pasarela, pedidos, mock(PagosSinPedido.class));
         carrito = List.of(linea(1, 2), linea(4, 1));
         when(pasarela.disponible()).thenReturn(true);
     }

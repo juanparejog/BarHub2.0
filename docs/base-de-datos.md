@@ -209,6 +209,17 @@ Una fila por forma de pedir, que se crea la primera vez que el personal la pausa
 | `minutos_extra` | `int` | Minutos que se suman al tiempo estimado cuando hay jaleo, de 0 a 120 |
 | `cambiado_por`, `cambiado_en` | `varchar(60)`, `datetime(6)` | Quién y cuándo lo cambió por última vez (también en la auditoría) |
 
+### `pagos_sin_pedido` · Pagos con tarjeta que esperan su pedido
+
+Una fila por cada pago que Stripe avisa como cobrado (`payment_intent.succeeded`, con su firma). Si a los 20 minutos no hay ningún pedido con ese `pago_id`, se devuelve en Stripe y la fila queda como devuelta 90 días, para que el pago ya no sirva para pedir. Sin relación con `pedidos`: se busca por el id del pago.
+
+| Campo | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `pago_id` | `varchar(100)` PK | Id del pago en Stripe (`pi_...`) |
+| `cobrado_en` | `datetime(6)` | Cuándo llegó el aviso del cobro |
+| `devuelto_en` | `datetime(6)`, *nullable* | Cuándo se devolvió; `null` mientras se espera al pedido |
+| `fallos` | `int` | Devoluciones que Stripe no ha aceptado (se reintenta en cada revisión) |
+
 ### `caja` · Turnos de caja
 
 | Campo | Tipo | Descripción |
@@ -376,7 +387,7 @@ Se guardan con su nombre (`@Enumerated(EnumType.STRING)`), salvo `users.tipo_viv
 | Importes | `productos.precio` es `double`, mientras que `pedidos` y `detalles_pedidos` usan `decimal(10,2)` | Pasar `precio` a `decimal(10,2)` para evitar errores de redondeo |
 | Borrado de cuentas | Eliminar una cuenta la anonimiza: borra los datos personales, la foto, la verificación en dos pasos y los enlaces pendientes, cierra las sesiones y conserva los pedidos sin dirección ni teléfono; sus entradas de auditoría se quedan sin nombre ni IP | Sin cambios |
 | Borrado del resto | Los pedidos no se borran: se cancelan con su motivo (`CANCELADO`, `motivo_cancelacion`) y se conservan como registro de venta. Productos, mesas y usuarios se borran de forma definitiva | Borrado lógico de productos, para conservar su nombre en las métricas antiguas |
-| Limpieza | Tres tareas programadas, de madrugada, borran las sesiones y los enlaces del correo que ya no sirven y las entradas de auditoría de más de un año (`app.auditoria.dias`) | Sin cambios |
+| Limpieza | Tres tareas programadas, de madrugada, borran las sesiones y los enlaces del correo que ya no sirven y las entradas de auditoría de más de un año (`app.auditoria.dias`); los pagos sin pedido ya devueltos se borran a los 90 días | Sin cambios |
 | Imágenes | Se guardan en disco (volumen `uploads`); la tabla solo guarda el nombre | Almacenamiento de objetos si se escala a varias instancias |
 | Datos iniciales | Con `APP_SEED_DEMO=true` (`backend/src/main/resources/demo/`): si no hay productos ni mesas, `demo-data.sql` carga 19 productos, 10 mesas y un plano con dos zonas (Sala y Terraza); en cada arranque, `demo-traducciones.sql` y `demo-alergenos.sql` completan los productos que aún no tienen traducciones ni alérgenos; si la carta no tiene ingredientes, `demo-ingredientes.sql` pone los de algunos productos (la tortilla con la cebolla quitable); y si no hay proveedores, `demo-proveedores.sql` da de alta tres de ejemplo (con correos de `example.com`) y pone unidades a algunas bebidas. Nada pisa lo que el bar ya haya cambiado. El administrador solo se crea si no existe ninguno, con la contraseña de `APP_SEED_ADMIN_PASSWORD` (al menos 8 caracteres) | Sin cambios |
 | Conexión | Conector de MariaDB (`mariadb-java-client` 4.0.0) con TLS y el certificado del servidor verificado; el usuario de la aplicación tiene el TLS obligatorio ([evidencia](evidencias/tls-mariadb-2026-11-20.md)) | Sin cambios |

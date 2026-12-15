@@ -46,6 +46,8 @@ async function escribirTarjeta(page: Page, numero: string): Promise<void> {
   await tarjeta.locator('input[name="cardnumber"]').pressSequentially(numero);
   await tarjeta.locator('input[name="exp-date"]').pressSequentially('1234');
   await tarjeta.locator('input[name="cvc"]').pressSequentially('123');
+  // Sin aceptar las condiciones de venta no se cobra
+  await page.getByRole('checkbox', { name: /acepto las condiciones de venta/ }).check();
 }
 
 test.beforeAll(async ({ request }) => {

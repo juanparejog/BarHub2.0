@@ -98,6 +98,8 @@ public class SecurityConfig {
                         // Pago con tarjeta: como los pedidos, tambien sin cuenta. El pago se comprueba al crear el pedido
                         .requestMatchers(HttpMethod.GET, "/pagos/configuracion").permitAll()
                         .requestMatchers(HttpMethod.POST, "/pagos/intento").permitAll()
+                        // Avisos de Stripe: sin sesion, los autentica la firma (PagoController.aviso)
+                        .requestMatchers(HttpMethod.POST, "/pagos/webhook").permitAll()
                         // Seguimiento de un pedido por su enlace, sin cuenta: el token del enlace lo comprueba el controlador
                         .requestMatchers(HttpMethod.GET, "/pedidos/{id:\\d+}/seguimiento").permitAll()
                         .requestMatchers(HttpMethod.POST, "/pedidos/{id:\\d+}/seguimiento/cancelar").permitAll()

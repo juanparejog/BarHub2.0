@@ -168,7 +168,7 @@ class PagoIntegrationTest {
         when(pasarela.crear(anyLong(), anyString(), anyMap(), anyString()))
                 .thenReturn(new PasarelaPago.Intento(PAGO, PAGO + "_secret_abc"));
 
-        MockHttpServletResponse respuesta = enviar(post("/pagos/intento"), "{\"detalles\":" + lineas() + "}", true);
+        MockHttpServletResponse respuesta = enviar(post("/pagos/intento"), "{\"acepta_condiciones\":true,\"detalles\":" + lineas() + "}", true);
 
         assertEquals(201, respuesta.getStatus(), respuesta.getContentAsString());
         Map<?, ?> intento = json(respuesta);
@@ -189,7 +189,7 @@ class PagoIntegrationTest {
     void conElTipoDePedidoLasReglasDelLocalSeCompruebanAntesDeCobrar() throws Exception {
         // Dos de 2,50 €: 5 €, por debajo del mínimo a domicilio de los ajustes de demostración (10 €)
         MockHttpServletResponse respuesta = enviar(post("/pagos/intento"),
-                "{\"tipoPedido\":\"DOMICILIO\",\"detalles\":" + lineas() + "}", true);
+                "{\"acepta_condiciones\":true,\"tipoPedido\":\"DOMICILIO\",\"detalles\":" + lineas() + "}", true);
 
         assertEquals(400, respuesta.getStatus());
         assertEquals("El pedido mínimo a domicilio es de 10,00 €.", json(respuesta).get("message"));
@@ -198,8 +198,8 @@ class PagoIntegrationTest {
 
     @Test
     void sinProductosOConUnProductoQueNoExisteNoHayIntento() throws Exception {
-        assertEquals(400, enviar(post("/pagos/intento"), "{\"detalles\":[]}", true).getStatus());
-        assertEquals(400, enviar(post("/pagos/intento"), "{\"detalles\":[{\"id_producto\":999999,\"cantidad\":1}]}", true).getStatus());
+        assertEquals(400, enviar(post("/pagos/intento"), "{\"acepta_condiciones\":true,\"detalles\":[]}", true).getStatus());
+        assertEquals(400, enviar(post("/pagos/intento"), "{\"acepta_condiciones\":true,\"detalles\":[{\"id_producto\":999999,\"cantidad\":1}]}", true).getStatus());
         verify(pasarela, never()).crear(anyLong(), anyString(), anyMap(), anyString());
     }
 
@@ -258,7 +258,7 @@ class PagoIntegrationTest {
         when(pasarela.clavePublica()).thenReturn(null);
 
         assertEquals(false, json(enviar(get("/pagos/configuracion"), null, false)).get("tarjeta"));
-        assertEquals(503, enviar(post("/pagos/intento"), "{\"detalles\":" + lineas() + "}", true).getStatus());
+        assertEquals(503, enviar(post("/pagos/intento"), "{\"acepta_condiciones\":true,\"detalles\":" + lineas() + "}", true).getStatus());
         assertEquals(503, enviar(post("/pedidos"), pedidoConTarjeta(PAGO), true).getStatus());
 
         String enEfectivo = pedidoConTarjeta(PAGO).replace("TARJETA", "EFECTIVO");

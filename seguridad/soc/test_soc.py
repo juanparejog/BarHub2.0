@@ -125,6 +125,13 @@ class ReglasDeAlerta(unittest.TestCase):
         # La linea de auditoria del backend es la que escribe AuditoriaService.lineaDelSoc
         self.assertIn('|= "evento=auditoria" | logfmt', REGLAS)
 
+    def test_la_alerta_de_pagos_busca_las_lineas_que_escribe_el_backend(self):
+        pago = Path(__file__).resolve().parents[2] / "backend/src/main/java/com/daw2/barhub/pago"
+        java = "".join(f.read_text(encoding="utf-8") for f in pago.glob("*.java"))
+        regla = re.search(r'ProblemaConUnPago.*?\|~ "([^"]+)"', REGLAS, re.DOTALL).group(1)
+        for texto in regla.split("|"):
+            self.assertIn(texto, java)
+
     def test_la_prueba_supera_los_umbrales_de_sus_alertas(self):
         fuerza = re.search(r"FuerzaBrutaInicioSesion.*?>= (\d+)", REGLAS, re.DOTALL)
         escaneo = re.search(r"EscaneoOAbusoDesdeUnaIp.*?>= (\d+)\n", REGLAS, re.DOTALL)

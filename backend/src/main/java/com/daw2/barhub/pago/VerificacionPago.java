@@ -31,15 +31,20 @@ public class VerificacionPago {
     public static final String MONEDA = "eur";
     static final String META_USUARIO = "barhub_usuario";
     static final String META_CARRITO = "barhub_carrito";
+    /** Version de las condiciones de venta que el cliente acepto al pagar (queda en Stripe). */
+    static final String META_CONDICIONES = "barhub_condiciones";
+    static final String VERSION_CONDICIONES = "2026-12";
     static final String ANONIMO = "anonimo";
     private static final Pattern ID_DE_PAGO = Pattern.compile("pi_[A-Za-z0-9]{8,64}");
 
     private final PasarelaPago pasarela;
     private final PedidoRepository pedidos;
+    private final PagosSinPedido sinPedido;
 
-    public VerificacionPago(PasarelaPago pasarela, PedidoRepository pedidos) {
+    public VerificacionPago(PasarelaPago pasarela, PedidoRepository pedidos, PagosSinPedido sinPedido) {
         this.pasarela = pasarela;
         this.pedidos = pedidos;
+        this.sinPedido = sinPedido;
     }
 
     /** Lanza {@link PagoRechazadoException} si el pago no vale para este pedido. */
@@ -54,6 +59,10 @@ public class VerificacionPago {
         if (pedidos.existsByPagoId(pagoId)) {
             throw new PagoRechazadoException(HttpStatus.CONFLICT,
                     "Este pago ya tiene su pedido. Puedes verlo en el seguimiento de tus pedidos.");
+        }
+        if (sinPedido.devuelto(pagoId)) {
+            throw new PagoRechazadoException(HttpStatus.CONFLICT,
+                    "Este pago se devolvió porque el pedido no llegó a hacerse. Vuelve a hacer el pedido.");
         }
         PasarelaPago.Consulta pago = pasarela.consultar(pagoId).orElseThrow(
                 () -> new PagoRechazadoException(HttpStatus.BAD_REQUEST, "El pago con tarjeta no existe."));
@@ -77,7 +86,8 @@ public class VerificacionPago {
 
     /** Los metadatos con los que se crea el intento y que luego se comprueban. */
     static Map<String, String> metadatos(List<DetallePedidoDto> detalles, Long usuarioId) {
-        return Map.of(META_USUARIO, usuario(usuarioId), META_CARRITO, huella(detalles));
+        return Map.of(META_USUARIO, usuario(usuarioId), META_CARRITO, huella(detalles),
+                META_CONDICIONES, VERSION_CONDICIONES);
     }
 
     static long centimos(BigDecimal euros) {

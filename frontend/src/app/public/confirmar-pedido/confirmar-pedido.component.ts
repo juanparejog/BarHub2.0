@@ -99,6 +99,8 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
   /** Clase con el color del tipo de pedido (tipo-mesa, tipo-recoger o tipo-domicilio). */
   readonly claseTipo = claseTipo;
   metodoPago: string = 'efectivo';
+  /** Con tarjeta, el cliente marca que acepta las condiciones de venta (el servidor no cobra sin ello). */
+  aceptaCondiciones = false;
   /** Ajustes del local (si acepta efectivo y los datos del ticket): null mientras llegan. */
   ajustes: AjustesLocal | null = null;
   /** Quién pide en la mesa, para la cuenta por comensal (se recuerda en este navegador). */
@@ -274,6 +276,11 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
       : null;
     if (avisoDomicilio) {
       this.showToastMessage(avisoDomicilio, 'error');
+      return;
+    }
+
+    if (this.metodoPago?.toLowerCase() === 'tarjeta' && !this.aceptaCondiciones) {
+      this.showToastMessage(this.idiomas.t('confirmar.condiciones.falta'), 'error');
       return;
     }
 

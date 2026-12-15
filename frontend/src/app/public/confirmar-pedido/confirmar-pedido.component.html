@@ -186,7 +186,20 @@
                 @if (cardErrors) {
                   <div class="card-errors" role="alert">{{ cardErrors }}</div>
                 }
+                <div class="form-check mt-3">
+                  <input class="form-check-input" type="checkbox" id="acepta-condiciones" name="aceptaCondiciones"
+                    [(ngModel)]="aceptaCondiciones">
+                  <label class="form-check-label small" for="acepta-condiciones">
+                    {{ 'confirmar.condiciones.acepto' | t }}
+                    <a routerLink="/condiciones-venta" target="_blank" rel="noopener">{{ 'confirmar.condiciones.enlace' | t }}</a>
+                  </label>
+                </div>
               </div>
+            } @else {
+              <p class="small text-body-secondary mt-3 mb-0">
+                {{ 'confirmar.condiciones.aviso' | t }}
+                <a routerLink="/condiciones-venta" target="_blank" rel="noopener">{{ 'confirmar.condiciones.enlace' | t }}</a>.
+              </p>
             }
             <!-- Botones de Acción -->
             <div class="action-buttons">
