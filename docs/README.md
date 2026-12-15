@@ -38,6 +38,7 @@
 | :--- | :--- |
 | [Infraestructura y despliegue](infraestructura.md) | Contenedores, variables de entorno, Caddy y HTTPS, acceso SSH, CI/CD y monitorización |
 | [Varios bares en el mismo servidor](../infra/bares/README.md) | Una copia de BarHub por bar detrás de un Caddy común: alta, lista, actualizar, baja y copias de cada bar |
+| [Correo](correo.md) | Cómo poner un SMTP de verdad (dominio propio, SPF, DKIM y DMARC) y probarlo desde los ajustes |
 | [Facturas VERI\*FACTU](facturas-verifactu.md) | Cuándo se hace cada factura, qué lleva, la cadena de huellas, el envío a la AEAT y la [declaración responsable](declaracion-responsable.md) |
 | [Pagos con tarjeta](pagos-stripe.md) | Cómo se cobra con Stripe, qué protege el cobro, pasar a cobrar de verdad con las claves de cada bar y condiciones de venta |
 | [Copias de seguridad](../infra/copias/README.md) | Copia de la base de datos y de las imágenes, comprobación, restauración y temporizador de systemd |

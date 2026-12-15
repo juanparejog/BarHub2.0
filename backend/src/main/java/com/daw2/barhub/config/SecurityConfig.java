@@ -133,6 +133,7 @@ public class SecurityConfig {
 
                         // --- ADMINS ---
                         .requestMatchers("/auditoria/**").hasRole(ROL_ADMIN)
+                        .requestMatchers("/correo/**").hasRole(ROL_ADMIN)
                         .requestMatchers(HttpMethod.PATCH, "/mesas/{id:\\d+}/estado").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
                         .requestMatchers("/productos/**", "/mesas/**").hasRole(ROL_ADMIN) 
                         .requestMatchers("/usuarios/**", "/roles/**").hasRole(ROL_ADMIN)

@@ -224,7 +224,7 @@ El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (J
 
 <br>
 
-- **Secretos fuera del repositorio:** las credenciales van en un `.env` ignorado por git, el `docker-compose.yml` solo las referencia y el repo incluye un [`.env.example`](./infra/docker/.env.example) sin valores reales.
+- **Secretos fuera del repositorio:** las credenciales van en un `.env` ignorado por git, el `docker-compose.yml` solo las referencia y el repo incluye un [`.env.example`](./infra/docker/.env.example) sin valores reales. En cada push, gitleaks revisa todo el historial.
 - **Autenticación y autorización:** JWT, control de acceso por roles en el backend con regla por defecto de denegar, comprobación de propiedad en los datos de usuario (mismo `404` exista o no el recurso) y guardas de ruta en el frontend.
 - **Datos del cliente no fiables:** el precio, el estado y el usuario de un pedido los calcula el servidor; el cliente no puede fijarlos. El stock, el horario y la pausa de los pedidos, el mínimo y la zona a domicilio y las funciones del local también se comprueban en el servidor.
 - **Subidas de archivos:** extensión, Content-Type y firma del fichero comprobados, tamaño limitado, nombre generado en el servidor y borrado restringido a la carpeta de subidas.
@@ -315,7 +315,7 @@ El mapa completo, con lo que cubre cada documento, está en [`docs/README.md`](d
 | [Primeros pasos](docs/primeros-pasos.md) | Instalación en local, datos de demostración y primer acceso de cada rol |
 | Guías de uso: [cliente](docs/producto/cliente.md), [empleado](docs/producto/empleado.md), [administrador](docs/producto/admin.md) | Funcionamiento de la aplicación para cada perfil, con capturas |
 | [Backend](docs/backend.md), [frontend](docs/frontend.md), [base de datos](docs/base-de-datos.md) | Arquitectura, API REST, pantallas y modelo de datos |
-| [Infraestructura](docs/infraestructura.md), [varios bares](infra/bares/README.md), [pagos con tarjeta](docs/pagos-stripe.md), [facturas](docs/facturas-verifactu.md), [copias de seguridad](infra/copias/README.md), [bastionado](seguridad/hardening/README.md) | Despliegue, operación y endurecimiento del servidor |
+| [Infraestructura](docs/infraestructura.md), [varios bares](infra/bares/README.md), [pagos con tarjeta](docs/pagos-stripe.md), [facturas](docs/facturas-verifactu.md), [correo](docs/correo.md), [copias de seguridad](infra/copias/README.md), [bastionado](seguridad/hardening/README.md) | Despliegue, operación y endurecimiento del servidor |
 | [Seguridad](docs/seguridad.md), [SOC](seguridad/soc/README.md), [auditorías](docs/auditorias.md), [pruebas E2E](e2e/README.md) | Modelo de amenazas, detección, análisis y pruebas |
 | [Hoja de ruta](docs/hoja-de-ruta.md), [CHANGELOG](CHANGELOG.md) | Estado de cada versión e historial de cambios |
 | [`.env.example`](infra/docker/.env.example) | Variables de entorno necesarias, sin secretos |

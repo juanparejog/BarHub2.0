@@ -1,3 +1,4 @@
+import { CorreoAjustesComponent } from './correo-ajustes.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -84,7 +85,7 @@ type ValoresFormulario = {
 @Component({
   selector: 'app-ajustes-local',
   standalone: true,
-  imports: [ReactiveFormsModule, RitmoPedidosComponent],
+  imports: [ReactiveFormsModule, RitmoPedidosComponent, CorreoAjustesComponent],
   templateUrl: './ajustes-local.component.html',
   styleUrls: ['./ajustes-local.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager

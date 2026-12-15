@@ -159,7 +159,7 @@ sequenceDiagram
 | `metricas` | — | Estadísticas y rendimiento del negocio |
 | `registro-jornada` | — | Entradas, salidas y horas del personal, con rangos rápidos y una tarjeta por empleado |
 | `auditoria` | — | Registro de auditoría con filtros por fechas, usuario, acción y resultado, paginado (`AuditoriaService`) |
-| `ajustes-local` | — | Ajustes del local: datos, presentación y horario en los tres idiomas, redes, «Pedidos ahora» (pausa y minutos de más, el mismo componente que en las comandas), horario de pedidos por día (hasta dos franjas, «copiar el lunes a todos»), minutos antes del cierre, tiempo estimado de cada forma de pedir, zona de reparto por códigos postales, funciones, colores (con muestra y aviso si el contraste no llega al mínimo de WCAG), imágenes (logo, tres fotos del carrusel y la del local, con vista previa, subir y quitar) y aviso legal (`AjustesService`) |
+| `ajustes-local` | — | Ajustes del local: datos, presentación y horario en los tres idiomas, redes, «Pedidos ahora» (pausa y minutos de más, el mismo componente que en las comandas), horario de pedidos por día (hasta dos franjas, «copiar el lunes a todos»), minutos antes del cierre, tiempo estimado de cada forma de pedir, zona de reparto por códigos postales, funciones, colores (con muestra y aviso si el contraste no llega al mínimo de WCAG), imágenes (logo, tres fotos del carrusel y la del local, con vista previa, subir y quitar) y aviso legal (`AjustesService`) Debajo, `correo-ajustes.component` (recuadro **Correo**: estado del SMTP y botón de prueba, con `CorreoService` de `/api/correo`) |
 
 ## 6. Componentes compartidos
 

@@ -1,3 +1,4 @@
+import { CorreoService } from './correo.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -36,7 +37,8 @@ describe('AjustesLocalComponent', () => {
       providers: [
         { provide: AjustesService, useValue: { leer, guardar, subirImagen, quitarImagen } },
         { provide: DialogService, useValue: { mostrarToast } },
-        { provide: DisponibilidadService, useValue: { estados: () => of([]) } }
+        { provide: DisponibilidadService, useValue: { estados: () => of([]) } },
+        { provide: CorreoService, useValue: { estado: () => of(null), prueba: () => of(null) } }
       ]
     });
     const fixture = TestBed.createComponent(AjustesLocalComponent);

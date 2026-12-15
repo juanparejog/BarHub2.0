@@ -255,7 +255,8 @@ STRIPE_WEBHOOK_SECRET=
 # infra/docker/certificados/barhub-$bar/certificado.p12). Ver docs/facturas-verifactu.md
 APP_FACTURAS_CERTIFICADO_CLAVE=
 
-# Correo real del bar (sin esto, los correos se quedan en Mailpit)
+# Correo real del bar (sin esto, los correos se quedan en Mailpit). Cifrado: MAIL_STARTTLS=true
+# con el 587 o MAIL_SSL=true con el 465. Ver docs/correo.md
 # MAIL_HOST=smtp.tu-proveedor.com
 # MAIL_PORT=587
 # MAIL_USERNAME=usuario

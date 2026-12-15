@@ -52,6 +52,7 @@ class SeguridadRutasTest {
         mvc.perform(get("/facturas/envio")).andExpect(status().isUnauthorized());
         mvc.perform(get("/facturas/sistema")).andExpect(status().isUnauthorized());
         mvc.perform(post("/facturas/1/subsanar")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/correo/estado")).andExpect(status().isUnauthorized());
         mvc.perform(post("/productos").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
     }
@@ -114,6 +115,8 @@ class SeguridadRutasTest {
         mvc.perform(get("/facturas/cadena")).andExpect(status().isForbidden());
         mvc.perform(get("/facturas/envio")).andExpect(status().isForbidden());
         mvc.perform(post("/facturas/1/subsanar")).andExpect(status().isForbidden());
+        mvc.perform(get("/correo/estado")).andExpect(status().isForbidden());
+        mvc.perform(post("/correo/prueba")).andExpect(status().isForbidden());
     }
 
     @Test

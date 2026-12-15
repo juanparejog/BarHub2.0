@@ -139,6 +139,7 @@ La tabla de usuarios dice el rol de cada cuenta y si tiene activa la verificaci�
 | **Imágenes** | Logo, tres fotos del carrusel y la foto del local, en JPG, PNG o WebP de hasta 5 MB. Se guardan al elegirlas (**Subir** / **Quitar**); las que no se suben se ven como en la demostración |
 | **Colores** | Color principal y de acento (`#RRGGBB`; vacíos, los de serie). Si el texto blanco se va a leer mal sobre el principal (contraste menor de 4,5:1) o el acento apenas se distingue, lo avisa antes de guardar |
 | **Aviso legal** | Titular o razón social y NIF o CIF, que salen en el aviso legal y en el ticket: la ley obliga a que la web diga quién está detrás |
+| **Correo** | Debajo de los ajustes: el servidor de correo que usa el bar, si es de verdad y si va cifrado. **Enviarme un correo de prueba** lo manda a tu correo y dice si el servidor lo ha aceptado. Si pone que se queda en Mailpit, los correos de verificación y de la clave no llegan a nadie: ver [la guía del correo](../correo.md) |
 
 ## 4. Funciones del local
 

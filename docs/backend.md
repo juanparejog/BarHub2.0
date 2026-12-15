@@ -360,6 +360,15 @@ Con la función **Facturas VERI\*FACTU** encendida (`Funcion.FACTURAS`, necesita
 | `POST` | `/facturas/{id}/subsanar` | Admin | Corrige un registro rechazado (o un alta aceptada con errores) con otro nuevo de la misma factura; `409` si no se puede (aceptado, ya corregido, factura anulada) |
 | `GET` | `/facturas/sistema` | Empleado, Admin | Datos de la declaración responsable: sistema, código, versión, fabricante, lugar y fecha, y si está completa |
 
+### 3.21. Correo · `/correo`
+
+`CorreoService` envía los correos (verificación, recuperación de la clave, cambio de correo) por el SMTP de `spring.mail.*`. Al arrancar avisa en el registro si el correo se queda en Mailpit o en `localhost` mientras la dirección pública es de verdad, o si el SMTP va sin cifrar (`MAIL_STARTTLS` o `MAIL_SSL`). Las conexiones al SMTP esperan como mucho 10 s. Guía: [correo.md](correo.md).
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/correo/estado` | Admin | Servidor, puerto, remitente, si es un SMTP de verdad (no Mailpit ni `localhost`) y si va cifrado |
+| `POST` | `/correo/prueba` | Admin | Envía un correo de prueba al correo del propio administrador y espera la respuesta del servidor: `200`, `502` con lo que ha dicho el servidor si no lo acepta, `429` si no han pasado 30 s desde la anterior |
+
 ## 4. Roles y control de acceso
 
 Se definen en la tabla `roles` (relación N:M con `users` mediante `user_roles`):

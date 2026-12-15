@@ -236,7 +236,7 @@ APP_SEED_ADMIN_PASSWORD=
 | `APP_PAGOS_SIN_PEDIDO_MINUTOS`, `APP_PAGOS_INTENTOS_MAXIMO` | Opcionales. Minutos tras los que se devuelve un pago sin pedido (20, mínimo 5) e intentos de pago permitidos por IP y por cuenta cada 10 minutos (10) |
 | `JWT_SECRET` | Secreto de firma de los tokens JWT |
 | `APP_TOTP_CLAVE` | Clave para cifrar los secretos de la verificación en dos pasos (`openssl rand -base64 32`). Vacía, se deriva de `JWT_SECRET`. Si cambia, quien tenga la verificación activada la tiene que configurar de nuevo |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_STARTTLS`, `APP_CORREO_REMITENTE` | Solo producción. SMTP real para los correos de la aplicación (confirmación, recuperación, cambio de correo y avisos). Sin ellas, los correos van a Mailpit (`http://localhost:8025`) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_STARTTLS`, `MAIL_SSL`, `APP_CORREO_REMITENTE` | Solo producción. SMTP real para los correos de la aplicación (confirmación, recuperación, cambio de correo y avisos), cifrado con `MAIL_STARTTLS=true` (587, sin caer a texto plano) o `MAIL_SSL=true` (465). Sin ellas, los correos van a Mailpit (`http://localhost:8025`). Guía y registros SPF, DKIM y DMARC en [correo.md](correo.md) |
 | `BACKEND_MEMORIA` | Opcional. Memoria máxima del contenedor del backend (por defecto `1536m`); Java usa el 75 % para el heap |
 | `CSP_CABECERA` | Opcional. `Content-Security-Policy-Report-Only` deja la CSP solo en modo aviso, para probar un cambio sin romper nada |
 | `SOC_*` | Solo con el perfil `soc`: usuario y contraseña de Grafana, SMTP y destinatario de las alertas y, opcionalmente, Telegram ([`seguridad/soc/README.md`](../seguridad/soc/README.md)) |
@@ -486,7 +486,8 @@ flowchart LR
 | `build-and-analyze` | `npm ci --ignore-scripts` y build de producción del frontend; tests del frontend con cobertura (Vitest); tests del backend con cobertura (JUnit y JaCoCo, Java 21); análisis de SonarCloud con las dos coberturas |
 | `e2e` | Genera claves aleatorias en un `.env` temporal, levanta MariaDB, backend, frontend y Caddy con `docker compose` y los datos de demostración, espera a que la API sirva la carta y ejecuta los tests de Playwright ([`e2e/README.md`](../e2e/README.md)). Si fallan, sube el informe con capturas y trazas como artefacto durante 7 días |
 | `soc` | Tests de `soc.py` (`unittest`, sin dependencias) y `soc.py validar`: Loki lee su configuración y, en un contenedor aparte, carga y evalúa todas las reglas de alerta; `amtool` revisa la configuración de Alertmanager generada (por defecto y con SMTP y Telegram) y Alloy la suya, todo con las versiones fijadas en el `docker-compose.yml` |
-| `docker-build` | Solo en `main`, y solo si los tres anteriores terminan bien: construye la imagen del frontend y la publica en Docker Hub. La del backend se construye en el servidor con `docker compose up --build` |
+| `secretos` | Descarga gitleaks (versión fijada, comprobada con su suma SHA-256) y revisa **todo el historial** con las reglas de serie y los falsos positivos ya revisados (`.gitleaks.toml` y `.gitleaksignore`). Un secreto nuevo para el pipeline; con `--redact`, el log no lo enseña |
+| `docker-build` | Solo en `main`, y solo si los cuatro anteriores terminan bien: construye la imagen del frontend y la publica en Docker Hub. La del backend se construye en el servidor con `docker compose up --build` |
 
 ### 11.1. Análisis estático continuo (SonarCloud)
 
@@ -624,7 +625,7 @@ Propuestas **aún no implementadas**, ordenadas por prioridad. Se irán marcando
 | Media | Fail2Ban (SSH y logs de Caddy) | La detección y los avisos ya son automáticos (SOC); falta la respuesta: bloquear la IP en el cortafuegos |
 | Media | Límite de peticiones en la creación de pedidos (el login y los intentos de pago ya se limitan por cuenta y por IP) | Abuso de la API |
 | Media | Endurecer los contenedores de la aplicación con `security_opt: [no-new-privileges:true]` y `cap_drop: [ALL]` donde sea posible, como ya llevan los del SOC | Reducir lo que puede hacer un contenedor comprometido |
-| Media | Pipeline del backend y `trivy image` sobre las imágenes finales, más `gitleaks` | Cobertura completa de CI y detección de secretos |
+| Media | `trivy image` sobre las imágenes finales | Vulnerabilidades del sistema base de las imágenes |
 | Baja | Quitar DuckDNS cuando el servidor tenga IP fija | Un servicio y una credencial menos |
 
 **Ya aplicadas:** copias de seguridad diarias de la base de datos y de las imágenes, fuera del servidor y con restauración probada ([sección 13](#13-copias-de-seguridad)); Uptime Kuma, Mailpit y el SOC solo en `127.0.0.1` (por túnel SSH) y Uptime Kuma sin acceso a `docker.sock`; `healthcheck` en MariaDB y el backend espera a que esté sana (`condition: service_healthy`); SOC con alertas por correo y Telegram (perfil `soc`), `JWT_SECRET` y `STRIPE_SECRET_KEY` llegan al backend desde el entorno, las imágenes tienen la versión fijada, DuckDNS solo arranca con el perfil `prod` y Caddy envía las cabeceras de seguridad (HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y una CSP estricta).

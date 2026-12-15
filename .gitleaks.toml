@@ -6,5 +6,8 @@ title = "BarHub"
 useDefault = true
 
 [allowlist]
-description = "Volcado de incidencias de SonarCloud (claves de incidencia, no secretos): entró en 142b97f y se borró en c95760e"
+description = "Falsos positivos revisados"
+# Volcado de incidencias de SonarCloud (claves de incidencia, no secretos): entró en 142b97f y se borró en c95760e
 paths = ['''^sonar-issues\.json$''']
+# Secreto de webhook inventado en StripePasarelaTest (parche de Stripe real): no existe en Stripe
+regexes = ['''whsec_pruebasDeBarHub0123456789''']

@@ -183,9 +183,38 @@ jobs:
       - name: Validar la configuracion del SOC
         run: python3 seguridad/soc/soc.py validar
 
+  secretos:
+    # Secretos en el repositorio: gitleaks revisa todo el historial con las reglas de serie y los falsos
+    # positivos ya revisados (.gitleaks.toml y .gitleaksignore). Un secreto nuevo para el pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.0
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Todo el historial: un secreto borrado en un commit posterior sigue en el repositorio
+          fetch-depth: 0
+
+      - name: Instalar gitleaks (binario oficial, comprobado con su suma SHA-256)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$archivo"
+          curl -fsSLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archivo}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "$archivo" gitleaks
+          ./gitleaks version
+
+      - name: Buscar secretos en todo el historial
+        # --redact: si encuentra algo, el log del pipeline no lo ensena
+        run: '"$RUNNER_TEMP/gitleaks" git . --redact --verbose --no-banner'
+
   docker-build:
-    # La imagen solo se publica si pasan el analisis, los tests E2E y los del SOC
-    needs: [build-and-analyze, e2e, soc]
+    # La imagen solo se publica si pasan el analisis, los tests E2E, los del SOC y la revision de secretos
+    needs: [build-and-analyze, e2e, soc, secretos]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
 

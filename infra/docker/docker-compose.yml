@@ -74,12 +74,16 @@ services:
       - APP_ADMIN_INICIAL_CORREO=${APP_ADMIN_INICIAL_CORREO:-}
       - APP_ADMIN_INICIAL_CLAVE=${APP_ADMIN_INICIAL_CLAVE:-}
       # Correo: por defecto Mailpit (local). En produccion, el SMTP real con MAIL_HOST, MAIL_PORT,
-      # MAIL_USERNAME y MAIL_PASSWORD (y MAIL_STARTTLS=true)
+      # MAIL_USERNAME y MAIL_PASSWORD, cifrado con MAIL_STARTTLS=true (puerto 587) o MAIL_SSL=true (465).
+      # Guia en docs/correo.md; Admin > Ajustes del local > Correo manda una prueba
       - SPRING_MAIL_HOST=${MAIL_HOST:-mailpit}
       - SPRING_MAIL_PORT=${MAIL_PORT:-1025}
       - SPRING_MAIL_USERNAME=${MAIL_USERNAME:-}
       - SPRING_MAIL_PASSWORD=${MAIL_PASSWORD:-}
       - SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=${MAIL_STARTTLS:-false}
+      # Con STARTTLS, que no se pueda caer a una conexion sin cifrar
+      - SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=${MAIL_STARTTLS:-false}
+      - SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE=${MAIL_SSL:-false}
       # Remitente de los correos. Con un SMTP real tiene que ser una direccion que ese proveedor deje usar
       - APP_CORREO_REMITENTE=${APP_CORREO_REMITENTE:-BarHub <no-responder@barhub.local>}
       - APP_URL_PUBLICA=${SITE_ADDRESS:-http://localhost}

@@ -17,6 +17,15 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driverClassName: org.mariadb.jdbc.Driver
+  # Correo: el servidor (MAIL_HOST y compania) llega por variables de entorno. Si el SMTP no contesta, se
+  # deja de esperar a los 10 s para no atascar los envios en segundo plano
+  mail:
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
   jpa:
     # Sin sesion de Hibernate abierta durante toda la peticion: las relaciones perezosas se cargan
     # en el repositorio o en el servicio (con @EntityGraph o @Transactional), no al serializar.
