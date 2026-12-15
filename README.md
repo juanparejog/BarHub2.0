@@ -23,7 +23,7 @@ El cliente pide desde el móvil sin instalar nada; el personal lleva la sala, la
 ![SonarQube](https://img.shields.io/badge/Calidad-SonarQube_·_SonarCloud-4E9BCD?style=flat-square&logo=sonarqubeserver&logoColor=white)
 ![Snyk](https://img.shields.io/badge/Dependencias-Snyk-4C4A73?style=flat-square&logo=snyk&logoColor=white)
 ![Trivy](https://img.shields.io/badge/Contenedores-Trivy-1904DA?style=flat-square&logo=aqua&logoColor=white)
-![Versión](https://img.shields.io/badge/Versión-2.2.0-0A2342?style=flat-square)
+![Versión](https://img.shields.io/badge/Versión-2.3.0-0A2342?style=flat-square)
 [![Demo](https://img.shields.io/badge/Demo-barhub2.duckdns.org-2E7D32?style=flat-square)](https://barhub2.duckdns.org)
 ![Licencia](https://img.shields.io/badge/Licencia-Propietaria-lightgrey?style=flat-square)
 
@@ -46,7 +46,7 @@ BarHub 2.0 es una aplicación web para bares y restaurantes. El cliente escanea 
 Es la segunda versión de mi TFC. Además de rehacer la interfaz y añadir la lógica de un bar de verdad, he trabajado el ciclo de vida seguro del software: auditorías de dependencias, de código y de contenedores, pruebas de seguridad propias, integración continua, un SOC que avisa de los ataques y el bastionado del servidor.
 
 > [!NOTE]
-> **Estado:** la 2.2.0 está publicada y en producción en un VPS con HTTPS, bastionado, copias diarias y el SOC avisando por Telegram. La demo pública, con el bar de ejemplo, está en **[barhub2.duckdns.org](https://barhub2.duckdns.org)**. Detalle en [Estado del proyecto](#estado-del-proyecto) y en la [hoja de ruta](docs/hoja-de-ruta.md).
+> **Estado:** la 2.3.0 es la versión para vender: varios bares en el mismo servidor, cobro real con Stripe, facturas VERI\*FACTU enviadas a Hacienda y correo de verdad. La 2.2.0 sigue en producción en un VPS con HTTPS, bastionado, copias diarias y el SOC avisando por Telegram. La demo pública, con el bar de ejemplo, está en **[barhub2.duckdns.org](https://barhub2.duckdns.org)**. Detalle en [Estado del proyecto](#estado-del-proyecto) y en la [hoja de ruta](docs/hoja-de-ruta.md).
 
 ---
 
@@ -247,7 +247,8 @@ El pipeline compila el frontend, ejecuta sus tests (Vitest) y los del backend (J
 | :--- | :--- |
 | **2.1.0** | Publicada el 29 de noviembre de 2026: migración a Spring Boot 4.2 y Angular 22, alérgenos, QR, tres idiomas, tiempo real, pago con tarjeta en pruebas, seguridad de las cuentas, auditoría y SOC en local |
 | **2.2.0** | Publicada el 14 de diciembre de 2026: ajustes y funciones del local, cuenta de cada mesa, pedidos cancelables y seguimiento sin cuenta, stock, ingredientes y proveedores, ajustes de pedidos, mapa de mesas, copias de seguridad y despliegue en producción con [demo pública](https://barhub2.duckdns.org) |
-| **Siguiente paso** | Correo real (SMTP) en producción; después, Stripe real, facturación conforme a VeriFactu, RGPD y cliente piloto |
+| **2.3.0** | Publicada el 15 de diciembre de 2026: varios bares en el mismo servidor, pago con tarjeta real con Stripe, facturas VERI\*FACTU con su envío a la AEAT y la declaración responsable, correo SMTP real y búsqueda de secretos en el CI |
+| **Siguiente paso** | Llevar la 2.3.0 al servidor, probar el envío a la AEAT en preproducción, revisar con un asesor las condiciones de venta y la declaración responsable, RGPD y primer bar piloto |
 
 La tabla completa de cada versión y lo que viene después están en la [hoja de ruta](docs/hoja-de-ruta.md); cada cambio, en el [CHANGELOG](CHANGELOG.md).
 

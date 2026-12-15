@@ -7,7 +7,8 @@ Qué se hizo en cada versión de BarHub 2.0 y qué viene después. Las tareas nu
 | 2.0.0 | 15 de noviembre de 2026 | Publicada |
 | 2.0.1, 2.0.2 y 2.0.3 | 18, 19 y 20 de noviembre de 2026 | Publicadas |
 | 2.1.0 | 29 de noviembre de 2026 | Publicada |
-| 2.2.0 | 14 de diciembre de 2026 | Publicada: es la última versión etiquetada, en producción con [demo pública](https://barhub2.duckdns.org) |
+| 2.2.0 | 14 de diciembre de 2026 | Publicada, en producción con [demo pública](https://barhub2.duckdns.org) |
+| 2.3.0 | 15 de diciembre de 2026 | Publicada: es la última versión etiquetada y la primera para vender |
 
 ## Hecho en 2.0.0
 
@@ -92,17 +93,36 @@ El detalle está en el [CHANGELOG](../CHANGELOG.md), en «2.2.0», y la pasada f
 | 20 | SOC en producción, con avisos por Telegram, y Uptime Kuma vigilando la web | Hecho |
 | — | Techo de memoria del backend, para que Java no se quede con la memoria del servidor | Hecho |
 
+## Hecho en 2.3.0: la versión para vender
+
+El detalle está en el [CHANGELOG](../CHANGELOG.md), en «2.3.0», y las pruebas del cierre en [cierre-2.3-2026-12-15](evidencias/cierre-2.3-2026-12-15.md).
+
+| Prioridad | Tarea | Estado |
+| :-: | :--- | :--- |
+| — | Varios bares en el mismo servidor, cada uno con su base de datos, sus imágenes, sus claves y su dominio, detrás de un Caddy común, con un script de alta, actualización y baja ([`infra/bares`](../infra/bares/README.md)) | Hecho |
+| — | Primer administrador sin datos de demostración, para dar de alta un bar real | Hecho |
+| 21 | Stripe real: avisos firmados de Stripe, devolución de los pagos sin pedido, límite de intentos, condiciones de venta y claves de cada bar ([guía](pagos-stripe.md)) | Hecho |
+| — | Facturas VERI\*FACTU: factura simplificada, rectificativa y anulación, numeración por serie, huella encadenada, QR y libro de registros ([facturas](facturas-verifactu.md)) | Hecho |
+| — | Envío de los registros a la AEAT con el certificado del local, reintentos, subsanación y [declaración responsable](declaracion-responsable.md) | Hecho |
+| — | Correo SMTP real con cifrado, avisos al arrancar y prueba desde los ajustes ([guía](correo.md)) | Hecho |
+| — | Búsqueda de secretos con gitleaks en cada push, que frena la publicación de las imágenes | Hecho |
+
 ## Siguiente
 
-| Prioridad | Tarea | Objetivo |
-| :-: | :--- | :--- |
-| — | Correo real (SMTP con SPF, DKIM y DMARC) en producción | Que lleguen la confirmación de la cuenta, la recuperación de la contraseña y los avisos del SOC por correo |
-| — | Facturación conforme a VeriFactu | Antes de vender la caja y los tickets |
-| 21 | Stripe real | Último paso, tras validar todo en pruebas |
+Antes de cobrar al primer bar:
+
+| Tarea | Objetivo |
+| :--- | :--- |
+| Llevar la 2.3.0 al servidor y dar de alta el primer bar con su dominio | Que cada bar tenga su copia de BarHub en el VPS |
+| Probar el envío a la AEAT en el entorno de pruebas con un certificado real | Ver los registros aceptados por Hacienda antes de pasar al entorno real |
+| Revisar con un asesor la declaración responsable y con un abogado las condiciones de venta, y firmar la declaración | Vender con la documentación que pide la ley |
+| Dominio propio con SPF, DKIM y DMARC | Que los correos lleguen y no vayan a spam |
+| Claves reales de Stripe de cada bar y su aviso firmado | Cobrar de verdad |
+| RGPD: contrato de encargado del tratamiento con cada bar | Tratar los datos de sus clientes con un contrato |
 
 ## Más adelante
 
 | Versión o momento | Tarea |
 | :--- | :--- |
-| Con demo en producción | RGPD, cliente piloto y precio |
+| Con el primer bar | Precio cerrado y más bares piloto |
 | Aparcado | Analítica adicional |

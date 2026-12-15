@@ -152,6 +152,7 @@ Ataques físicos al local, ingeniería social contra el personal y seguridad del
 
 La API en ejecución se probó con un script propio contra una instancia local, tras cada cambio del backend, y en el cierre de la 2.2 contra producción. El script no se versiona; los resultados sí:
 
+- [Pruebas del cierre de la 2.3 (15 de diciembre de 2026): pruebas automáticas, secretos y lo que falta comprobar en producción](evidencias/cierre-2.3-2026-12-15.md)
 - [Pasada final del cierre de la 2.2 (14 de diciembre de 2026): puesta en producción, pruebas automáticas y pruebas de seguridad contra producción](evidencias/cierre-2.2-2026-12-14.md)
 - [Pruebas de seguridad ({{FECHA_SEGURIDAD}}, contra producción con HTTPS)](evidencias/{{INFORME_SEGURIDAD}}.md)
 - [Pasada final del cierre de la 2.1 (28 de noviembre de 2026): backend, Vitest, E2E, pruebas de seguridad y SOC](evidencias/cierre-2.1-2026-11-28.md)

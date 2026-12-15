@@ -492,7 +492,7 @@ flowchart LR
 ### 11.1. Análisis estático continuo (SonarCloud)
 
 - **Integración:** el escáner se ejecuta desde el CI; el análisis automático de SonarCloud está desactivado para que no choquen.
-- **Código nuevo:** el análisis declara `sonar.projectVersion` (ahora `2.2.0`) y SonarCloud usa «Previous version», de modo que el Quality Gate evalúa el código posterior a esa versión. Los valores globales siguen visibles en Overall Code.
+- **Código nuevo:** el análisis declara `sonar.projectVersion` (ahora `2.3.0`) y SonarCloud usa «Previous version», de modo que el Quality Gate evalúa el código posterior a esa versión. Los valores globales siguen visibles en Overall Code.
 - **Cobertura:** JaCoCo en el backend y lcov de Vitest en el frontend. Los tests (JUnit, `*.spec.ts` y `e2e/`) se declaran como tests y no cuentan como código fuente.
 - **Exclusiones justificadas** (`sonar.issue.ignore.multicriteria`, cada una limitada a su regla y sus archivos, con el motivo en un comentario del workflow): `css:S9440` (movimiento reducido) en los CSS de componentes, porque la regla global de `styles.css` ya los cubre; `java:S4790` en `Totp.java` (HMAC-SHA1, que exige la RFC 6238); `java:S2143` en `JwtUtils.java` (JJWT solo acepta `java.util.Date`), y `Web:S6840` en el teléfono del perfil (`tel-national` es un valor válido). Detalle en [auditorias.md](auditorias.md#revisión-del-28-de-noviembre-de-2026-cierre-de-la-21).
 - **Quality Gate:** fiabilidad, seguridad y mantenibilidad A, 80 % de cobertura, como mucho un 3 % de duplicación y todos los security hotspots revisados, sobre el código nuevo.

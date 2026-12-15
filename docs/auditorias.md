@@ -15,6 +15,7 @@ Estado al cerrar la versión 2.1 (28 de noviembre de 2026):
 | **Trivy** | Dependencias del repositorio y configuración de los Dockerfile | 0 vulnerabilidades altas o críticas; 0 errores de configuración |
 | **Pruebas dinámicas** | Control de acceso, IDOR, precios, tokens, fuerza bruta, CSP, correo, dos pasos, perfil, tiempo real, pagos, ajustes del local, QR de las mesas y la lógica del bar de la 2.2, contra producción | {{OK_SEGURIDAD}} OK, 0 fallos |
 | **Pasada final** | Todas las pruebas automáticas | Backend 520, Vitest 409, E2E 61 y SOC 29, sin fallos ([evidencia](evidencias/cierre-2.2-2026-12-14.md)) |
+| **Cierre de la 2.3** | Pruebas automáticas y secretos | Backend 574, Vitest 433, SOC 31 y gitleaks sin secretos ([evidencia](evidencias/cierre-2.3-2026-12-15.md)) |
 
 ### Antes y después
 

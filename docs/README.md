@@ -59,7 +59,7 @@
 
 | Documento | Contenido |
 | :--- | :--- |
-| [Hoja de ruta](hoja-de-ruta.md) | Lo incluido en cada versión, lo pendiente de la 2.2 y lo previsto después |
+| [Hoja de ruta](hoja-de-ruta.md) | Lo incluido en cada versión y lo que falta antes de vender |
 | [CHANGELOG](../CHANGELOG.md) | Registro de cambios por versión |
 | [`LICENSE.md`](../LICENSE.md), [`NOTICE.md`](../NOTICE.md) | Licencia y aviso legal |
 
