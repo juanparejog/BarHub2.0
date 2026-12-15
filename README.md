@@ -65,6 +65,7 @@ Cada perfil tiene su guía de uso con capturas en [`docs/`](docs/README.md).
 - Lo agotado sale en gris y no se puede pedir
 - En mesa, para recoger o a domicilio, con la hora estimada y las condiciones del bar (pedido mínimo, zona de reparto)
 - Pago en efectivo o con tarjeta (Stripe: de pruebas de serie, real con las claves del bar, aviso firmado y condiciones de venta); en mesa, a la cuenta y al final
+- Facturas simplificadas VERI*FACTU al cobrar, con rectificativas, anulaciones, cadena de huellas y el QR de la AEAT
 - Seguimiento en tiempo real, también sin cuenta, y cancelación en los primeros minutos
 - Cuenta opcional con verificación en dos pasos, sesiones, descarga de datos y baja
 - Español, portugués e inglés
@@ -314,7 +315,7 @@ El mapa completo, con lo que cubre cada documento, está en [`docs/README.md`](d
 | [Primeros pasos](docs/primeros-pasos.md) | Instalación en local, datos de demostración y primer acceso de cada rol |
 | Guías de uso: [cliente](docs/producto/cliente.md), [empleado](docs/producto/empleado.md), [administrador](docs/producto/admin.md) | Funcionamiento de la aplicación para cada perfil, con capturas |
 | [Backend](docs/backend.md), [frontend](docs/frontend.md), [base de datos](docs/base-de-datos.md) | Arquitectura, API REST, pantallas y modelo de datos |
-| [Infraestructura](docs/infraestructura.md), [varios bares](infra/bares/README.md), [pagos con tarjeta](docs/pagos-stripe.md), [copias de seguridad](infra/copias/README.md), [bastionado](seguridad/hardening/README.md) | Despliegue, operación y endurecimiento del servidor |
+| [Infraestructura](docs/infraestructura.md), [varios bares](infra/bares/README.md), [pagos con tarjeta](docs/pagos-stripe.md), [facturas](docs/facturas-verifactu.md), [copias de seguridad](infra/copias/README.md), [bastionado](seguridad/hardening/README.md) | Despliegue, operación y endurecimiento del servidor |
 | [Seguridad](docs/seguridad.md), [SOC](seguridad/soc/README.md), [auditorías](docs/auditorias.md), [pruebas E2E](e2e/README.md) | Modelo de amenazas, detección, análisis y pruebas |
 | [Hoja de ruta](docs/hoja-de-ruta.md), [CHANGELOG](CHANGELOG.md) | Estado de cada versión e historial de cambios |
 | [`.env.example`](infra/docker/.env.example) | Variables de entorno necesarias, sin secretos |

@@ -30,7 +30,10 @@ public enum Funcion {
             AjustesLocalDto::stockProductos, "Stock de productos"),
     MAPA_MESAS("Mapa de mesas", AjustesLocalDto::mapaMesas,
             "El mapa de mesas está desactivado en los ajustes del local: las mesas se ven en lista.",
-            null, null);
+            null, null),
+    FACTURAS("Facturas VERI*FACTU", AjustesLocalDto::facturas,
+            "Las facturas están desactivadas en los ajustes del local: las hace el TPV del bar.",
+            AjustesLocalDto::cajaActiva, "Caja de BarHub");
 
     private final String nombre;
     private final Function<AjustesLocalDto, Boolean> casilla;

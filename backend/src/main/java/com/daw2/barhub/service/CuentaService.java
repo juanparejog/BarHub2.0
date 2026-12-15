@@ -3,6 +3,7 @@ package com.daw2.barhub.service;
 import com.daw2.barhub.ajustes.Funcion;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auditoria.Auditoria;
+import com.daw2.barhub.factura.Facturacion;
 import com.daw2.barhub.model.dto.PedidoDto;
 import com.daw2.barhub.model.entity.Cuenta;
 import com.daw2.barhub.model.entity.Mesa;
@@ -66,13 +67,15 @@ public class CuentaService {
     private final MesaRepository mesaRepository;
     private final PedidoRepository pedidoRepository;
     private final ReglasDelLocal reglasDelLocal;
+    private final Facturacion facturacion;
 
     public CuentaService(CuentaRepository cuentaRepository, MesaRepository mesaRepository,
-                         PedidoRepository pedidoRepository, ReglasDelLocal reglasDelLocal) {
+                         PedidoRepository pedidoRepository, ReglasDelLocal reglasDelLocal, Facturacion facturacion) {
         this.cuentaRepository = cuentaRepository;
         this.mesaRepository = mesaRepository;
         this.pedidoRepository = pedidoRepository;
         this.reglasDelLocal = reglasDelLocal;
+        this.facturacion = facturacion;
     }
 
     /**
@@ -154,6 +157,10 @@ public class CuentaService {
             importe = importe.add(pedido.getPrecioTotal());
         }
         pedidoRepository.saveAll(aCobrar);
+        // Una factura por pedido cobrado, si el local las hace
+        for (Pedido pedido : aCobrar) {
+            facturacion.alCambiarPago(pedido, EstadoPago.PENDIENTE);
+        }
         String quien = clave == null ? "" : " de " + nombreDe(aCobrar.get(0));
         Auditoria.objetivo(etiqueta(cuenta));
         Auditoria.detalle("Cobrado" + quien + ": " + euros(importe)

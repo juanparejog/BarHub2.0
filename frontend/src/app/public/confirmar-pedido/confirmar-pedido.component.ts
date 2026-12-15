@@ -16,6 +16,10 @@ import { motivoDomicilio, textoMotivoDomicilio } from '../../shared/reglas-domic
 import { guardarPedido } from '../seguimiento-pedidos/pedidos-guardados';
 import { type Comensal, NOMBRE_COMENSAL_MAXIMO, comensalGuardado, guardarComensal, nombreComensal } from './comensal';
 import { DisponibilidadService, type EstadoPedidos } from '../../services/disponibilidad.service';
+import { CodigoQrService } from '../../auth/dos-factores/codigo-qr.service';
+import { funcionActiva } from '../../shared/funciones';
+import { FacturaService } from '../facturas/factura.service';
+import { descargarPdf, documentoFactura } from '../facturas/documento-factura';
 
 export type TipoPedido = 'MESA' | 'DOMICILIO' | 'RECOGER';
 
@@ -123,7 +127,9 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
     private readonly pagos: PagoService,
     private readonly avisos: AvisoService,
     private readonly ajustesService: AjustesService,
-    private readonly disponibilidad: DisponibilidadService
+    private readonly disponibilidad: DisponibilidadService,
+    private readonly facturas: FacturaService,
+    private readonly codigoQr: CodigoQrService
   ) {}
 
   ngOnInit() {
@@ -439,7 +445,7 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
         const total = this.calcularTotal();
         // El ticket no se descarga solo: el aviso del pedido hecho trae el botón para quien lo quiera
         localStorage.removeItem('pedidoTemporal');
-        this.mostrarPedidoHecho(idPedidoCreado, esTarjeta, total, res.hora_estimada ?? null);
+        this.mostrarPedidoHecho(idPedidoCreado, esTarjeta, total, res.hora_estimada ?? null, res.token_seguimiento ?? null);
       },
       error: (err) => {
         this.procesando = false;
@@ -467,14 +473,15 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
    * Pedido hecho: numero, total, el acceso a su seguimiento y el ticket en PDF, que solo se descarga si
    * el cliente lo pide (el dialogo sigue abierto). Al cerrar, a la carta.
    */
-  private mostrarPedidoHecho(id: number, conTarjeta: boolean, total: number, horaEstimada: string | null): void {
+  private mostrarPedidoHecho(id: number, conTarjeta: boolean, total: number, horaEstimada: string | null,
+                             token: string | null): void {
     const irA = (ruta: string) => () => void this.router.navigate([ruta]);
     // Con o sin cuenta: sin ella, el seguimiento lee los pedidos guardados en este navegador
     const acciones = [
       { texto: this.idiomas.t('confirmar.exito.seguir'), primaria: true, alPulsar: irA('/seguimiento-pedidos') },
       {
         texto: this.idiomas.t('confirmar.exito.ticket'), icono: 'bi-download', sinCerrar: true,
-        alPulsar: () => this.generarTicketPDF(id)
+        alPulsar: () => void this.descargarTicket(id, conTarjeta, token)
       },
       { texto: this.idiomas.t('confirmar.volver'), alPulsar: irA('/carta') }
     ];
@@ -524,7 +531,33 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
     return this.idiomas.t('linea.sin', { ingredientes: item.sin.map(n => traducirIngrediente(n, idioma).toLowerCase()).join(', ') });
   }
 
-  /** El ticket sale siempre en español: es la factura simplificada del bar, un documento fiscal. */
+  /**
+   * Pagado con tarjeta y con las facturas encendidas, el pedido ya tiene su factura simplificada: se
+   * descarga esa, con su número y el QR de Hacienda. Si no la hay (o no llega), el ticket de siempre.
+   */
+  async descargarTicket(pedidoId: number, conTarjeta: boolean, token: string | null): Promise<void> {
+    if (conTarjeta && funcionActiva(this.ajustes, 'facturas')) {
+      try {
+        const facturas = await firstValueFrom(this.facturas.delPedido(pedidoId, token));
+        const factura = facturas.filter(f => f.tipoFactura === 'F2' && !f.anulada).at(-1);
+        if (factura) {
+          const qr = await this.codigoQr.comoImagen(factura.qr, 280);
+          await this.guardarPdf(documentoFactura(factura, qr, this.ajustes), `factura_${factura.numSerie}.pdf`);
+          return;
+        }
+      } catch (error) {
+        console.error('No se pudo descargar la factura; va el ticket', error);
+      }
+    }
+    this.generarTicketPDF(pedidoId);
+  }
+
+  /** Descarga el PDF (aparte, para que las pruebas no carguen pdfmake). */
+  guardarPdf(documento: unknown, nombreArchivo: string): Promise<void> {
+    return descargarPdf(documento, nombreArchivo);
+  }
+
+  /** El ticket sale siempre en español: es un documento del bar. */
   generarTicketPDF(pedidoId: number) {
     if (!this.pedidoTemporal) return;
 

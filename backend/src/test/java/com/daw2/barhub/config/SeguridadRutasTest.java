@@ -46,6 +46,9 @@ class SeguridadRutasTest {
         mvc.perform(get("/caja/actual")).andExpect(status().isUnauthorized());
         mvc.perform(get("/pedidos")).andExpect(status().isUnauthorized());
         mvc.perform(get("/pedidos/mis-pedidos")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/facturas")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/facturas/1")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/facturas/cadena")).andExpect(status().isUnauthorized());
         mvc.perform(post("/productos").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
     }
@@ -63,6 +66,8 @@ class SeguridadRutasTest {
         // Seguimiento y cancelacion por el enlace del pedido: el token lo comprueba el controlador
         assertPermitido(get("/pedidos/1/seguimiento"));
         assertPermitido(post("/pedidos/1/seguimiento/cancelar").contentType(MediaType.APPLICATION_JSON).content("{}"));
+        // La factura de un pedido: el controlador pide el enlace del seguimiento
+        assertPermitido(get("/facturas/pedido/1"));
     }
 
     // ---------- cliente: no puede escalar privilegios ----------
@@ -103,6 +108,7 @@ class SeguridadRutasTest {
         mvc.perform(post("/productos").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/mesas/1")).andExpect(status().isForbidden());
+        mvc.perform(get("/facturas/cadena")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -110,6 +116,7 @@ class SeguridadRutasTest {
     void unEmpleadoPuedeGestionarPedidosYCaja() {
         assertPermitido(get("/pedidos"));
         assertPermitido(get("/caja/actual"));
+        assertPermitido(get("/facturas"));
     }
 
     // ---------- administrador ----------

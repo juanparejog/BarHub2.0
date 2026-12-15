@@ -45,6 +45,7 @@ erDiagram
     users ||--o| segundo_factor : configura
     users ||--o{ codigos_recuperacion : guarda
     users |o--o{ auditoria : "aparece en"
+    pedidos |o--o{ registros_facturacion : factura
 ```
 
 `turnos`, `sesiones`, `tokens_correo`, `segundo_factor`, `codigos_recuperacion` y `auditoria` guardan el id del usuario (`id_user`) sin clave foránea: así una cuenta se anonimiza sin perder el historial, y el registro de auditoría conserva las entradas de cuentas que ya no existen.
@@ -209,6 +210,30 @@ Una fila por forma de pedir, que se crea la primera vez que el personal la pausa
 | `minutos_extra` | `int` | Minutos que se suman al tiempo estimado cuando hay jaleo, de 0 a 120 |
 | `cambiado_por`, `cambiado_en` | `varchar(60)`, `datetime(6)` | Quién y cuándo lo cambió por última vez (también en la auditoría) |
 
+### `registros_facturacion` · Facturas y su registro VERI*FACTU
+
+Un registro por factura simplificada (`F2`), rectificativa (`R5`) o anulación, en orden. No se cambia ni se borra: cada uno lleva la huella del anterior ([facturas-verifactu.md](facturas-verifactu.md)). Guarda `pedido_id` sin clave foránea y los datos del emisor y las líneas tal como se facturaron, aunque luego cambien los ajustes o la carta.
+
+| Campo | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `id` | `bigint` PK | Orden en la cadena |
+| `tipo_registro` | `varchar(10)` | `ALTA` (factura o rectificativa) o `ANULACION` |
+| `nif_emisor`, `nombre_emisor` | `varchar(9)`, `varchar(120)` | Titular y NIF del local al hacer la factura |
+| `num_serie` | `varchar(60)` | `T2026-000001` (facturas) o `R2026-000001` (rectificativas); en una anulación, el de la factura anulada |
+| `fecha_expedicion` | `date` | Día de la factura (hora de Madrid) |
+| `tipo_factura` | `varchar(2)` | `F2` o `R5`; nulo en una anulación |
+| `base_imponible`, `tipo_iva`, `cuota_total`, `importe_total` | `decimal` | Desglose del IVA (incluido en los precios); en negativo en una rectificativa |
+| `lineas` | `longtext` | Lo vendido: cantidad, descripción e importe por línea |
+| `pedido_id` | `bigint` | Pedido facturado |
+| `rectificada_num_serie`, `rectificada_fecha` | `varchar(60)`, `date` | En una rectificativa, la factura que corrige |
+| `anterior_nif`, `anterior_num_serie`, `anterior_fecha`, `huella_anterior` | | El registro anterior de la cadena (nulos en el primero) |
+| `huella` | `varchar(64)` | SHA-256 en mayúsculas de los datos del registro y la huella anterior |
+| `fecha_hora_huso` | `varchar(25)` | Hora de generación con su huso, tal como entra en la huella |
+| `creado_en` | `datetime(6)` | Cuándo se guardó |
+| `estado_envio` | `varchar(20)` | `PENDIENTE` hasta que se envíe a la AEAT |
+
+`cadena_facturas` (una fila) guarda el final de la cadena (último registro, su huella, número y fecha); se bloquea mientras se genera un registro. `contadores_facturas` guarda el último número de cada serie (`serie` PK, `ultimo`).
+
 ### `pagos_sin_pedido` · Pagos con tarjeta que esperan su pedido
 
 Una fila por cada pago que Stripe avisa como cobrado (`payment_intent.succeeded`, con su firma). Si a los 20 minutos no hay ningún pedido con ese `pago_id`, se devuelve en Stripe y la fila queda como devuelta 90 días, para que el pago ya no sirva para pedir. Sin relación con `pedidos`: se busca por el id del pago.
@@ -274,6 +299,7 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `cuentas_cliente` | `bit` | Con `0`, los clientes piden sin cuenta |
 | `ingredientes_proveedores` | `bit` | Catálogo de ingredientes con sus agotados, proveedores y lista de la compra (`0` por defecto; necesita `stock_productos`). Con `0`, los ingredientes son solo informativos |
 | `mapa_mesas` | `bit` | Mapa de mesas: plano del local y sala en plano (`0` por defecto). Con `0`, las mesas se ven en lista y `/plano` responde `409` |
+| `facturas` | `bit` | Facturas VERI*FACTU al cobrar cada pedido (`0` por defecto). Necesita `caja_activa`, `titular` y un `nif` válido |
 | `color_principal`, `color_acento` | `varchar(7)` | `#rrggbb`, o `null` para los colores de serie |
 | `titular`, `nif` | `varchar(120)`, `varchar(9)` | Para el aviso legal de la web del bar |
 | `logo`, `foto_carrusel1`, `foto_carrusel2`, `foto_carrusel3`, `foto_interior` | `varchar(120)` | Nombre del fichero de cada imagen del local en `uploads_local`; `null` para usar la de demostración |

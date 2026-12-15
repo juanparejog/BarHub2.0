@@ -1,5 +1,6 @@
 package com.daw2.barhub.pago;
 
+import com.daw2.barhub.factura.Facturacion;
 import com.daw2.barhub.model.enums.EstadoPago;
 import com.daw2.barhub.model.repository.PedidoRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -28,10 +29,12 @@ public class AvisosDePago {
 
     private final PagosSinPedido sinPedido;
     private final PedidoRepository pedidos;
+    private final Facturacion facturacion;
 
-    public AvisosDePago(PagosSinPedido sinPedido, PedidoRepository pedidos) {
+    public AvisosDePago(PagosSinPedido sinPedido, PedidoRepository pedidos, Facturacion facturacion) {
         this.sinPedido = sinPedido;
         this.pedidos = pedidos;
+        this.facturacion = facturacion;
     }
 
     @Transactional
@@ -59,6 +62,7 @@ public class AvisosDePago {
             if (pedido.getEstadoPago() == EstadoPago.COMPLETADO) {
                 pedido.setEstadoPago(EstadoPago.DEVUELTO);
                 pedidos.save(pedido);
+                facturacion.alCambiarPago(pedido, EstadoPago.COMPLETADO);
                 log.warn("Stripe: el pago {} del pedido #{} se ha devuelto entero; el pedido queda con el pago devuelto",
                         aviso.pagoId(), pedido.getId());
             }

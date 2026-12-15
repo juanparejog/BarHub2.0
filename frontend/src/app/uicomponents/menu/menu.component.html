@@ -49,6 +49,11 @@
             <a class="nav-link" routerLink="/empleado/gestionar-caja" routerLinkActive="active">Caja</a>
           </li>
         }
+        @if ((isEmple || isAdmin) && ajustes()?.facturas === true) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/empleado/facturas" routerLinkActive="active">Facturas</a>
+          </li>
+        }
         @if ((isEmple || isAdmin) && ajustes()?.stockProductos === true) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/empleado/stock" routerLinkActive="active">Stock</a>

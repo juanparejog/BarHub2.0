@@ -52,6 +52,8 @@ export interface AjustesLocal {
   codigosPostales?: string[];
   /** Si el local tiene el plano de la sala: el administrador lo dibuja y el camarero ve las mesas en él. */
   mapaMesas?: boolean;
+  /** Facturas simplificadas con registro VERI*FACTU al cobrar (apagadas si no llega). */
+  facturas?: boolean;
   pagoEfectivo: boolean;
   cajaActiva: boolean;
   pantallaCocina: boolean;

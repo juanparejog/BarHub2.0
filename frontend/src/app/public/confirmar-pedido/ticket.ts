@@ -23,11 +23,15 @@ export function cabeceraTicket(ajustes: AjustesLocal | null): string[] {
 
 /**
  * Con la caja de BarHub, ticket simplificado. Si el local cobra con su TPV (modo complemento), es
- * solo un resumen: la factura la hace su TPV.
+ * solo un resumen: la factura la hace su TPV. Con las facturas VERI*FACTU, también: la factura, con su
+ * número y su QR, sale al cobrar el pedido.
  */
 export function tituloTicket(ajustes: AjustesLocal | null): string[] {
   if (ajustes && !ajustes.cajaActiva) {
     return ['RESUMEN DEL PEDIDO', 'No válido como factura'];
+  }
+  if (ajustes?.facturas === true) {
+    return ['RESUMEN DEL PEDIDO', 'La factura se entrega al pagar'];
   }
   return ['TICKET SIMPLIFICADO'];
 }

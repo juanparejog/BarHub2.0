@@ -122,6 +122,7 @@ export class AjustesLocalComponent implements OnInit {
     stockProductos: [false],
     ingredientesProveedores: [false],
     mapaMesas: [false],
+    facturas: [false],
     // Horario y tiempos de pedidos: el horario va aparte (siete días con dos franjas)
     horarioActivo: [false],
     horario: this.fb.nonNullable.array(DIAS_SEMANA.map(() => this.fb.nonNullable.group({
@@ -157,11 +158,13 @@ export class AjustesLocalComponent implements OnInit {
   errorCarga = '';
 
   ngOnInit(): void {
-    // La cuenta por comensal necesita los pedidos en mesa, y los ingredientes, el stock: sin ellos,
-    // apagadas y sin poder encenderlas
+    // La cuenta por comensal necesita los pedidos en mesa; los ingredientes, el stock, y las facturas,
+    // la caja: sin ellos, apagadas y sin poder encenderlas
     this.formulario.controls.pedidoEnMesa.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.aplicarDependencias());
     this.formulario.controls.stockProductos.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.aplicarDependencias());
+    this.formulario.controls.cajaActiva.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.aplicarDependencias());
     this.ajustesService.leer().subscribe({
       next: ajustes => {
@@ -264,6 +267,7 @@ export class AjustesLocalComponent implements OnInit {
   aplicarDependencias(): void {
     this.depende(this.formulario.controls.cuentaPorComensal, this.formulario.controls.pedidoEnMesa.value);
     this.depende(this.formulario.controls.ingredientesProveedores, this.formulario.controls.stockProductos.value);
+    this.depende(this.formulario.controls.facturas, this.formulario.controls.cajaActiva.value);
   }
 
   /** Con lo que necesita encendido, se puede cambiar; sin ello, apagada y bloqueada. */
@@ -350,6 +354,7 @@ export class AjustesLocalComponent implements OnInit {
     valores['stockProductos'] = a.stockProductos === true;
     valores['ingredientesProveedores'] = a.ingredientesProveedores === true;
     valores['mapaMesas'] = a.mapaMesas === true;
+    valores['facturas'] = a.facturas === true;
     valores['cierreAntesMinutos'] = a.cierreAntesMinutos ?? 0;
     valores['minutosMesa'] = a.minutosMesa ?? 0;
     valores['minutosRecoger'] = a.minutosRecoger ?? 20;

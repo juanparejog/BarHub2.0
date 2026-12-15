@@ -26,6 +26,7 @@ describe('ConfirmarPedidoComponent', () => {
   let ajustes: Record<string, unknown> | null;
   /** Cómo están las formas de pedir (GET /pedidos/disponibilidad): vacío salvo en las pruebas que lo necesitan. */
   let estados: Record<string, unknown>[];
+  let facturas: { delPedido: ReturnType<typeof vi.fn> };
 
   function crear(configuracion: ConfiguracionPago): ConfirmarPedidoComponent {
     const componente = new ConfirmarPedidoComponent(
@@ -40,9 +41,13 @@ describe('ConfirmarPedidoComponent', () => {
       { configuracion: () => of(configuracion), crearIntento, cargarStripe: vi.fn() } as any,
       { exito, error: vi.fn() } as any,
       { obtener: () => of(ajustes) } as any,
-      { estados: () => of(estados) } as any
+      { estados: () => of(estados) } as any,
+      facturas as any,
+      { comoImagen: vi.fn().mockResolvedValue('data:image/png;base64,') } as any
     );
     vi.spyOn(componente, 'generarTicketPDF').mockImplementation(() => undefined);
+    // pdfmake no se carga en las pruebas: basta con ver qué se descargaría
+    vi.spyOn(componente, 'guardarPdf').mockResolvedValue(undefined);
     vi.spyOn(componente, 'showToastMessage').mockImplementation(() => undefined);
     componente.ngOnInit();
     return componente;
@@ -67,6 +72,7 @@ describe('ConfirmarPedidoComponent', () => {
     exito = vi.fn();
     ajustes = null;
     estados = [];
+    facturas = { delPedido: vi.fn().mockReturnValue(of([])) };
   });
 
   afterEach(() => {
@@ -150,6 +156,39 @@ describe('ConfirmarPedidoComponent', () => {
     const ticket = exito.mock.calls[0][0].acciones.find((a: any) => a.texto === 'confirmar.exito.ticket');
     expect(ticket.sinCerrar).toBe(true);
     ticket.alPulsar();
+    expect(componente.generarTicketPDF).toHaveBeenCalledWith(7);
+  });
+
+  it('con las facturas encendidas, el ticket de un pago con tarjeta es su factura con el QR', async () => {
+    ajustes = { nombre: 'Bar Pepe', direccion: 'Calle Mayor 1', cajaActiva: true, facturas: true };
+    postCrearSeguro.mockReturnValue(of({ id: 7, token_seguimiento: 'token-7' }));
+    facturas.delPedido.mockReturnValue(of([{
+      id: 1, tipoFactura: 'F2', numSerie: 'T2026-000001', fechaExpedicion: '2026-12-15', fechaHora: '2026-12-15T21:30:05+01:00',
+      nombreEmisor: 'Bar Pepe SL', nifEmisor: 'B12345674', lineas: [{ cantidad: 2, descripcion: 'Croquetas', importe: 5 }],
+      baseImponible: 4.55, tipoIva: 10, cuotaIva: 0.45, total: 5, pedidoId: 7, rectificada: null, rectificadaFecha: null,
+      anulada: false, qr: 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=B12345674', leyenda: 'VERI*FACTU', huella: 'A'
+    }]));
+    const componente = crear(conTarjeta);
+    conTarjetaMontada(componente);
+    await componente.finalizarPedido();
+
+    const ticket = exito.mock.calls[0][0].acciones.find((a: any) => a.texto === 'confirmar.exito.ticket');
+    await componente.descargarTicket(7, true, 'token-7');
+
+    expect(ticket).toBeDefined();
+    expect(facturas.delPedido).toHaveBeenCalledWith(7, 'token-7');
+    expect(componente.generarTicketPDF).not.toHaveBeenCalled();
+    expect(componente.guardarPdf).toHaveBeenCalledWith(expect.anything(), 'factura_T2026-000001.pdf');
+  });
+
+  it('si la factura no llega, sale el ticket de siempre', async () => {
+    ajustes = { nombre: 'Bar Pepe', direccion: 'Calle Mayor 1', cajaActiva: true, facturas: true };
+    facturas.delPedido.mockReturnValue(throwError(() => ({ status: 404 })));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const componente = crear(conTarjeta);
+
+    await componente.descargarTicket(7, true, null);
+
     expect(componente.generarTicketPDF).toHaveBeenCalledWith(7);
   });
 

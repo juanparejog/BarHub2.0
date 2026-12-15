@@ -230,6 +230,7 @@ APP_SEED_ADMIN_PASSWORD=
 | `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` | Opcionales. Claves de **pruebas** de Stripe (`sk_test_...` y `pk_test_...`, en *dashboard.stripe.com/test/apikeys*). Sin ellas, la carta solo ofrece pagar en efectivo. Las claves reales se rechazan mientras `APP_PAGOS_SOLO_PRUEBAS` sea `true` |
 | `STRIPE_WEBHOOK_SECRET` | Secreto de firma (`whsec_...`) del webhook `https://dominio/api/pagos/webhook` que se da de alta en Stripe. Obligatorio para cobrar de verdad; con claves de pruebas es opcional (sin él no se devuelven solos los pagos sin pedido). Pasos en [pagos-stripe.md](pagos-stripe.md) |
 | `APP_PAGOS_SOLO_PRUEBAS` | `true` de serie: solo claves de pruebas. `false` para cobrar de verdad |
+| `APP_FACTURAS_TIPO_IVA`, `APP_FACTURAS_ENTORNO` | Opcionales. Tipo de IVA de las facturas (10) y adónde lleva su QR: `pruebas` (servidor de pruebas de la AEAT, de serie) o `real`. Ver [facturas-verifactu.md](facturas-verifactu.md) |
 | `APP_PAGOS_SIN_PEDIDO_MINUTOS`, `APP_PAGOS_INTENTOS_MAXIMO` | Opcionales. Minutos tras los que se devuelve un pago sin pedido (20, mínimo 5) e intentos de pago permitidos por IP y por cuenta cada 10 minutos (10) |
 | `JWT_SECRET` | Secreto de firma de los tokens JWT |
 | `APP_TOTP_CLAVE` | Clave para cifrar los secretos de la verificación en dos pasos (`openssl rand -base64 32`). Vacía, se deriva de `JWT_SECRET`. Si cambia, quien tenga la verificación activada la tiene que configurar de nuevo |

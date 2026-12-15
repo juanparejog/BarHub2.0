@@ -22,6 +22,10 @@ describe('ticket con los datos del local', () => {
     expect(tituloTicket(ajustes({ cajaActiva: false }))).toEqual(['RESUMEN DEL PEDIDO', 'No válido como factura']);
   });
 
+  it('con las facturas VERI*FACTU, el ticket del pedido es un resumen: la factura sale al cobrar', () => {
+    expect(tituloTicket(ajustes({ facturas: true }))).toEqual(['RESUMEN DEL PEDIDO', 'La factura se entrega al pagar']);
+  });
+
   it('al pie, el teléfono del local si lo tiene', () => {
     expect(pieTicket(ajustes())).toEqual(['Tel. 924 000 000']);
     expect(pieTicket(ajustes({ telefono: null }))).toEqual([]);

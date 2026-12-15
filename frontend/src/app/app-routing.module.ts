@@ -5,6 +5,7 @@ import { RoleGuard } from './auth/role.guard';
 import { funcionGuard } from './shared/funciones';
 
 import { GestionarStockComponent } from './public/gestionar-stock/gestionar-stock.component';
+import { FacturasComponent } from './public/facturas/facturas.component';
 import { GestionarIngredientesComponent } from './public/gestionar-ingredientes/gestionar-ingredientes.component';
 import { GestionarProveedoresComponent } from './public/gestionar-proveedores/gestionar-proveedores.component';
 import { CartaComponent } from './public/carta/carta.component';
@@ -84,6 +85,13 @@ const routes: Routes = [
     component: GestionarCajaComponent,
     canActivate: [RoleGuard, funcionGuard],
     data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'], funcion: 'cajaActiva' }
+  },
+  {
+    // Sin funcionGuard: con las facturas apagadas, las ya hechas se siguen pudiendo reimprimir
+    path: 'empleado/facturas',
+    component: FacturasComponent,
+    canActivate: [RoleGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] }
   },
   {
     path: 'empleado/stock',

@@ -138,6 +138,7 @@ sequenceDiagram
 | `gestionar-pagos-efectivo` | Registro de pagos en efectivo | Empleado |
 | `gestionar-caja` | Apertura, arqueo y cierre, e historial por semana, mes o año con sus totales | Empleado |
 | `gestionar-stock` | Unidades, mínimo y agotado de cada producto, con +1 / −1, «Poner unidades», solo bajo mínimo y, con los ingredientes, su proveedor | Empleado |
+| `facturas` | Libro de facturas (`/empleado/facturas`): facturas, rectificativas y anulaciones, de 50 en 50, con la descarga de cada factura en PDF con su QR (`documento-factura`) y, para el administrador, **Comprobar la cadena**. Se abre aunque la función esté apagada, para reimprimir las ya hechas | Empleado |
 | `gestionar-ingredientes` | Estado de cada ingrediente (disponible, queda poco, agotado) con los productos que lo llevan; el administrador añade, renombra, borra y elige el proveedor | Empleado |
 | `gestionar-proveedores` | Lista de la compra por proveedor (enlaces `wa.me` y `mailto:` con el mensaje escrito, «Recibido») y, para el administrador, el alta y los cambios de proveedores | Empleado |
 

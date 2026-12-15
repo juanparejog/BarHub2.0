@@ -60,7 +60,8 @@ public record AjustesLocalDto(
         Integer minutosRecoger,
         Integer minutosDomicilio,
         List<String> codigosPostales,
-        Boolean mapaMesas) {
+        Boolean mapaMesas,
+        Boolean facturas) {
 
     static final int MAX_NOMBRE = 80;
     static final int MAX_PRESENTACION = 400;
@@ -113,7 +114,7 @@ public record AjustesLocalDto(
                 a.isCuentaPorComensal(), a.isStockProductos(),
                 a.isIngredientesProveedores(), horarioDe(a.getHorarioPedidos()), a.getCierreAntesMinutos(),
                 a.getMinutosMesa(), a.getMinutosRecoger(), a.getMinutosDomicilio(), codigosDe(a.getCodigosPostales()),
-                a.isMapaMesas());
+                a.isMapaMesas(), a.isFacturas());
     }
 
     private static List<List<FranjaHoraria>> horarioDe(String texto) {
@@ -134,7 +135,7 @@ public record AjustesLocalDto(
                 otros.logo(), otros.fotoCarrusel1(), otros.fotoCarrusel2(), otros.fotoCarrusel3(), otros.fotoInterior(),
                 domicilioMinimo, domicilioExigeComida, cancelacionClienteMinutos, cuentaPorComensal, stockProductos,
                 ingredientesProveedores, horarioPedidos, cierreAntesMinutos, minutosMesa, minutosRecoger,
-                minutosDomicilio, codigosPostales, mapaMesas);
+                minutosDomicilio, codigosPostales, mapaMesas, facturas);
     }
 
     /**
@@ -171,7 +172,9 @@ public record AjustesLocalDto(
                 minutosDomicilio == null ? MINUTOS_DOMICILIO : minutosDomicilio,
                 codigos(codigosPostales),
                 // Apagado si no llega: el plano hay que dibujarlo antes
-                Boolean.TRUE.equals(mapaMesas));
+                Boolean.TRUE.equals(mapaMesas),
+                // Tambien apagadas si no llegan: piden el titular y el NIF
+                Boolean.TRUE.equals(facturas));
     }
 
     /** Sin espacios ni repetidos y en orden; vacia si no hay ninguno (se reparte a cualquiera). */
@@ -218,6 +221,7 @@ public record AjustesLocalDto(
         if (nif != null && !PATRON_NIF.matcher(nif).matches()) {
             errores.add("El NIF o CIF tiene que tener 9 letras o números.");
         }
+        facturas(errores);
         return errores;
     }
 
@@ -253,6 +257,21 @@ public record AjustesLocalDto(
             if (falta != null) {
                 errores.add(falta);
             }
+        }
+    }
+
+    /**
+     * Las facturas salen a nombre del titular y con su NIF, que la AEAT comprueba: sin ellos, o con un NIF
+     * cuya letra o digito de control no cuadra, no se encienden.
+     */
+    private void facturas(List<String> errores) {
+        if (!Boolean.TRUE.equals(facturas)) {
+            return;
+        }
+        if (titular == null || nif == null) {
+            errores.add("Para hacer facturas hacen falta el titular y el NIF del local.");
+        } else if (PATRON_NIF.matcher(nif).matches() && !Nif.valido(nif)) {
+            errores.add("El NIF o CIF no es válido: revisa la letra o el dígito de control.");
         }
     }
 
@@ -336,6 +355,7 @@ public record AjustesLocalDto(
         a.setMinutosDomicilio(minutosDomicilio == null ? MINUTOS_DOMICILIO : minutosDomicilio);
         a.setCodigosPostales(codigosPostales == null || codigosPostales.isEmpty() ? null : String.join(",", codigosPostales));
         a.setMapaMesas(Boolean.TRUE.equals(mapaMesas));
+        a.setFacturas(Boolean.TRUE.equals(facturas));
         a.setPagoEfectivo(pagoEfectivo);
         a.setCajaActiva(cajaActiva);
         a.setPantallaCocina(pantallaCocina);

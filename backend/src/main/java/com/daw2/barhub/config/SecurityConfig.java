@@ -106,6 +106,10 @@ public class SecurityConfig {
                         // Si ahora se puede pedir de cada forma (pausa, horario) y cuanto se tarda: la carta lo ensena.
                         // Pausar y sumar minutos es del personal (/pedidos/**)
                         .requestMatchers(HttpMethod.GET, "/pedidos/disponibilidad").permitAll()
+                        // La factura de un pedido: quien lo hizo la ve con el enlace de su seguimiento (lo comprueba el controlador)
+                        .requestMatchers(HttpMethod.GET, "/facturas/pedido/{id:\\d+}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/facturas/cadena").hasRole(ROL_ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/facturas", "/facturas/{id:\\d+}").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
 
                         // --- GESTIÓN DE PEDIDOS Y COMANDAS PARA EMPLEADOS / ADMINS ---
                         .requestMatchers(HttpMethod.GET, "/pedidos/mis-pedidos").hasAnyRole(ROL_CLIENTE, ROL_EMPLEADO, ROL_ADMIN)

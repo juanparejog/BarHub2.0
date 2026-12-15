@@ -4,6 +4,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auth.models.User;
 import com.daw2.barhub.auth.repository.UserRepository;
+import com.daw2.barhub.factura.Facturacion;
 import com.daw2.barhub.model.dto.DetallePedidoDto;
 import com.daw2.barhub.model.dto.PedidoDto;
 import com.daw2.barhub.model.entity.Mesa;
@@ -77,6 +78,8 @@ class PedidoServiceImplTest {
 
     @Mock
     private StockService stockService;
+    @Mock
+    private Facturacion facturacion;
 
     @InjectMocks
     private PedidoServiceImpl servicio;

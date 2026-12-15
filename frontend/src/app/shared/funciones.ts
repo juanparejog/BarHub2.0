@@ -11,13 +11,13 @@ import { IdiomaService } from './i18n/idioma.service';
  * rechaza.
  */
 export type Funcion = 'pantallaCocina' | 'cajaActiva' | 'cuentasCliente' | 'cuentaPorComensal' | 'stockProductos'
-  | 'ingredientesProveedores' | 'mapaMesas';
+  | 'ingredientesProveedores' | 'mapaMesas' | 'facturas';
 
-/** Las que empiezan apagadas: mientras los ajustes no dicen que sí, no están (el stock, los ingredientes y el mapa). */
-const APAGADAS_POR_DEFECTO: ReadonlySet<Funcion> = new Set<Funcion>(['stockProductos', 'ingredientesProveedores', 'mapaMesas']);
+/** Las que empiezan apagadas: mientras los ajustes no dicen que sí, no están (el stock, los ingredientes, el mapa y las facturas). */
+const APAGADAS_POR_DEFECTO: ReadonlySet<Funcion> = new Set<Funcion>(['stockProductos', 'ingredientesProveedores', 'mapaMesas', 'facturas']);
 
 /** Las que necesitan otra encendida (como en el servidor): sin ella, cuentan como apagadas. */
-const REQUISITOS: Readonly<Partial<Record<Funcion, Funcion>>> = { ingredientesProveedores: 'stockProductos' };
+const REQUISITOS: Readonly<Partial<Record<Funcion, Funcion>>> = { ingredientesProveedores: 'stockProductos', facturas: 'cajaActiva' };
 
 /**
  * Si la función está activa. Mientras los ajustes no han llegado, sí (el servidor tiene la última

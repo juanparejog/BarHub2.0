@@ -1,6 +1,10 @@
 package com.daw2.barhub.pago;
 
+import com.daw2.barhub.ajustes.AjustesLocalService;
 import com.daw2.barhub.auth.correo.CorreoService;
+import com.daw2.barhub.factura.FacturacionIntegrationTest;
+import com.daw2.barhub.factura.RegistroFactura;
+import com.daw2.barhub.factura.RegistroFacturaRepository;
 import com.daw2.barhub.model.dto.DetallePedidoDto;
 import com.daw2.barhub.model.entity.Pedido;
 import com.daw2.barhub.model.entity.Producto;
@@ -24,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -64,6 +69,10 @@ class AvisosStripeIntegrationTest {
     private PasarelaPago pasarela;
     @MockitoBean
     private CorreoService correo;
+    @Autowired
+    private RegistroFacturaRepository registros;
+    @Autowired
+    private AjustesLocalService ajustes;
 
     private Long idProducto;
 
@@ -163,6 +172,18 @@ class AvisosStripeIntegrationTest {
         assertEquals(EstadoPago.DEVUELTO, pedidoRepository.findByPagoId(PAGO).map(Pedido::getEstadoPago).orElseThrow());
         // Repetido, no cambia nada
         assertEquals(200, avisar(AvisosDePago.PAGO_DEVUELTO, true).getStatus());
+    }
+
+    @Test
+    void conFacturasElPagoConTarjetaTieneSuFacturaYLaDevolucionSuRectificativa() throws Exception {
+        ajustes.guardar(FacturacionIntegrationTest.con(Map.of("facturas", true, "titular", "Bar Pepe SL", "nif", "B12345674")));
+        assertEquals(201, pedirConTarjeta().getStatus());
+        Long pedido = pedidoRepository.findByPagoId(PAGO).map(Pedido::getId).orElseThrow();
+        assertEquals(List.of("F2"), registros.findByPedidoIdOrderByIdAsc(pedido).stream().map(RegistroFactura::getTipoFactura).toList());
+
+        assertEquals(200, avisar(AvisosDePago.PAGO_DEVUELTO, true).getStatus());
+        assertEquals(200, avisar(AvisosDePago.PAGO_DEVUELTO, true).getStatus());
+        assertEquals(List.of("F2", "R5"), registros.findByPedidoIdOrderByIdAsc(pedido).stream().map(RegistroFactura::getTipoFactura).toList());
     }
 
     @Test

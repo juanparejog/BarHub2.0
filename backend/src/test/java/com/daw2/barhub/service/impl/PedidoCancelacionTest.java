@@ -3,6 +3,7 @@ package com.daw2.barhub.service.impl;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
 import com.daw2.barhub.auth.models.User;
 import com.daw2.barhub.auth.repository.UserRepository;
+import com.daw2.barhub.factura.Facturacion;
 import com.daw2.barhub.model.dto.PedidoDto;
 import com.daw2.barhub.model.entity.Pedido;
 import com.daw2.barhub.model.enums.EstadoPago;
@@ -63,6 +64,8 @@ class PedidoCancelacionTest {
 
     @Mock
     private StockService stockService;
+    @Mock
+    private Facturacion facturacion;
 
     @InjectMocks
     private PedidoServiceImpl servicio;

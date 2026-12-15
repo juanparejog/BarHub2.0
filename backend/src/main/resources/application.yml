@@ -61,6 +61,12 @@ jwt:
 app:
   # URL con la que el usuario abre la web: la usan los enlaces de los correos
   url-publica: ${APP_URL_PUBLICA:http://localhost}
+  # Facturas simplificadas con registro VERI*FACTU (se encienden en los ajustes del local).
+  # tipo-iva: el de la hosteleria, 10 %, con el IVA incluido en los precios de la carta.
+  # entorno: pruebas (el QR lleva al servidor de pruebas de la AEAT) o real
+  facturas:
+    tipo-iva: ${APP_FACTURAS_TIPO_IVA:10}
+    entorno: ${APP_FACTURAS_ENTORNO:pruebas}
   # Pago con tarjeta con Stripe. Sin las dos claves, solo se puede pagar en efectivo.
   # solo-pruebas: con claves reales (sk_live_), la tarjeta queda desactivada hasta ponerlo a false
   pagos:

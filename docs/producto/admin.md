@@ -153,6 +153,7 @@ La sección **Funciones** enciende o apaga las partes grandes de BarHub. Una fun
 | **Stock de productos** (apagada de serie) | Todo se puede pedir y no hay pantalla **Stock**; las unidades y los agotados se guardan para cuando se encienda |
 | **Ingredientes y proveedores** (apagada de serie) | Los ingredientes son solo informativos y no hay pantallas **Ingredientes** ni **Proveedores**; su estado y los proveedores se guardan. Necesita **Stock de productos**: sin él se apaga sola y no se puede encender |
 | **Mapa de mesas** (apagada de serie) | No hay **Plano del local** y el camarero ve las mesas en lista; el plano dibujado se guarda |
+| **Facturas VERI\*FACTU** (apagada de serie) | No se hacen facturas: el ticket de BarHub es un ticket simplificado y las facturas las hace el TPV del bar. Encendida, cada pedido cobrado tiene su factura simplificada con número y QR, a nombre del titular y con el NIF del aviso legal ([facturas](../facturas-verifactu.md)). Necesita **Caja de BarHub**. Hasta que llegue el envío a la AEAT, no la enciendas en un bar real |
 | **Carrusel de fotos en la portada** | La portada no enseña las fotos grandes |
 
 Las tres apagadas de serie también empiezan apagadas en el bar de demostración, aunque sus datos de ejemplo (unidades, ingredientes, proveedores y plano) ya están cargados: basta con encenderlas para probarlas.

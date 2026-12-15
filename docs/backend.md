@@ -346,6 +346,17 @@ Ver [Actualización de datos](#6-actualización-de-datos).
 | :--- | :--- | :--- | :--- |
 | `POST` | `/csp-informe` | Público | El navegador avisa de lo que ha bloqueado la CSP de Caddy (`report-uri`). Se anota en el log con el prefijo `CSP:` (directiva, recurso bloqueado, página y fichero de origen). Lee como mucho 16 KB, recorta cada campo a 200 caracteres sin saltos de línea, anota como mucho 60 avisos por minuto y responde siempre `204` |
 
+### 3.20. Facturas · `/facturas`
+
+Con la función **Facturas VERI\*FACTU** encendida (`Funcion.FACTURAS`, necesita la caja, el titular y un NIF válido), `Facturacion` genera un registro de facturación cada vez que cambia el pago de un pedido: factura simplificada (`F2`, serie `T` del año) al cobrarlo, rectificativa por la diferencia (`R5`, serie `R`) al devolverlo y anulación al deshacer un cobro en efectivo. Va en la misma transacción que el cambio del pedido. Cada registro lleva la huella SHA-256 del anterior; se generan de uno en uno con la fila de `cadena_facturas` bloqueada. Detalle en [facturas-verifactu.md](facturas-verifactu.md).
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/facturas?pagina=0` | Empleado, Admin | Libro de registros, del más nuevo al más antiguo, de 50 en 50: `{registros, hayMas}` |
+| `GET` | `/facturas/{id}` | Empleado, Admin | Una factura o rectificativa para imprimir: emisor, número, líneas, base, tipo y cuota del IVA, total, si está anulada, la dirección del QR de la AEAT (`qr`) y la leyenda `VERI*FACTU` |
+| `GET` | `/facturas/pedido/{id}` | Público con `?t=` del seguimiento (o la sesión de quien lo hizo); personal sin él | Las facturas del pedido (la factura y, si se devolvió, su rectificativa). Sin acceso, `404` como si no existiera |
+| `GET` | `/facturas/cadena` | Admin | Recalcula todas las huellas: `{registros, correcta, error}`, con el primer registro que no cuadra |
+
 ## 4. Roles y control de acceso
 
 Se definen en la tabla `roles` (relación N:M con `users` mediante `user_roles`):
@@ -360,7 +371,7 @@ Se definen en la tabla `roles` (relación N:M con `users` mediante `user_roles`)
 
 El acceso se aplica a dos niveles: **backend** (Spring Security con el JWT y los roles de `UserDetailsImpl`) y **frontend** (`auth.guard.ts` / `role.guard.ts`). El backend es la barrera real; los guardas del frontend solo mejoran la experiencia.
 
-**Denegación por defecto.** `SecurityConfig` solo deja sin sesión `/auth/**`, la lectura de la carta, las mesas y los ajustes del local, crear un pedido, ver si ahora se puede pedir (`GET /pedidos/disponibilidad`), la configuración y el intento de pago (`/pagos/configuracion` y `/pagos/intento`), los avisos de Stripe (`POST /pagos/webhook`, que se protege con su firma) y los avisos de la CSP; cada una de las demás rutas lleva su rol, y cualquier ruta no declarada se rechaza (`anyRequest().denyAll()`). Las operaciones de escritura llevan además `@PreAuthorize` por rol. Los intentos de acceder a pedidos o perfiles ajenos reciben un `404` uniforme.
+**Denegación por defecto.** `SecurityConfig` solo deja sin sesión `/auth/**`, la lectura de la carta, las mesas y los ajustes del local, crear un pedido, ver si ahora se puede pedir (`GET /pedidos/disponibilidad`), la configuración y el intento de pago (`/pagos/configuracion` y `/pagos/intento`), los avisos de Stripe (`POST /pagos/webhook`, que se protege con su firma), las facturas de un pedido (`GET /facturas/pedido/{id}`, con el enlace de su seguimiento) y los avisos de la CSP; cada una de las demás rutas lleva su rol, y cualquier ruta no declarada se rechaza (`anyRequest().denyAll()`). Las operaciones de escritura llevan además `@PreAuthorize` por rol. Los intentos de acceder a pedidos o perfiles ajenos reciben un `404` uniforme.
 
 ## 5. Ciclo de vida de un pedido
 
@@ -402,7 +413,7 @@ stateDiagram-v2
     COMPLETADO --> DEVUELTO: pedido cancelado
 ```
 
-Los pagos en efectivo quedan `PENDIENTE` hasta que un empleado los registra (`/pedidos/pendientes-efectivo`) y alimentan el cuadre de `/caja/cerrar`. Los pagos con tarjeta nacen `COMPLETADO`, porque el pedido solo se crea cuando Stripe ha cobrado (ver [3.10](#310-pago-con-tarjeta--pagos)).
+Los pagos en efectivo quedan `PENDIENTE` hasta que un empleado los registra (`/pedidos/pendientes-efectivo`) y alimentan el cuadre de `/caja/cerrar`. Los pagos con tarjeta nacen `COMPLETADO`, porque el pedido solo se crea cuando Stripe ha cobrado (ver [3.10](#310-pago-con-tarjeta--pagos)). Con las facturas encendidas, pasar a `COMPLETADO` hace la factura, de `COMPLETADO` a `DEVUELTO` la rectificativa y de `COMPLETADO` a `PENDIENTE` la anulación ([3.20](#320-facturas--facturas)).
 
 ## 6. Actualización de datos
 

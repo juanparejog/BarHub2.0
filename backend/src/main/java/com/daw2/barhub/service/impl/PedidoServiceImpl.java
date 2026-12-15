@@ -1,6 +1,7 @@
 package com.daw2.barhub.service.impl;
 
 import org.springframework.security.core.GrantedAuthority;
+import com.daw2.barhub.factura.Facturacion;
 import com.daw2.barhub.mesas.TokenMesa;
 import com.daw2.barhub.ajustes.PedidosCerradosException;
 import com.daw2.barhub.ajustes.ReglasDelLocal;
@@ -86,6 +87,9 @@ public class PedidoServiceImpl implements PedidoService {
     @Autowired
     private StockService stockService;
 
+    @Autowired
+    private Facturacion facturacion;
+
     @Override
     public List<Pedido> findAll() {
         return pedidoRepository.findAll();
@@ -146,7 +150,10 @@ public class PedidoServiceImpl implements PedidoService {
         // Lo ultimo, con el resto ya comprobado: las unidades bajan solo si el pedido sale adelante
         pedido.setStockDescontado(descontarStock(pedido));
 
-        return pedidoRepository.save(pedido);
+        Pedido guardado = pedidoRepository.save(pedido);
+        // Pagado con tarjeta: su factura, si el local las hace
+        facturacion.alCambiarPago(guardado, EstadoPago.PENDIENTE);
+        return guardado;
     }
 
     /**
@@ -422,7 +429,9 @@ public class PedidoServiceImpl implements PedidoService {
             Auditoria.objetivo("Pedido #" + pedido.getId());
             Auditoria.detalle(String.join(". ", detalle));
         }
-        return pedidoRepository.save(pedido);
+        Pedido guardado = pedidoRepository.save(pedido);
+        facturacion.alCambiarPago(guardado, pagoAntes);
+        return guardado;
     }
 
     /**
@@ -525,6 +534,7 @@ public class PedidoServiceImpl implements PedidoService {
         }
         String aviso = null;
         String pago = "";
+        EstadoPago pagoAntes = pedido.getEstadoPago();
         if (pedido.getEstadoPago() == EstadoPago.COMPLETADO) {
             boolean conTarjeta = !EFECTIVO.equalsIgnoreCase(pedido.getMetodoPago());
             if (!conTarjeta) {
@@ -553,7 +563,10 @@ public class PedidoServiceImpl implements PedidoService {
         stockService.devolver(pedido);
         Auditoria.objetivo("Pedido #" + pedido.getId());
         Auditoria.detalle(motivo.texto() + (nota != null ? ": " + nota : "") + "." + pago);
-        return new Cancelacion(pedidoRepository.save(pedido), aviso);
+        Pedido guardado = pedidoRepository.save(pedido);
+        // Devuelto: rectificativa de su factura
+        facturacion.alCambiarPago(guardado, pagoAntes);
+        return new Cancelacion(guardado, aviso);
     }
 
     /** 12,50 €, como se escribe en España. */

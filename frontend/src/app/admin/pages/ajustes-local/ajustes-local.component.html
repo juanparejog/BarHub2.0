@@ -332,6 +332,20 @@
         </div>
         <div class="col-md-6 mb-2">
           <div class="form-check form-switch">
+            <input id="aj-facturas" formControlName="facturas" class="form-check-input" type="checkbox"
+                   aria-describedby="aj-facturas-ayuda">
+            <label for="aj-facturas" class="form-check-label">Facturas VERI*FACTU</label>
+          </div>
+          <div id="aj-facturas-ayuda" class="form-text ajustes-ayuda-casilla">
+            @if (formulario.controls.cajaActiva.value) {
+              Cada pedido cobrado tiene su factura simplificada con número, IVA y el QR de Hacienda, a nombre del titular y con el NIF del «Aviso legal». Déjala apagada si las facturas las hace tu TPV.
+            } @else {
+              Necesita «Caja de BarHub».
+            }
+          </div>
+        </div>
+        <div class="col-md-6 mb-2">
+          <div class="form-check form-switch">
             <input id="aj-carrusel" formControlName="carrusel" class="form-check-input" type="checkbox">
             <label for="aj-carrusel" class="form-check-label">Carrusel de fotos en la portada</label>
           </div>
@@ -401,7 +415,7 @@
 
     <fieldset class="crud-card ajustes-seccion">
       <legend>Aviso legal</legend>
-      <p class="form-text mt-0">La ley obliga a que la web diga quién está detrás.</p>
+      <p class="form-text mt-0">La ley obliga a que la web diga quién está detrás. Con «Facturas VERI*FACTU», el titular y el NIF son los de cada factura.</p>
       <div class="row">
         <div class="col-md-6 mb-3">
           <label for="aj-titular" class="form-label">Titular o razón social</label>

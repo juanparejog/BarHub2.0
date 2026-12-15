@@ -129,6 +129,11 @@ public class AjustesLocal {
     @Column(name = "mapa_mesas", nullable = false)
     private boolean mapaMesas;
 
+    /** Facturas simplificadas con registro VERI*FACTU al cobrar cada pedido. */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean facturas;
+
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)
     private boolean pagoEfectivo;

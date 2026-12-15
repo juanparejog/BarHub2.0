@@ -1,0 +1,86 @@
+<div class="crud-container">
+  <div class="crud-header mb-4">
+    <div>
+      <h1 class="crud-title">Facturas</h1>
+      <p class="text-muted small mb-0">
+        Cada pedido cobrado tiene su factura simplificada; si se devuelve, una rectificativa, y si se deshace un cobro
+        apuntado por error, su factura queda anulada. Ningún registro se cambia ni se borra: cada uno lleva la huella del
+        anterior.
+      </p>
+    </div>
+    @if (esAdmin) {
+      <button type="button" class="btn btn-outline-primary" (click)="comprobarCadena()" [disabled]="comprobando"
+              data-testid="facturas-comprobar">
+        <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Comprobar la cadena
+      </button>
+    }
+  </div>
+
+  @if (comprobacion) {
+    <div class="alert" [class.alert-success]="comprobacion.correcta" [class.alert-danger]="!comprobacion.correcta"
+         role="status" data-testid="facturas-cadena">
+      @if (comprobacion.correcta) {
+        La cadena está entera: {{ comprobacion.registros }} {{ comprobacion.registros === 1 ? 'registro' : 'registros' }},
+        cada uno con la huella del anterior y sin cambios.
+      } @else {
+        {{ comprobacion.error }}
+      }
+    </div>
+  }
+
+  <div class="crud-card">
+    @if (cargando && !registros.length) {
+      <div class="text-center py-5">
+        <output class="spinner-border text-primary"><span class="visually-hidden">Cargando...</span></output>
+      </div>
+    } @else if (!registros.length) {
+      <p class="text-muted p-4 mb-0" data-testid="facturas-vacio">
+        Todavía no hay facturas. Salen solas al cobrar cada pedido con «Facturas VERI*FACTU» encendido en los ajustes.
+      </p>
+    } @else {
+      <div class="table-responsive">
+        <table class="crud-table mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Número</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Pedido</th>
+              <th scope="col" class="text-end">Total</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (registro of registros; track registro.id) {
+              <tr [class.facturas-anulacion]="registro.tipoRegistro === 'ANULACION'">
+                <td class="fw-semibold">{{ registro.numSerie }}</td>
+                <td>
+                  {{ tipoDeRegistro(registro) }}
+                  @if (registro.rectificada) {
+                    <span class="text-muted small d-block">de {{ registro.rectificada }}</span>
+                  }
+                </td>
+                <td>{{ fecha(registro.fechaExpedicion) }}</td>
+                <td>{{ registro.pedidoId ? numeroPedido(registro.pedidoId) : '' }}</td>
+                <td class="text-end">{{ registro.total !== null ? euros(registro.total) : '' }}</td>
+                <td class="text-end">
+                  @if (registro.tipoRegistro === 'ALTA') {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="descargar(registro)"
+                            [disabled]="descargando === registro.id" [attr.aria-label]="'Descargar la factura ' + registro.numSerie">
+                      <i class="bi bi-download" aria-hidden="true"></i>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (hayMas) {
+        <div class="p-3 text-center border-top">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="verMas()" [disabled]="cargando">Ver más</button>
+        </div>
+      }
+    }
+  </div>
+</div>

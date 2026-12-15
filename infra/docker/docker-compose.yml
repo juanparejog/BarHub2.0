@@ -51,6 +51,9 @@ services:
       - STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-}
       - APP_PAGOS_SOLO_PRUEBAS=${APP_PAGOS_SOLO_PRUEBAS:-true}
+      # Facturas VERI*FACTU (se encienden en los ajustes del local): IVA y adonde lleva el QR (pruebas o real)
+      - APP_FACTURAS_TIPO_IVA=${APP_FACTURAS_TIPO_IVA:-10}
+      - APP_FACTURAS_ENTORNO=${APP_FACTURAS_ENTORNO:-pruebas}
       - APP_UPLOAD_USUARIOS=/data/uploads/usuarios/
       - APP_UPLOAD_PRODUCTOS=/data/uploads/productos/
       - APP_UPLOAD_LOCAL=/data/uploads/local/
