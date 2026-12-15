@@ -6,6 +6,7 @@ import com.daw2.barhub.ajustes.Funcion;
 import com.daw2.barhub.model.entity.DetallePedido;
 import com.daw2.barhub.model.entity.Pedido;
 import com.daw2.barhub.model.enums.EstadoPago;
+import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +39,8 @@ public class Facturacion {
     static final String SIMPLIFICADA = "F2";
     static final String RECTIFICATIVA = "R5";
     private static final BigDecimal CIEN = new BigDecimal("100");
+    /** Hasta aqui (IVA incluido) vale una factura simplificada; por encima hace falta una completa. */
+    static final BigDecimal LIMITE_SIMPLIFICADA = new BigDecimal("3000.00");
 
     private final RegistroFacturaRepository registros;
     private final CadenaFacturasRepository cadenas;
@@ -83,8 +86,13 @@ public class Facturacion {
                 || facturaVigente(pedido.getId()).isPresent()) {
             return;
         }
-        Eslabon eslabon = siguiente();
         BigDecimal total = pedido.getPrecioTotal().setScale(2, RoundingMode.HALF_UP);
+        if (total.compareTo(LIMITE_SIMPLIFICADA) > 0) {
+            log.warn("Pedido #{} de {} €: pasa de 3.000 € y no admite factura simplificada; hay que hacer una "
+                    + "factura completa, con los datos del cliente, fuera de BarHub", pedido.getId(), total);
+            return;
+        }
+        Eslabon eslabon = siguiente();
         BigDecimal base = total.multiply(CIEN).divide(CIEN.add(tipoIva), 2, RoundingMode.HALF_UP);
         RegistroFactura r = nuevo(TipoRegistro.ALTA, local.nif(), local.titular(), eslabon);
         r.setTipoFactura(SIMPLIFICADA);
@@ -136,6 +144,75 @@ public class Facturacion {
         r.setPedidoId(pedido.getId());
         cerrar(r, eslabon);
         log.info("Factura {} anulada (cobro del pedido #{} deshecho)", original.getNumSerie(), pedido.getId());
+    }
+
+    /**
+     * Corrige un registro que la AEAT ha rechazado o aceptado con errores: genera otro registro, nuevo en la
+     * cadena, con los mismos datos de la factura (y el nombre del titular de ahora, que suele ser lo que
+     * falla). El registro original no se toca. Un alta rechazada se subsana con RechazoPrevio X (la factura
+     * no esta en la AEAT); una anulacion rechazada se repite con RechazoPrevio S.
+     */
+    @Transactional
+    public RegistroFactura subsanar(long id) {
+        RegistroFactura original = registros.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Registro no encontrado."));
+        EstadoEnvio estado = original.getEstadoEnvio();
+        boolean anulacion = original.getTipoRegistro() == TipoRegistro.ANULACION;
+        if (estado != EstadoEnvio.RECHAZADO && (estado != EstadoEnvio.ACEPTADO_CON_ERRORES || anulacion)) {
+            throw new IllegalStateException("Solo se subsanan los registros que la AEAT ha rechazado o aceptado con errores.");
+        }
+        if (!ultimoDeSuFactura(original)) {
+            throw new IllegalStateException("Este registro ya tiene otro detrás que lo corrige.");
+        }
+        if (!anulacion && anulada(original)) {
+            throw new IllegalStateException("La factura está anulada: su alta ya no hace falta corregirla.");
+        }
+        Eslabon eslabon = siguiente();
+        RegistroFactura r;
+        if (anulacion) {
+            r = nuevo(TipoRegistro.ANULACION, original.getNifEmisor(), original.getNombreEmisor(), eslabon);
+            r.setRechazoPrevio("S");
+        } else {
+            AjustesLocalDto local = ajustes.obtener();
+            String nombre = original.getNifEmisor().equalsIgnoreCase(local.nif()) && local.titular() != null
+                    && !local.titular().isBlank() ? local.titular().strip() : original.getNombreEmisor();
+            r = nuevo(TipoRegistro.ALTA, original.getNifEmisor(), nombre, eslabon);
+            r.setSubsanacion(true);
+            r.setRechazoPrevio(estado == EstadoEnvio.RECHAZADO ? "X" : null);
+            r.setTipoFactura(original.getTipoFactura());
+            r.setTipoIva(original.getTipoIva());
+            r.setBaseImponible(original.getBaseImponible());
+            r.setCuotaTotal(original.getCuotaTotal());
+            r.setImporteTotal(original.getImporteTotal());
+            r.setLineas(original.getLineas());
+            r.setRectificadaNumSerie(original.getRectificadaNumSerie());
+            r.setRectificadaFecha(original.getRectificadaFecha());
+        }
+        // La factura es la misma: mismo numero y misma fecha de expedicion
+        r.setNumSerie(original.getNumSerie());
+        r.setFechaExpedicion(original.getFechaExpedicion());
+        r.setPedidoId(original.getPedidoId());
+        cerrar(r, eslabon);
+        log.info("VERI*FACTU: registro {} de {} subsanado con el registro {}", original.getId(), original.getNumSerie(), r.getId());
+        return r;
+    }
+
+    /** Los rechazados o aceptados con errores que aun no tienen otro registro detras que los corrija. */
+    @Transactional(readOnly = true)
+    public List<RegistroFactura> porSubsanar() {
+        return registros.findByEstadoEnvioInOrderByIdAsc(List.of(EstadoEnvio.RECHAZADO, EstadoEnvio.ACEPTADO_CON_ERRORES))
+                .stream()
+                .filter(r -> !(r.getTipoRegistro() == TipoRegistro.ANULACION && r.getEstadoEnvio() == EstadoEnvio.ACEPTADO_CON_ERRORES))
+                .filter(this::ultimoDeSuFactura)
+                .filter(r -> r.getTipoRegistro() == TipoRegistro.ANULACION || !anulada(r))
+                .toList();
+    }
+
+    /** Si es el ultimo registro de su tipo (alta o anulacion) de esa factura. */
+    private boolean ultimoDeSuFactura(RegistroFactura r) {
+        return registros.findByNumSerieOrderByIdAsc(r.getNumSerie()).stream()
+                .filter(x -> x.getTipoRegistro() == r.getTipoRegistro())
+                .noneMatch(x -> x.getId() > r.getId());
     }
 
     /**

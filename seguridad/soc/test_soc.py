@@ -132,6 +132,13 @@ class ReglasDeAlerta(unittest.TestCase):
         for texto in regla.split("|"):
             self.assertIn(texto, java)
 
+    def test_la_alerta_de_facturas_busca_las_lineas_que_escribe_el_backend(self):
+        factura = Path(__file__).resolve().parents[2] / "backend/src/main/java/com/daw2/barhub/factura"
+        java = "".join(f.read_text(encoding="utf-8") for f in factura.glob("*.java"))
+        regla = re.search(r'FacturasSinLlegarAHacienda.*?\|~ "([^"]+)"', REGLAS, re.DOTALL).group(1)
+        for texto in regla.split("|"):
+            self.assertIn(texto, java)
+
     def test_la_prueba_supera_los_umbrales_de_sus_alertas(self):
         fuerza = re.search(r"FuerzaBrutaInicioSesion.*?>= (\d+)", REGLAS, re.DOTALL)
         escaneo = re.search(r"EscaneoOAbusoDesdeUnaIp.*?>= (\d+)\n", REGLAS, re.DOTALL)

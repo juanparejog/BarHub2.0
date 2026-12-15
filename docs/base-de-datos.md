@@ -230,9 +230,12 @@ Un registro por factura simplificada (`F2`), rectificativa (`R5`) o anulación, 
 | `huella` | `varchar(64)` | SHA-256 en mayúsculas de los datos del registro y la huella anterior |
 | `fecha_hora_huso` | `varchar(25)` | Hora de generación con su huso, tal como entra en la huella |
 | `creado_en` | `datetime(6)` | Cuándo se guardó |
-| `estado_envio` | `varchar(20)` | `PENDIENTE` hasta que se envíe a la AEAT |
+| `subsanacion`, `rechazo_previo` | `bit`, `varchar(1)` | Alta que corrige otra rechazada o aceptada con errores, y la marca `RechazoPrevio` del envío (`X` o `S`) |
+| `estado_envio` | `varchar(20)` | `PENDIENTE`, `ACEPTADO`, `ACEPTADO_CON_ERRORES` o `RECHAZADO` |
+| `intentos_envio`, `enviado_en`, `csv` | `int`, `datetime(6)`, `varchar(30)` | Envíos fallidos sin respuesta, cuándo contestó la AEAT y el CSV del envío |
+| `codigo_error`, `descripcion_error` | `int`, `varchar(1500)` | Lo que dijo la AEAT de un registro con errores o rechazado |
 
-`cadena_facturas` (una fila) guarda el final de la cadena (último registro, su huella, número y fecha); se bloquea mientras se genera un registro. `contadores_facturas` guarda el último número de cada serie (`serie` PK, `ultimo`).
+`cadena_facturas` (una fila) guarda el final de la cadena (último registro, su huella, número y fecha); se bloquea mientras se genera un registro, y el número de instalación que va en cada envío. `envio_aeat` (una fila) guarda cuándo se puede volver a enviar, los fallos seguidos con el último error y el último envío con su CSV. `contadores_facturas` guarda el último número de cada serie (`serie` PK, `ultimo`).
 
 ### `pagos_sin_pedido` · Pagos con tarjeta que esperan su pedido
 

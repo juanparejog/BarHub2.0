@@ -65,7 +65,7 @@ Cada perfil tiene su guía de uso con capturas en [`docs/`](docs/README.md).
 - Lo agotado sale en gris y no se puede pedir
 - En mesa, para recoger o a domicilio, con la hora estimada y las condiciones del bar (pedido mínimo, zona de reparto)
 - Pago en efectivo o con tarjeta (Stripe: de pruebas de serie, real con las claves del bar, aviso firmado y condiciones de venta); en mesa, a la cuenta y al final
-- Facturas simplificadas VERI*FACTU al cobrar, con rectificativas, anulaciones, cadena de huellas y el QR de la AEAT
+- Facturas simplificadas VERI*FACTU al cobrar, con rectificativas, anulaciones, cadena de huellas, el QR de la AEAT y el envío automático a Hacienda (con reintentos, subsanación y declaración responsable)
 - Seguimiento en tiempo real, también sin cuenta, y cancelación en los primeros minutos
 - Cuenta opcional con verificación en dos pasos, sesiones, descarga de datos y baja
 - Español, portugués e inglés
@@ -192,7 +192,7 @@ Además de las auditorías estáticas, he probado el backend en ejecución con u
 
 ### SOC: detección y alertas
 
-Los logs de Caddy y del backend pasan por un SOC propio ([`seguridad/soc/`](./seguridad/soc)): Grafana Alloy los recoge, Loki los guarda 30 días y vigila 8 reglas de alerta, Alertmanager avisa por correo (o Telegram) y Grafana los muestra en un panel. Todo con Docker Compose (perfil `soc`) y sin abrir puertos hacia fuera.
+Los logs de Caddy y del backend pasan por un SOC propio ([`seguridad/soc/`](./seguridad/soc)): Grafana Alloy los recoge, Loki los guarda 30 días y vigila 10 reglas de alerta, Alertmanager avisa por correo (o Telegram) y Grafana los muestra en un panel. Todo con Docker Compose (perfil `soc`) y sin abrir puertos hacia fuera.
 
 | Alerta | Qué detecta |
 | :--- | :--- |

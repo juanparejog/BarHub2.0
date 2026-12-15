@@ -8,13 +8,81 @@
         anterior.
       </p>
     </div>
-    @if (esAdmin) {
-      <button type="button" class="btn btn-outline-primary" (click)="comprobarCadena()" [disabled]="comprobando"
-              data-testid="facturas-comprobar">
-        <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Comprobar la cadena
-      </button>
-    }
+    <div class="d-flex flex-wrap gap-2">
+      <a routerLink="/empleado/facturas/declaracion" class="btn btn-outline-secondary" data-testid="facturas-declaracion">
+        <i class="bi bi-file-earmark-check me-1" aria-hidden="true"></i>Declaración responsable
+      </a>
+      @if (esAdmin) {
+        <button type="button" class="btn btn-outline-primary" (click)="comprobarCadena()" [disabled]="comprobando"
+                data-testid="facturas-comprobar">
+          <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Comprobar la cadena
+        </button>
+      }
+    </div>
   </div>
+
+  @if (envio; as estado) {
+    <section class="crud-card p-3 mb-4" aria-labelledby="facturas-envio-titulo" data-testid="facturas-envio">
+      <h2 class="h6 mb-2" id="facturas-envio-titulo">
+        <i class="bi bi-send me-1" aria-hidden="true"></i>Envío a Hacienda (VERI*FACTU)
+        <span class="badge ms-1" [class.text-bg-success]="estado.envio.entornoReal" [class.text-bg-info]="!estado.envio.entornoReal">
+          {{ estado.envio.entornoReal ? 'Real' : 'Pruebas' }}
+        </span>
+      </h2>
+      @if (estado.envio.problema) {
+        <div class="alert alert-danger mb-2" role="alert" data-testid="facturas-envio-problema">
+          <strong>No se están enviando las facturas.</strong> {{ estado.envio.problema }}
+          @if (estado.envio.pendientes) {
+            Hay {{ estado.envio.pendientes }} {{ estado.envio.pendientes === 1 ? 'registro esperando' : 'registros esperando' }}:
+            saldrán solos en cuanto se arregle.
+          }
+        </div>
+      } @else {
+        <p class="mb-1 small">
+          Las facturas se envían solas, en orden.
+          @if (estado.envio.pendientes) {
+            {{ estado.envio.pendientes }} {{ estado.envio.pendientes === 1 ? 'pendiente' : 'pendientes' }}.
+          } @else {
+            No hay nada pendiente.
+          }
+          @if (estado.envio.ultimoEnvio) {
+            Último envío: {{ hora(estado.envio.ultimoEnvio) }}.
+          }
+        </p>
+        @if (estado.envio.fallosSeguidos) {
+          <div class="alert alert-warning mb-2" role="status" data-testid="facturas-envio-fallo">
+            Hacienda no ha contestado en los últimos {{ estado.envio.fallosSeguidos }} intentos ({{ estado.envio.ultimoError }}).
+            Se reintenta solo{{ estado.envio.siguienteEnvio ? ' a las ' + hora(estado.envio.siguienteEnvio) : '' }}; se puede seguir cobrando.
+          </div>
+        }
+      }
+      @if (diasHasta(estado.envio.caducidadCertificado); as dias) {
+        @if (dias < 30) {
+          <div class="alert alert-warning mb-2" role="status">
+            El certificado electrónico caduca dentro de {{ dias }} días: renuévalo y cámbialo en el servidor.
+          </div>
+        }
+      }
+      @if (estado.porSubsanar.length) {
+        <div class="alert alert-danger mb-0" role="alert" data-testid="facturas-subsanar">
+          <p class="mb-2"><strong>Hacienda ha devuelto {{ estado.porSubsanar.length }} {{ estado.porSubsanar.length === 1 ? 'registro' : 'registros' }}.</strong>
+            Corrige el dato que indica (en los ajustes del local, normalmente el titular) y pulsa «Subsanar»: se genera
+            otro registro de la misma factura y se envía solo.</p>
+          <ul class="list-unstyled mb-0">
+            @for (registro of estado.porSubsanar; track registro.id) {
+              <li class="d-flex flex-wrap align-items-center gap-2 py-1">
+                <span class="badge" [class]="estadosEnvio[registro.estadoEnvio].clase">{{ estadosEnvio[registro.estadoEnvio].texto }}</span>
+                <span class="fw-semibold">{{ registro.numSerie }}</span>
+                <span class="small">{{ registro.codigoError ? '[' + registro.codigoError + '] ' : '' }}{{ registro.descripcionError }}</span>
+                <button type="button" class="btn btn-sm btn-outline-danger ms-auto" (click)="subsanar(registro)"
+                        [disabled]="subsanando === registro.id" [attr.aria-label]="'Subsanar ' + registro.numSerie">Subsanar</button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+  }
 
   @if (comprobacion) {
     <div class="alert" [class.alert-success]="comprobacion.correcta" [class.alert-danger]="!comprobacion.correcta"
@@ -47,6 +115,7 @@
               <th scope="col">Fecha</th>
               <th scope="col">Pedido</th>
               <th scope="col" class="text-end">Total</th>
+              <th scope="col">Hacienda</th>
               <th scope="col"><span class="visually-hidden">Acciones</span></th>
             </tr>
           </thead>
@@ -59,10 +128,17 @@
                   @if (registro.rectificada) {
                     <span class="text-muted small d-block">de {{ registro.rectificada }}</span>
                   }
+                  @if (registro.subsanacion) {
+                    <span class="text-muted small d-block">subsanación</span>
+                  }
                 </td>
                 <td>{{ fecha(registro.fechaExpedicion) }}</td>
                 <td>{{ registro.pedidoId ? numeroPedido(registro.pedidoId) : '' }}</td>
                 <td class="text-end">{{ registro.total !== null ? euros(registro.total) : '' }}</td>
+                <td>
+                  <span class="badge" [class]="estadosEnvio[registro.estadoEnvio].clase"
+                        [attr.title]="registro.descripcionError || registro.csv || null">{{ estadosEnvio[registro.estadoEnvio].texto }}</span>
+                </td>
                 <td class="text-end">
                   @if (registro.tipoRegistro === 'ALTA') {
                     <button type="button" class="btn btn-sm btn-outline-secondary" (click)="descargar(registro)"

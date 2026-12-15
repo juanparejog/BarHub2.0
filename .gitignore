@@ -75,6 +75,9 @@ infra/mariadb_data/
 *.crt
 *.key
 *.pfx
+*.p12
+# Certificados electronicos de los locales (envio de facturas a la AEAT)
+infra/docker/certificados/
 seguridad/certs/
 
 .env

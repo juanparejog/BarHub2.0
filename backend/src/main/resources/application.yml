@@ -63,10 +63,27 @@ app:
   url-publica: ${APP_URL_PUBLICA:http://localhost}
   # Facturas simplificadas con registro VERI*FACTU (se encienden en los ajustes del local).
   # tipo-iva: el de la hosteleria, 10 %, con el IVA incluido en los precios de la carta.
-  # entorno: pruebas (el QR lleva al servidor de pruebas de la AEAT) o real
+  # entorno: pruebas (el QR y el envio van a los servidores de pruebas de la AEAT) o real.
+  # Envio automatico a la AEAT (docs/facturas-verifactu.md): necesita el certificado electronico del local
+  # (PKCS#12) y los datos del fabricante; sin ellos, los registros esperan y la pagina de Facturas lo dice
   facturas:
     tipo-iva: ${APP_FACTURAS_TIPO_IVA:10}
     entorno: ${APP_FACTURAS_ENTORNO:pruebas}
+    certificado:
+      archivo: ${APP_FACTURAS_CERTIFICADO:/run/barhub/certificado/certificado.p12}
+      clave: ${APP_FACTURAS_CERTIFICADO_CLAVE:}
+    envio:
+      # Vacia: la del entorno. Con certificado de sello, la de www10 (ver la guia)
+      url: ${APP_FACTURAS_ENVIO_URL:}
+      revision: PT30S
+    # Quien fabrica BarHub como sistema de facturacion: va en cada envio y en la declaracion responsable
+    fabricante:
+      nombre: ${APP_FACTURAS_FABRICANTE_NOMBRE:}
+      nif: ${APP_FACTURAS_FABRICANTE_NIF:}
+      direccion: ${APP_FACTURAS_FABRICANTE_DIRECCION:}
+    declaracion:
+      lugar: ${APP_FACTURAS_DECLARACION_LUGAR:}
+      fecha: ${APP_FACTURAS_DECLARACION_FECHA:}
   # Pago con tarjeta con Stripe. Sin las dos claves, solo se puede pagar en efectivo.
   # solo-pruebas: con claves reales (sk_live_), la tarjeta queda desactivada hasta ponerlo a false
   pagos:

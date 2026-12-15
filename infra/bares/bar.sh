@@ -246,9 +246,14 @@ BACKEND_MEMORIA=$MEMORIA_BAR
 # Bandeja de Mailpit de este bar (solo desde el servidor, por un tunel SSH) mientras no tenga SMTP
 PUERTO_MAILPIT=$(siguiente_puerto_mailpit)
 
-# Pago con tarjeta: las claves de la cuenta de Stripe del bar
+# Pago con tarjeta: las claves de la cuenta de Stripe del bar y el secreto de su webhook
 STRIPE_SECRET_KEY=
 STRIPE_PUBLISHABLE_KEY=
+STRIPE_WEBHOOK_SECRET=
+
+# Facturas VERI*FACTU: clave del certificado del bar (el fichero va en
+# infra/docker/certificados/barhub-$bar/certificado.p12). Ver docs/facturas-verifactu.md
+APP_FACTURAS_CERTIFICADO_CLAVE=
 
 # Correo real del bar (sin esto, los correos se quedan en Mailpit)
 # MAIL_HOST=smtp.tu-proveedor.com
@@ -258,6 +263,11 @@ STRIPE_PUBLISHABLE_KEY=
 # MAIL_STARTTLS=true
 # APP_CORREO_REMITENTE=Nombre del bar <no-responder@$dominio>
 EOF
+    # Los datos del fabricante de BarHub son los mismos en todos los bares: se copian del principal
+    if [[ -f "$PRINCIPAL_ENV" ]] && grep -qE '^APP_FACTURAS_(FABRICANTE|DECLARACION)_' "$PRINCIPAL_ENV"; then
+        { echo; echo "# Fabricante de BarHub (copiado del principal)"
+          grep -E '^APP_FACTURAS_(FABRICANTE|DECLARACION)_' "$PRINCIPAL_ENV"; } >> "$env"
+    fi
     if [[ "$demo" == "--demo" ]]; then
         cat >> "$env" <<EOF
 

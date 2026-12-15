@@ -43,4 +43,11 @@ public class CadenaFacturas {
 
     @Column(name = "ultima_fecha_hora_huso", length = 25)
     private String ultimaFechaHoraHuso;
+
+    /**
+     * Numero de instalacion de esta copia de BarHub para la AEAT (SistemaInformatico): se fija al enviar
+     * por primera vez y no cambia; una copia de seguridad restaurada sigue siendo la misma instalacion.
+     */
+    @Column(name = "numero_instalacion", length = 40)
+    private String numeroInstalacion;
 }

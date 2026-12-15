@@ -116,6 +116,18 @@ public class FacturacionIntegrationTest {
     }
 
     @Test
+    void porEncimaDe3000EurosNoSaleFacturaSimplificada() throws Exception {
+        facturas(true);
+        Producto caro = productoRepository.findById(producto).orElseThrow();
+        caro.setPrecio(1001.0);
+        productoRepository.saveAndFlush(caro);
+        // 3 a 1.001 €: 3.003,00 €
+        long pedido = id(pedir(3));
+        cobro(pedido, "COMPLETADO");
+        assertThat(delPedido(pedido)).isEmpty();
+    }
+
+    @Test
     void sinLaFuncionEncendidaNoSeHaceNingunaFactura() throws Exception {
         long pedido = id(pedir(1));
         cobro(pedido, "COMPLETADO");

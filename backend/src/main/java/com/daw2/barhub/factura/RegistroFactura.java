@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -108,9 +109,43 @@ public class RegistroFactura {
     @Column(name = "creado_en", nullable = false)
     private Instant creadoEn;
 
+    /**
+     * Un alta que corrige otra de la misma factura que la AEAT rechazo o acepto con errores (Subsanacion).
+     * No entra en la huella: es un registro nuevo, con su propia huella y su sitio en la cadena.
+     */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean subsanacion;
+
+    /**
+     * RechazoPrevio del envio: X en el alta que subsana una rechazada (la factura no esta en la AEAT) y S
+     * en la anulacion que repite una rechazada. Null en el resto.
+     */
+    @Column(name = "rechazo_previo", length = 1)
+    private String rechazoPrevio;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "estado_envio", nullable = false, length = 20)
     private EstadoEnvio estadoEnvio = EstadoEnvio.PENDIENTE;
+
+    /** Envios que han fallado sin respuesta de la AEAT para este registro. */
+    @ColumnDefault("0")
+    @Column(name = "intentos_envio", nullable = false)
+    private int intentosEnvio;
+
+    /** Cuando contesto la AEAT (aceptado, con errores o rechazado). */
+    @Column(name = "enviado_en")
+    private Instant enviadoEn;
+
+    /** Codigo seguro de verificacion del envio en que entro (solo si la AEAT no lo rechazo entero). */
+    @Column(name = "csv", length = 30)
+    private String csv;
+
+    @Column(name = "codigo_error")
+    private Integer codigoError;
+
+    @Column(name = "descripcion_error", length = 1500)
+    private String descripcionError;
 
     /** La huella que le toca con sus datos: si no coincide con la guardada, el registro se ha tocado. */
     public String huellaCalculada() {

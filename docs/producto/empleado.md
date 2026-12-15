@@ -59,7 +59,7 @@ Además de **Inicio**, **Carta** y **Sigue tu pedido**, la barra superior enseñ
 | **Stock** | Unidades y agotados de los productos | Stock de productos |
 | **Ingredientes** | Qué ingredientes quedan, quedan pocos o se han agotado | Stock de productos e Ingredientes y proveedores |
 | **Proveedores** | La lista de la compra por proveedor y lo recibido | Stock de productos e Ingredientes y proveedores |
-| **Facturas** | Reimprimir la factura de un pedido cobrado (con su QR) y ver las rectificativas y anulaciones | Facturas VERI*FACTU |
+| **Facturas** | Reimprimir la factura de un pedido cobrado (con su QR), ver las rectificativas y anulaciones, si cada una ha llegado a Hacienda y la declaración responsable del sistema | Facturas VERI*FACTU |
 
 ## 2. Sala y mesas
 

@@ -5,6 +5,7 @@ import { RoleGuard } from './auth/role.guard';
 import { funcionGuard } from './shared/funciones';
 
 import { GestionarStockComponent } from './public/gestionar-stock/gestionar-stock.component';
+import { DeclaracionResponsableComponent } from './public/facturas/declaracion-responsable.component';
 import { FacturasComponent } from './public/facturas/facturas.component';
 import { GestionarIngredientesComponent } from './public/gestionar-ingredientes/gestionar-ingredientes.component';
 import { GestionarProveedoresComponent } from './public/gestionar-proveedores/gestionar-proveedores.component';
@@ -90,6 +91,13 @@ const routes: Routes = [
     // Sin funcionGuard: con las facturas apagadas, las ya hechas se siguen pudiendo reimprimir
     path: 'empleado/facturas',
     component: FacturasComponent,
+    canActivate: [RoleGuard],
+    data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] }
+  },
+  {
+    // La declaracion responsable del fabricante tiene que poder verse dentro del propio sistema
+    path: 'empleado/facturas/declaracion',
+    component: DeclaracionResponsableComponent,
     canActivate: [RoleGuard],
     data: { roles: ['ROLE_EMPLEADO', 'ROLE_ADMIN'] }
   },

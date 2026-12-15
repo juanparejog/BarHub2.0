@@ -17,6 +17,7 @@ import { GestionarComandasComponent } from './public/gestionar-comandas/gestiona
 import { GestionarMesasEmpleadoComponent } from './public/gestionar-mesas-empleado/gestionar-mesas-empleado.component';
 import { PedidosEnSalaComponent } from './public/gestionar-mesas-empleado/pedidos-en-sala/pedidos-en-sala.component';
 import { GestionarStockComponent } from './public/gestionar-stock/gestionar-stock.component';
+import { DeclaracionResponsableComponent } from './public/facturas/declaracion-responsable.component';
 import { FacturasComponent } from './public/facturas/facturas.component';
 import { GestionarIngredientesComponent } from './public/gestionar-ingredientes/gestionar-ingredientes.component';
 import { GestionarProveedoresComponent } from './public/gestionar-proveedores/gestionar-proveedores.component';
@@ -47,6 +48,7 @@ import { PrecioPipe, TraducirPipe } from './shared/i18n/traducir.pipe';
         GestionarPagosEfectivoComponent,
         GestionarStockComponent,
         FacturasComponent,
+        DeclaracionResponsableComponent,
         GestionarIngredientesComponent,
         GestionarProveedoresComponent,
         SeguimientoPedidosComponent,

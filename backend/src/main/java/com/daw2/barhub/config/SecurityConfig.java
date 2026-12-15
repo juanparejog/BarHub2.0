@@ -108,7 +108,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/pedidos/disponibilidad").permitAll()
                         // La factura de un pedido: quien lo hizo la ve con el enlace de su seguimiento (lo comprueba el controlador)
                         .requestMatchers(HttpMethod.GET, "/facturas/pedido/{id:\\d+}").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/facturas/cadena").hasRole(ROL_ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/facturas/cadena", "/facturas/envio").hasRole(ROL_ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/facturas/{id:\\d+}/subsanar").hasRole(ROL_ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/facturas/sistema").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
                         .requestMatchers(HttpMethod.GET, "/facturas", "/facturas/{id:\\d+}").hasAnyRole(ROL_EMPLEADO, ROL_ADMIN)
 
                         // --- GESTIÓN DE PEDIDOS Y COMANDAS PARA EMPLEADOS / ADMINS ---

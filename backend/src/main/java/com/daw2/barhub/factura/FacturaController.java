@@ -12,10 +12,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,13 +37,18 @@ public class FacturaController {
     private final Facturacion facturacion;
     private final RegistroFacturaRepository registros;
     private final PedidoService pedidos;
+    private final EnvioAeat envio;
+    private final SistemaInformatico sistema;
     private final boolean entornoReal;
 
     public FacturaController(Facturacion facturacion, RegistroFacturaRepository registros, PedidoService pedidos,
+                             EnvioAeat envio, SistemaInformatico sistema,
                              @Value("${app.facturas.entorno:pruebas}") String entorno) {
         this.facturacion = facturacion;
         this.registros = registros;
         this.pedidos = pedidos;
+        this.envio = envio;
+        this.sistema = sistema;
         this.entornoReal = "real".equalsIgnoreCase(entorno.strip());
     }
 
@@ -71,11 +78,38 @@ public class FacturaController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(NO_ENCONTRADA));
             }
         }
-        List<FacturaDto> facturas = registros.findByPedidoIdOrderByIdAsc(id).stream()
+        // Una subsanacion es otro registro de la misma factura: se da solo el ultimo de cada una
+        Map<String, RegistroFactura> ultimas = new LinkedHashMap<>();
+        registros.findByPedidoIdOrderByIdAsc(id).stream()
                 .filter(r -> r.getTipoRegistro() == TipoRegistro.ALTA)
-                .map(this::dto)
-                .toList();
+                .forEach(r -> ultimas.put(r.getNumSerie(), r));
+        List<FacturaDto> facturas = ultimas.values().stream().map(this::dto).toList();
         return ResponseEntity.ok(facturas);
+    }
+
+    /** Como va el envio a la AEAT y lo que hay que subsanar. */
+    @GetMapping("/envio")
+    public Map<String, Object> envio() {
+        List<RegistroResumenDto> porSubsanar = facturacion.porSubsanar().stream().map(RegistroResumenDto::from).toList();
+        return Map.of("envio", envio.resumen(porSubsanar.size()), "porSubsanar", porSubsanar);
+    }
+
+    /** Corrige un registro rechazado (o aceptado con errores) con otro nuevo, que se envia solo. */
+    @PostMapping("/{id:\\d+}/subsanar")
+    public ResponseEntity<?> subsanar(@PathVariable long id) {
+        try {
+            return ResponseEntity.ok(RegistroResumenDto.from(facturacion.subsanar(id)));
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorDto.from(e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorDto.from(e.getMessage()));
+        }
+    }
+
+    /** BarHub como sistema de facturacion y su declaracion responsable (para verla dentro de la app). */
+    @GetMapping("/sistema")
+    public SistemaInformatico.Declaracion sistema() {
+        return sistema.declaracion();
     }
 
     @GetMapping("/cadena")

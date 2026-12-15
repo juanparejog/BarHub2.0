@@ -48,7 +48,7 @@ El nombre del bar va en minúsculas, sin espacios ni guiones (`perrisabor`, `caf
 2. En el servidor, la primera vez, `infra/bares/bar.sh adoptar-principal`.
 3. `infra/bares/bar.sh alta perrisabor perrisabor.es gerencia@perrisabor.es`. Tarda un par de minutos la primera vez; al final enseña la contraseña del administrador. Apúntala en el gestor de contraseñas: no se guarda en ningún sitio.
 4. Abre `https://perrisabor.es`, entra con `admin` y esa contraseña y configura la verificación en dos pasos, que es obligatoria para el administrador.
-5. Edita `infra/bares/perrisabor.env` con `nano` para las claves de Stripe del bar y su SMTP, y `infra/bares/bar.sh perrisabor up -d` para que las coja.
+5. Edita `infra/bares/perrisabor.env` con `nano` para las claves de Stripe del bar, su SMTP y la clave de su certificado electrónico (el `.p12` va en `infra/docker/certificados/barhub-perrisabor/certificado.p12`, ver [facturas VERI\*FACTU](../../docs/facturas-verifactu.md#41-qué-hace-falta)), y `infra/bares/bar.sh perrisabor up -d` para que las coja. Los datos del fabricante de BarHub ya los copia `alta` del principal.
 6. Copias diarias del bar: `sudo systemctl enable --now barhub-copias@perrisabor.timer` (ver [`infra/copias/README.md`](../copias/README.md#varios-bares)).
 7. En Uptime Kuma (el del principal), un monitor HTTPS para `https://perrisabor.es/api/pedidos/disponibilidad`.
 
@@ -62,6 +62,7 @@ Cada bar nuevo lleva `BACKEND_MEMORIA=768m` (Java usa el 75 % para el heap, unos
 - **SOC y Uptime Kuma**: solo en el principal. El SOC lee el log del Caddy del principal; el resto de bares tiene su propio log en su volumen `caddy_logs`.
 - **Mailpit**: uno por bar, solo mientras el bar no tenga SMTP propio, en `127.0.0.1:PUERTO_MAILPIT` (8026, 8027…).
 - **Copias**: una por bar, cada una en su carpeta (`/var/backups/barhub-perrisabor`).
+- **El certificado de cada bar** (`infra/docker/certificados/barhub-NOMBRE/`) es del bar y las copias no lo guardan: que el bar conserve el suyo.
 - **El `.env` de cada bar** lleva sus contraseñas, su `JWT_SECRET` y su `APP_TOTP_CLAVE`: guárdalo también en el gestor de contraseñas, porque sin él una copia no sirve para recuperar las cuentas con verificación en dos pasos.
 
 ## Variables de cada bar

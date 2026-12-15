@@ -51,9 +51,18 @@ services:
       - STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-}
       - APP_PAGOS_SOLO_PRUEBAS=${APP_PAGOS_SOLO_PRUEBAS:-true}
-      # Facturas VERI*FACTU (se encienden en los ajustes del local): IVA y adonde lleva el QR (pruebas o real)
+      # Facturas VERI*FACTU (se encienden en los ajustes del local): IVA y entorno de la AEAT (pruebas o
+      # real) al que van el QR y el envio. El envio usa el certificado del local (certificado.p12 en
+      # infra/docker/certificados/<BAR_PREFIJO>/) y los datos del fabricante; ver docs/facturas-verifactu.md
       - APP_FACTURAS_TIPO_IVA=${APP_FACTURAS_TIPO_IVA:-10}
       - APP_FACTURAS_ENTORNO=${APP_FACTURAS_ENTORNO:-pruebas}
+      - APP_FACTURAS_CERTIFICADO_CLAVE=${APP_FACTURAS_CERTIFICADO_CLAVE:-}
+      - APP_FACTURAS_ENVIO_URL=${APP_FACTURAS_ENVIO_URL:-}
+      - APP_FACTURAS_FABRICANTE_NOMBRE=${APP_FACTURAS_FABRICANTE_NOMBRE:-}
+      - APP_FACTURAS_FABRICANTE_NIF=${APP_FACTURAS_FABRICANTE_NIF:-}
+      - APP_FACTURAS_FABRICANTE_DIRECCION=${APP_FACTURAS_FABRICANTE_DIRECCION:-}
+      - APP_FACTURAS_DECLARACION_LUGAR=${APP_FACTURAS_DECLARACION_LUGAR:-}
+      - APP_FACTURAS_DECLARACION_FECHA=${APP_FACTURAS_DECLARACION_FECHA:-}
       - APP_UPLOAD_USUARIOS=/data/uploads/usuarios/
       - APP_UPLOAD_PRODUCTOS=/data/uploads/productos/
       - APP_UPLOAD_LOCAL=/data/uploads/local/
@@ -83,6 +92,8 @@ services:
       - uploads_productos:/data/uploads/productos
       - uploads_local:/data/uploads/local
       - backend_logs:/var/log/barhub
+      # Certificado electronico del local para enviar las facturas a la AEAT (solo lectura; no se sube al repo)
+      - ./certificados/${BAR_PREFIJO:-barhub}:/run/barhub/certificado:ro
     networks:
       - barhub-net
 

@@ -95,6 +95,7 @@ Están en [`loki/reglas/barhub.yml`](loki/reglas/barhub.yml), escritas en LogQL,
 | Aplicación | `InfraccionCSP` | Cualquier aviso de la CSP en 10 minutos | media |
 | Aplicación | `ErroresDelBackend` | 5 o más líneas `ERROR` del backend en 5 minutos | media |
 | Aplicación | `ProblemaConUnPago` | Un contracargo abierto o una devolución que Stripe no acepta | alta |
+| Aplicación | `FacturasSinLlegarAHacienda` | La AEAT rechaza un registro de facturación, no admite el envío o no contesta tras varios intentos | alta |
 
 **Por qué estos umbrales.** Están pensados para el tráfico de un bar: con el uso normal no salta ninguna. `FuerzaBrutaInicioSesion` avisa a los 8 fallos, entre el bloqueo de una cuenta (5) y el de una IP (20), para enterarse antes de que el backend corte la IP. Las pruebas sí las disparan, y es lo esperado: `pruebas_seguridad.py`, los E2E y `soc.py probar` provocan fuerza bruta, accesos denegados, 4xx y avisos de la CSP.
 
@@ -186,6 +187,7 @@ Lo primero, siempre: abrir el panel del SOC en Grafana y *Admin → Auditoría* 
 | `InfraccionCSP` | El aviso en «Backend: errores, avisos y CSP»: qué página y qué recurso | Si el recurso es de fuera y nadie ha cambiado la web, es un posible XSS: buscar de dónde sale el contenido. Si es un cambio propio, ajustar la CSP en el `Caddyfile` |
 | `ErroresDelBackend` | La traza en el mismo panel | Corregir el fallo; si es la base de datos, revisar `barhub-mysql` |
 | `ProblemaConUnPago` | La línea en «Backend: errores, avisos y CSP», con el id del pago (`pi_...`) | Buscar el pago en el panel de Stripe. Un contracargo se responde allí con el ticket y la comanda antes de la fecha que marca Stripe; una devolución que no sale, se hace a mano desde el pago ([pagos con tarjeta](../../docs/pagos-stripe.md)) |
+| `FacturasSinLlegarAHacienda` | La línea en «Backend: errores, avisos y CSP», con el número de la factura o el motivo del fallo | En BarHub, *Facturas*: el recuadro «Envío a Hacienda» dice qué pasa. Si falta o caducó el certificado, cambiarlo en el servidor; si la AEAT rechazó un registro, corregir el dato (normalmente el titular en los ajustes) y pulsar «Subsanar» ([facturas VERI*FACTU](../../docs/facturas-verifactu.md)) |
 
 La respuesta a incidentes completa (contención, análisis, recuperación y lecciones aprendidas) está en [`docs/infraestructura.md`](../../docs/infraestructura.md#125-respuesta-a-incidentes).
 
@@ -241,7 +243,7 @@ En CI, el job `soc` ejecuta estos tests y `soc.py validar`, que pasa la configur
 | [`soc.py`](soc.py) | Valida, comprueba, despliega, prueba, muestra el estado y para el SOC |
 | [`test_soc.py`](test_soc.py) | Tests de `soc.py` y de la configuración, sin Docker ni red |
 | [`loki/loki.yml`](loki/loki.yml) | Loki de un solo nodo: 30 días de logs y evaluación de las reglas cada minuto |
-| [`loki/reglas/barhub.yml`](loki/reglas/barhub.yml) | Las 8 reglas de alerta (LogQL) |
+| [`loki/reglas/barhub.yml`](loki/reglas/barhub.yml) | Las 10 reglas de alerta (LogQL) |
 | [`alloy/config.alloy`](alloy/config.alloy) | Recogida del log de acceso de Caddy y del log en JSON del backend |
 | [`grafana/provisioning/`](grafana/provisioning) | Fuentes de datos (Loki y Alertmanager) y carga del panel |
 | [`grafana/paneles/soc.json`](grafana/paneles/soc.json) | Panel *BarHub - SOC* |

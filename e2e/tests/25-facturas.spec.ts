@@ -42,6 +42,9 @@ test('un pedido cobrado tiene su factura en el libro, se descarga y la cadena es
     const fila = page.getByRole('row').filter({ hasText: numero });
     await expect(fila).toContainText(`BH-${String(pedido).padStart(6, '0')}`);
     await expect(fila).toContainText('Factura');
+    // En el entorno de E2E no hay certificado ni fabricante: el registro espera y la página lo dice
+    await expect(fila).toContainText('Pendiente');
+    await expect(page.getByTestId('facturas-envio-problema')).toContainText('No se están enviando las facturas');
 
     const [descarga] = await Promise.all([
       page.waitForEvent('download'),
@@ -51,6 +54,9 @@ test('un pedido cobrado tiene su factura en el libro, se descarga y la cadena es
 
     await page.getByTestId('facturas-comprobar').click();
     await expect(page.getByTestId('facturas-cadena')).toContainText('La cadena está entera');
+
+    await page.getByTestId('facturas-declaracion').click();
+    await expect(page.getByTestId('declaracion-responsable')).toContainText('BarHub');
   } finally {
     if (pedido !== null) {
       await request.post(`/api/pedidos/${pedido}/cancelar`, { headers: personal, data: { motivo: 'OTRO', nota: 'E2E facturas' } });

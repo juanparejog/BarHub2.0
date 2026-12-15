@@ -348,7 +348,7 @@ Ver [Actualización de datos](#6-actualización-de-datos).
 
 ### 3.20. Facturas · `/facturas`
 
-Con la función **Facturas VERI\*FACTU** encendida (`Funcion.FACTURAS`, necesita la caja, el titular y un NIF válido), `Facturacion` genera un registro de facturación cada vez que cambia el pago de un pedido: factura simplificada (`F2`, serie `T` del año) al cobrarlo, rectificativa por la diferencia (`R5`, serie `R`) al devolverlo y anulación al deshacer un cobro en efectivo. Va en la misma transacción que el cambio del pedido. Cada registro lleva la huella SHA-256 del anterior; se generan de uno en uno con la fila de `cadena_facturas` bloqueada. Detalle en [facturas-verifactu.md](facturas-verifactu.md).
+Con la función **Facturas VERI\*FACTU** encendida (`Funcion.FACTURAS`, necesita la caja, el titular y un NIF válido), `Facturacion` genera un registro de facturación cada vez que cambia el pago de un pedido: factura simplificada (`F2`, serie `T` del año) al cobrarlo, rectificativa por la diferencia (`R5`, serie `R`) al devolverlo y anulación al deshacer un cobro en efectivo. Va en la misma transacción que el cambio del pedido. Cada registro lleva la huella SHA-256 del anterior; se generan de uno en uno con la fila de `cadena_facturas` bloqueada. Un pedido de más de 3.000 € no lleva factura simplificada. `EnvioAeat` envía cada 30 s los registros pendientes al servicio VERI*FACTU (SOAP con el certificado del local, `ClienteAeatHttp`; mensaje en `MensajeAeat`), hasta 1.000 por envío y respetando la espera que marca la AEAT; sin respuesta, reintenta cada vez más espaciado. `SistemaInformatico` lleva el nombre, código y versión del sistema y los datos del fabricante. Detalle en [facturas-verifactu.md](facturas-verifactu.md).
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -356,6 +356,9 @@ Con la función **Facturas VERI\*FACTU** encendida (`Funcion.FACTURAS`, necesita
 | `GET` | `/facturas/{id}` | Empleado, Admin | Una factura o rectificativa para imprimir: emisor, número, líneas, base, tipo y cuota del IVA, total, si está anulada, la dirección del QR de la AEAT (`qr`) y la leyenda `VERI*FACTU` |
 | `GET` | `/facturas/pedido/{id}` | Público con `?t=` del seguimiento (o la sesión de quien lo hizo); personal sin él | Las facturas del pedido (la factura y, si se devolvió, su rectificativa). Sin acceso, `404` como si no existiera |
 | `GET` | `/facturas/cadena` | Admin | Recalcula todas las huellas: `{registros, correcta, error}`, con el primer registro que no cuadra |
+| `GET` | `/facturas/envio` | Admin | Cómo va el envío a la AEAT (`envio`: si está activo o qué falta, entorno, pendientes, fallos seguidos, último envío y CSV, caducidad del certificado) y los registros que hay que subsanar (`porSubsanar`) |
+| `POST` | `/facturas/{id}/subsanar` | Admin | Corrige un registro rechazado (o un alta aceptada con errores) con otro nuevo de la misma factura; `409` si no se puede (aceptado, ya corregido, factura anulada) |
+| `GET` | `/facturas/sistema` | Empleado, Admin | Datos de la declaración responsable: sistema, código, versión, fabricante, lugar y fecha, y si está completa |
 
 ## 4. Roles y control de acceso
 

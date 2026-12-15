@@ -100,3 +100,12 @@ groups:
         annotations:
           summary: "Un pago con tarjeta necesita atencion"
           description: "Un contracargo abierto o una devolucion que Stripe no acepta. Mirar el pago en el panel de Stripe; un contracargo tiene fecha limite para responder."
+
+      - alert: FacturasSinLlegarAHacienda
+        expr: |
+          sum(count_over_time({servicio="backend"} |~ "la AEAT rechaza el registro|la AEAT no admite el envío|no se pueden enviar los registros a la AEAT" [10m])) > 0
+        labels:
+          severidad: alta
+        annotations:
+          summary: "Hay facturas que no llegan a Hacienda (VERI*FACTU)"
+          description: "La AEAT ha rechazado un registro, no admite el envio (certificado, NIF) o lleva varios intentos sin contestar. Mirar Facturas en BarHub: dice el motivo y deja subsanar."

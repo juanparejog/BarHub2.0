@@ -47,8 +47,51 @@ export interface RegistroFactura {
   pedidoId: number | null;
   rectificada: string | null;
   huella: string;
-  estadoEnvio: string;
+  estadoEnvio: EstadoEnvio;
+  /** Alta que corrige otra de la misma factura que Hacienda rechazó o aceptó con errores. */
+  subsanacion: boolean;
+  codigoError: number | null;
+  descripcionError: string | null;
+  csv: string | null;
+  enviadoEn: string | null;
   creadoEn: string;
+}
+
+export type EstadoEnvio = 'PENDIENTE' | 'ACEPTADO' | 'ACEPTADO_CON_ERRORES' | 'RECHAZADO';
+
+/** Cómo va el envío a la AEAT (GET /facturas/envio, solo administrador). */
+export interface EnvioAeat {
+  activo: boolean;
+  /** Por qué no se envía (falta el certificado, por ejemplo). */
+  problema: string | null;
+  entornoReal: boolean;
+  destino: string;
+  pendientes: number;
+  porSubsanar: number;
+  siguienteEnvio: string | null;
+  fallosSeguidos: number;
+  ultimoError: string | null;
+  ultimoEnvio: string | null;
+  ultimoCsv: string | null;
+  caducidadCertificado: string | null;
+}
+
+export interface EstadoEnvioAeat {
+  envio: EnvioAeat;
+  porSubsanar: RegistroFactura[];
+}
+
+/** BarHub como sistema de facturación y los datos de su declaración responsable. */
+export interface DeclaracionResponsable {
+  nombreSistema: string;
+  idSistema: string;
+  version: string;
+  fabricanteNombre: string;
+  fabricanteNif: string;
+  fabricanteDireccion: string;
+  lugar: string;
+  fecha: string;
+  completa: boolean;
 }
 
 export interface LibroFacturas {
@@ -84,5 +127,18 @@ export class FacturaService {
 
   cadena(): Observable<ComprobacionCadena> {
     return this.http.get<ComprobacionCadena>(`${this.url}/cadena`);
+  }
+
+  envio(): Observable<EstadoEnvioAeat> {
+    return this.http.get<EstadoEnvioAeat>(`${this.url}/envio`);
+  }
+
+  /** Corrige un registro rechazado (o aceptado con errores) con otro nuevo, que se envía solo. */
+  subsanar(id: number): Observable<RegistroFactura> {
+    return this.http.post<RegistroFactura>(`${this.url}/${id}/subsanar`, {});
+  }
+
+  sistema(): Observable<DeclaracionResponsable> {
+    return this.http.get<DeclaracionResponsable>(`${this.url}/sistema`);
   }
 }
