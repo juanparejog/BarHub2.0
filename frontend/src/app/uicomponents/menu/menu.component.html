@@ -13,7 +13,8 @@
     </button>
 
     <!-- Contenido colapsable -->
-    <div class="collapse navbar-collapse" id="navbarNavDropdown">
+    <!-- En el móvil, al elegir una opción el menú se recoge solo -->
+    <div class="collapse navbar-collapse" id="navbarNavDropdown" #desplegable (click)="alPulsarEnMenu($event)">
 
       <!-- Navegación principal -->
       <ul class="navbar-nav me-auto main-nav-links">

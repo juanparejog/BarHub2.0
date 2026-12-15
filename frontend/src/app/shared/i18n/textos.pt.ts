@@ -232,6 +232,7 @@ export const PT: Record<Clave, string> = {
   'confirmar.exito.numero': 'Pedido',
   'confirmar.exito.total': 'Total',
   'confirmar.exito.seguir': 'Acompanhar o pedido',
+  'confirmar.exito.ticket': 'Descarregar talão',
   'confirmar.toast.error': 'Erro ao processar o pedido. Verifique a mesa escolhida.',
   'confirmar.toast.pdf': 'Não foi possível gerar o talão em PDF',
   'confirmar.tarjetaNoDisponible': 'O pagamento com cartão não está disponível neste momento.',

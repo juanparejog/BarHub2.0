@@ -31,7 +31,10 @@
       }
       <div class="aviso-acciones">
         @for (accion of dialogo.acciones; track accion.texto) {
-          <button type="button" class="aviso-boton" [class.primaria]="accion.primaria" (click)="avisos.cerrar(accion)">
+          <button type="button" class="aviso-boton" [class.primaria]="accion.primaria" (click)="avisos.pulsar(accion)">
+            @if (accion.icono) {
+              <i [class]="'bi ' + accion.icono" aria-hidden="true"></i>
+            }
             {{ accion.texto }}
           </button>
         }

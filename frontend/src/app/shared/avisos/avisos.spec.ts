@@ -70,6 +70,23 @@ describe('Avisos', () => {
     expect(avisos.dialogo()).toBeNull();
   });
 
+  it('un boton sinCerrar hace lo suyo y el dialogo sigue abierto (descargar el ticket)', () => {
+    const { fixture, raiz } = pintar();
+    const descargar = vi.fn();
+    avisos.exito({
+      titulo: 'Hecho',
+      acciones: [{ texto: 'Seguir', primaria: true }, { texto: 'Descargar ticket', icono: 'bi-download', sinCerrar: true, alPulsar: descargar }]
+    });
+    fixture.detectChanges();
+    const boton = raiz.querySelectorAll<HTMLButtonElement>('.aviso-boton')[1];
+    expect(boton.querySelector('.bi-download')).not.toBeNull();
+    boton.click();
+    boton.click();
+    fixture.detectChanges();
+    expect(descargar).toHaveBeenCalledTimes(2);
+    expect(raiz.querySelector('dialog')).not.toBeNull();
+  });
+
   it('los avisos flotantes se van solos, como mucho tres a la vez', () => {
     vi.useFakeTimers();
     const { fixture, raiz } = pintar();

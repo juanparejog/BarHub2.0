@@ -430,7 +430,7 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
           guardarPedido(Number(res.id), res.token_seguimiento);
         }
         const total = this.calcularTotal();
-        this.generarTicketPDF(idPedidoCreado);
+        // El ticket no se descarga solo: el aviso del pedido hecho trae el botón para quien lo quiera
         localStorage.removeItem('pedidoTemporal');
         this.mostrarPedidoHecho(idPedidoCreado, esTarjeta, total, res.hora_estimada ?? null);
       },
@@ -456,12 +456,19 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
     return this.pedidoTemporal?.tipoPedido === 'RECOGER';
   }
 
-  /** Pedido hecho: numero, total y, con sesion, el acceso a su seguimiento. Al cerrar, a la carta. */
+  /**
+   * Pedido hecho: numero, total, el acceso a su seguimiento y el ticket en PDF, que solo se descarga si
+   * el cliente lo pide (el dialogo sigue abierto). Al cerrar, a la carta.
+   */
   private mostrarPedidoHecho(id: number, conTarjeta: boolean, total: number, horaEstimada: string | null): void {
     const irA = (ruta: string) => () => void this.router.navigate([ruta]);
     // Con o sin cuenta: sin ella, el seguimiento lee los pedidos guardados en este navegador
     const acciones = [
       { texto: this.idiomas.t('confirmar.exito.seguir'), primaria: true, alPulsar: irA('/seguimiento-pedidos') },
+      {
+        texto: this.idiomas.t('confirmar.exito.ticket'), icono: 'bi-download', sinCerrar: true,
+        alPulsar: () => this.generarTicketPDF(id)
+      },
       { texto: this.idiomas.t('confirmar.volver'), alPulsar: irA('/carta') }
     ];
     this.avisos.exito({

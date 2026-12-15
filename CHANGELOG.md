@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Cambiado
+- El ticket en PDF ya no se descarga solo al terminar el pedido: el aviso de pedido realizado trae el botón **Descargar ticket** y sigue abierto después de pulsarlo, para descargarlo solo quien lo quiera. Los botones del aviso pueden llevar icono y no cerrarlo (`sinCerrar`).
+- En el móvil, el menú se recoge solo al elegir una opción (también la página en la que ya se está, Perfil o Cerrar sesión), al cambiar de página y al tocar fuera de la barra; abrir los submenús, el idioma y el modo oscuro no lo recogen. Test E2E en `01-publico`.
+
 ## [2.2.0] - 2026-12-14
 
 La lógica de un bar de verdad y la puesta en producción: ajustes, textos, colores e imágenes de cada local y las funciones que enciende, cuenta de cada mesa, pedidos que se cancelan con motivo y seguimiento sin cuenta, stock de productos, ingredientes con agotados, proveedores con la lista de la compra, pausa, horario y tiempo estimado de los pedidos, mapa de mesas por zonas, copias de seguridad, y la demo pública en un VPS con HTTPS, bastionado, copias diarias, SOC con avisos por Telegram y Uptime Kuma ([barhub2.duckdns.org](https://barhub2.duckdns.org)). Pasada final: 520 tests del backend, 409 de Vitest, 61 E2E, 29 del SOC y {{OK_SEGURIDAD}} pruebas de seguridad contra producción, sin fallos ([evidencia](docs/evidencias/cierre-2.2-2026-12-14.md)).

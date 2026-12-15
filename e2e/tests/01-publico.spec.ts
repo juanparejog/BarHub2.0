@@ -9,6 +9,37 @@ test.describe('Visitante sin sesión', () => {
     await expect(page.getByRole('heading', { name: 'Carta Digital' })).toBeVisible();
   });
 
+  test('en el móvil, el menú se recoge al elegir una opción o al tocar fuera', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/home');
+    const menu = page.locator('#navbarNavDropdown');
+    const hamburguesa = page.locator('app-menu .navbar-toggler');
+
+    await hamburguesa.click();
+    await expect(menu).toBeVisible();
+    await menu.getByRole('link', { name: 'Carta', exact: true }).click();
+    await expect(page).toHaveURL(/\/carta$/);
+    await expect(menu).toBeHidden();
+    await expect(hamburguesa).toHaveAttribute('aria-expanded', 'false');
+
+    // También con la página en la que ya se está (no hay cambio de ruta)
+    await hamburguesa.click();
+    await expect(menu).toBeVisible();
+    await menu.getByRole('link', { name: 'Carta', exact: true }).click();
+    await expect(menu).toBeHidden();
+
+    // El idioma es un ajuste: el menú sigue abierto para seguir eligiendo
+    await hamburguesa.click();
+    await expect(menu).toBeVisible();
+    await menu.getByRole('button', { name: 'English' }).click();
+    await expect(menu).toBeVisible();
+    await menu.getByRole('button', { name: 'Español' }).click();
+
+    // Un toque fuera de la barra lo recoge
+    await page.mouse.click(5, 835);
+    await expect(menu).toBeHidden();
+  });
+
   test('la carta no deja añadir productos hasta indicar la modalidad', async ({ page }) => {
     await page.goto('/carta');
     const producto = page.locator('.product-card').first();

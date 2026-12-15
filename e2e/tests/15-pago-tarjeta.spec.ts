@@ -100,11 +100,10 @@ test('pago con la tarjeta de pruebas 4242: el pedido queda pagado', async ({ pag
   await escribirTarjeta(page, '4242424242424242');
   await expect(page.getByText(/Modo de pruebas de Stripe/)).toBeVisible();
 
-  const descarga = page.waitForEvent('download', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Confirmar y Finalizar Pedido' }).click();
-  const ticket = await descarga;
-  const id = Number(/BH-(\d+)\.pdf$/.exec(ticket.suggestedFilename())?.[1]);
-  await expect(page.getByText('¡Pedido realizado con éxito!')).toBeVisible();
+  const hecho = page.getByRole('dialog', { name: '¡Pedido realizado con éxito!' });
+  await expect(hecho).toBeVisible({ timeout: 30_000 });
+  const id = Number(/BH-(\d+)/.exec(await hecho.innerText())?.[1]);
 
   const pedido = (await misPedidos(request, tokenCliente)).find(p => p.id === id);
   expect(pedido, `pedido ${id} en mis pedidos`).toBeTruthy();

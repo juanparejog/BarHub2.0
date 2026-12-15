@@ -210,11 +210,11 @@ Con tarjeta, el servidor vuelve a mirarlo todo después de cobrar: si justo en e
 <p align="center">
   <img src="../img/productos/pedido-hecho.png" alt="Pedido realizado" width="620">
 </p>
-<p align="center"><em>Aviso de pedido realizado, con su número y el total.</em></p>
+<p align="center"><em>Aviso de pedido realizado, con su número, el total y el botón para descargar el ticket.</em></p>
 
 ### 5.3. Ticket
 
-Al finalizar se descarga un **ticket simplificado** en PDF con los datos del bar (nombre, titular, NIF, dirección y teléfono, según los haya puesto), el número de pedido (`BH-000123`), la fecha, la forma de pedir, los productos, el total con IVA incluido y la forma de pago. Si el bar cobra con su propio TPV en lugar de con la caja de BarHub, sale como **Resumen del pedido** («No válido como factura»): la factura la hace su TPV.
+El ticket no se descarga solo: el aviso de pedido realizado tiene el botón **Descargar ticket**, para quien lo quiera, y el aviso sigue abierto después de pulsarlo. Es un **ticket simplificado** en PDF con los datos del bar (nombre, titular, NIF, dirección y teléfono, según los haya puesto), el número de pedido (`BH-000123`), la fecha, la forma de pedir, los productos, el total con IVA incluido y la forma de pago. Si el bar cobra con su propio TPV en lugar de con la caja de BarHub, sale como **Resumen del pedido** («No válido como factura»): la factura la hace su TPV.
 
 <p align="center">
   <img src="../img/productos/ticket.png" alt="Ticket simplificado" width="260">
@@ -309,7 +309,7 @@ Los nombres y descripciones de los productos y la presentación y el horario del
 
 ## 10. Desde el móvil
 
-La web se adapta al móvil: el menú se recoge en un botón, la carta enseña los productos de uno en uno con sus alérgenos y el total estimado queda fijo abajo. Es la forma habitual de pedir en mesa, escaneando el QR.
+La web se adapta al móvil: el menú se recoge en un botón y se vuelve a recoger solo al elegir una opción o al tocar fuera, la carta enseña los productos de uno en uno con sus alérgenos y el total estimado queda fijo abajo. Es la forma habitual de pedir en mesa, escaneando el QR.
 
 <p align="center">
   <img src="../img/productos/carta-movil.png" alt="Carta en el móvil" width="300">

@@ -3,10 +3,16 @@ import { IdiomaService } from '../i18n/idioma.service';
 
 export type TipoAviso = 'exito' | 'error' | 'info';
 
-/** Un boton del dialogo. Al pulsarlo se cierra el dialogo y despues se ejecuta {@code alPulsar}. */
+/**
+ * Un boton del dialogo. Al pulsarlo se cierra el dialogo y despues se ejecuta {@code alPulsar};
+ * con {@code sinCerrar}, se ejecuta y el dialogo sigue abierto (descargar el ticket y seguir viendolo).
+ */
 export interface AccionAviso {
   texto: string;
   primaria?: boolean;
+  /** Clase de Bootstrap Icons que va delante del texto (bi-download...). */
+  icono?: string;
+  sinCerrar?: boolean;
   alPulsar?: () => void;
 }
 
@@ -72,6 +78,15 @@ export class AvisoService {
       accion.alPulsar?.();
     } else {
       actual.alCerrar?.();
+    }
+  }
+
+  /** Boton pulsado: cierra el dialogo y ejecuta lo suyo, o solo lo ejecuta si es {@code sinCerrar}. */
+  pulsar(accion: AccionAviso): void {
+    if (accion.sinCerrar) {
+      accion.alPulsar?.();
+    } else {
+      this.cerrar(accion);
     }
   }
 

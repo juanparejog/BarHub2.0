@@ -61,16 +61,24 @@ test('pedido para recoger: se confirma, se descarga el ticket y aparece en el se
   await expect(page).toHaveURL(/\/confirmar-pedido$/);
   await expect(page.getByText(nombre).first()).toBeVisible();
 
-  // El ticket en PDF se genera con pdfmake, que se carga bajo demanda con import()
-  const descarga = page.waitForEvent('download');
+  // El ticket no se descarga solo: si se descargara, este evento lo recogería
+  const descargas: string[] = [];
+  page.on('download', d => descargas.push(d.suggestedFilename()));
   await page.getByRole('button', { name: 'Confirmar y Finalizar Pedido' }).click();
+  await expect(page.getByText('¡Pedido realizado con éxito!')).toBeVisible();
+  const hecho = page.getByRole('dialog', { name: '¡Pedido realizado con éxito!' });
+
+  // Lo descarga el cliente si quiere, con el botón del aviso. El PDF se genera con pdfmake,
+  // que se carga bajo demanda con import(); el aviso sigue abierto
+  const descarga = page.waitForEvent('download');
+  await hecho.getByRole('button', { name: 'Descargar ticket' }).click();
   const ticket = await descarga;
+  expect(descargas).toEqual([ticket.suggestedFilename()]);
   const coincidencia = /^ticket_BarHub_BH-(\d+)\.pdf$/.exec(ticket.suggestedFilename());
   expect(coincidencia, `nombre del ticket: ${ticket.suggestedFilename()}`).not.toBeNull();
   idPedido = coincidencia![1];
-  await expect(page.getByText('¡Pedido realizado con éxito!')).toBeVisible();
   // El aviso del pedido hecho es un dialogo con su numero y lleva al seguimiento
-  const hecho = page.getByRole('dialog', { name: '¡Pedido realizado con éxito!' });
+  await expect(hecho).toBeVisible();
   await expect(hecho).toContainText(`BH-${idPedido.padStart(6, '0')}`);
   await hecho.getByRole('button', { name: 'Seguir mi pedido' }).click();
   await expect(hecho).toBeHidden();

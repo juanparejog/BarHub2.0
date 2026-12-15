@@ -232,6 +232,7 @@ export const EN: Record<Clave, string> = {
   'confirmar.exito.numero': 'Order',
   'confirmar.exito.total': 'Total',
   'confirmar.exito.seguir': 'Track my order',
+  'confirmar.exito.ticket': 'Download receipt',
   'confirmar.toast.error': 'Your order could not be processed. Check the table you chose.',
   'confirmar.toast.pdf': 'The PDF receipt could not be created',
   'confirmar.tarjetaNoDisponible': 'Card payment is not available right now.',

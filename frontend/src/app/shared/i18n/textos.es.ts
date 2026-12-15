@@ -240,6 +240,7 @@ export const ES = {
   'confirmar.exito.numero': 'Pedido',
   'confirmar.exito.total': 'Total',
   'confirmar.exito.seguir': 'Seguir mi pedido',
+  'confirmar.exito.ticket': 'Descargar ticket',
   'confirmar.toast.error': 'Error al procesar el pedido. Comprueba la mesa seleccionada.',
   'confirmar.toast.pdf': 'No se pudo generar el ticket en PDF',
   'confirmar.tarjetaNoDisponible': 'El pago con tarjeta no está disponible ahora mismo.',

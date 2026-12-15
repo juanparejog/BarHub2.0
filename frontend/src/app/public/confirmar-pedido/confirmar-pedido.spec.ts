@@ -135,8 +135,21 @@ describe('ConfirmarPedidoComponent', () => {
       { etiqueta: 'confirmar.exito.numero', valor: 'BH-000007' },
       { etiqueta: 'confirmar.exito.total', valor: '5 €' }
     ]);
-    expect(aviso.acciones.map((a: any) => a.texto)).toEqual(['confirmar.exito.seguir', 'confirmar.volver']);
+    expect(aviso.acciones.map((a: any) => a.texto)).toEqual(['confirmar.exito.seguir', 'confirmar.exito.ticket', 'confirmar.volver']);
     expect(localStorage.getItem('pedidoTemporal')).toBeNull();
+  });
+
+  it('el ticket no se descarga solo: sale con su botón, que no cierra el aviso', async () => {
+    const componente = crear(conTarjeta);
+    conTarjetaMontada(componente);
+
+    await componente.finalizarPedido();
+
+    expect(componente.generarTicketPDF).not.toHaveBeenCalled();
+    const ticket = exito.mock.calls[0][0].acciones.find((a: any) => a.texto === 'confirmar.exito.ticket');
+    expect(ticket.sinCerrar).toBe(true);
+    ticket.alPulsar();
+    expect(componente.generarTicketPDF).toHaveBeenCalledWith(7);
   });
 
   it('guarda en el navegador el enlace de seguimiento que devuelve el servidor', async () => {

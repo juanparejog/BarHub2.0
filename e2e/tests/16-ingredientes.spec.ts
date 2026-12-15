@@ -34,9 +34,10 @@ test('el cliente quita la cebolla de la tortilla y escribe una nota, y la cocina
   await expect(page).toHaveURL(/\/confirmar-pedido$/);
   await expect(page.getByText('Sin cebolla')).toBeVisible();
   await expect(page.getByText('Nota: Bien cuajada')).toBeVisible();
-  const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Confirmar y Finalizar Pedido' }).click();
-  const idPedido = Number(/BH-(\d+)/.exec((await descarga).suggestedFilename())![1]);
+  const hecho = page.getByRole('dialog', { name: '¡Pedido realizado con éxito!' });
+  await expect(hecho).toBeVisible();
+  const idPedido = Number(/BH-(\d+)/.exec(await hecho.innerText())![1]);
 
   // Así queda guardado: el ingrediente con el nombre que le dio el bar
   const login = await request.post('/api/auth/login', { data: { username: cliente.usuario, password: cliente.clave } });
