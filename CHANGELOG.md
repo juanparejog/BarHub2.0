@@ -6,7 +6,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Añadido
+- Varios bares en el mismo servidor, una copia de BarHub por bar (`infra/bares`). Cada bar tiene su base de datos, sus imágenes, sus claves y sus contenedores con su prefijo (`BAR_PREFIJO`, `barhub-perrisabor-backend`); los puertos que se publican también se pueden cambiar (`PUERTO_HTTP`, `PUERTO_HTTPS`, `PUERTO_MAILPIT` y `PUERTO_KUMA`). Un Caddy común (`infra/proxy`, contenedor `barhub-proxy`) es el único con el 80 y el 443: saca el certificado de cada dominio y pasa cada petición al Caddy de su bar por la red `barhub-proxy` (`docker-compose.varios.yml`), que se cree la IP del cliente solo si viene de las redes privadas de Docker. `bar.sh alta NOMBRE DOMINIO CORREO` genera el `.env` del bar con contraseñas nuevas, lo arranca, crea su administrador y publica el dominio (`--demo` para uno con datos de demostración); `lista`, `actualizar` (imágenes una sola vez para todos), `proxy`, `baja` y `adoptar-principal`, que pasa el bar de siempre detrás del Caddy común sin tocar sus datos. Las copias van por bar (`BAR=nombre copias.sh`, cada una en su carpeta, y el temporizador `barhub-copias@nombre.timer`). Probado con el principal y dos bares más a la vez. Guía en `infra/bares/README.md` y sección 14 de `docs/infraestructura.md`.
+- Primer administrador sin datos de demostración (`APP_ADMIN_INICIAL_USUARIO`, `APP_ADMIN_INICIAL_CORREO` y `APP_ADMIN_INICIAL_CLAVE`): se crea al arrancar si no hay ninguno y la clave tiene 12 caracteres o más. Hasta ahora solo lo creaban los datos de demostración.
+
 ### Cambiado
+- Las imágenes del backend y del frontend se llaman `barhub-backend:local` y `barhub-frontend:local`, para que todos los bares del servidor usen la misma, y el backend se conecta a MariaDB por el nombre del servicio (`mysql`) en lugar del contenedor.
 - El ticket en PDF ya no se descarga solo al terminar el pedido: el aviso de pedido realizado trae el botón **Descargar ticket** y sigue abierto después de pulsarlo, para descargarlo solo quien lo quiera. Los botones del aviso pueden llevar icono y no cerrarlo (`sinCerrar`).
 - En el móvil, el menú se recoge solo al elegir una opción (también la página en la que ya se está, Perfil o Cerrar sesión), al cambiar de página y al tocar fuera de la barra; abrir los submenús, el idioma y el modo oscuro no lo recogen. Test E2E en `01-publico`.
 

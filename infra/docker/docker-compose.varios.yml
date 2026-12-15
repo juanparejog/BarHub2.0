@@ -1,0 +1,24 @@
+# Varios bares en el mismo servidor: se anade a docker-compose.yml en cada bar (infra/bares/bar.sh lo
+# hace solo, y el bar principal lo lleva en COMPOSE_FILE de su .env). Ver infra/bares/README.md.
+#
+# - El Caddy del bar no publica puertos ni saca certificados: escucha por HTTP en la red barhub-proxy y
+#   el Caddy comun (infra/proxy) le pasa las peticiones de su dominio con HTTPS ya resuelto.
+# - Uptime Kuma va aparte (perfil "vigilancia"): con uno basta para vigilar todos los bares.
+# - Mailpit sigue (los correos no se pierden mientras no haya SMTP real), en el puerto PUERTO_MAILPIT.
+services:
+  caddy:
+    ports: !reset []
+    environment:
+      - SITE_ADDRESS=:80
+      - CADDY_PROXIES=private_ranges
+    networks:
+      - barhub-net
+      - barhub-proxy
+
+  uptime-kuma:
+    profiles: ["vigilancia"]
+
+networks:
+  barhub-proxy:
+    name: barhub-proxy
+    external: true

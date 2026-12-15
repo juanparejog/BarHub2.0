@@ -9,19 +9,36 @@
 # Cada copia son dos ficheros con la misma marca de tiempo: barhub-AAAAMMDD-HHMMSS.sql.gz (la base de
 # datos) y barhub-AAAAMMDD-HHMMSS-subidas.tar.gz (las imagenes). Las contrasenas no salen del contenedor
 # de MariaDB ni pasan por la linea de ordenes. Ver infra/copias/README.md.
+#
+# Con varios bares en el servidor, BAR=nombre copia ese bar (el de infra/bares/nombre.env) en
+# /var/backups/barhub-nombre, con ficheros barhub-nombre-AAAAMMDD-HHMMSS...; sin BAR, el principal.
 set -Eeuo pipefail
 umask 077
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-ENV_FICHERO="${ENV_FICHERO:-$RAIZ/infra/docker/.env}"
-COPIAS_DIR="${COPIAS_DIR:-/var/backups/barhub}"
+BAR="${BAR:-}"
+[[ -z "$BAR" || "$BAR" =~ ^[a-z][a-z0-9]{1,19}$ ]] || { echo "BAR no es un nombre de bar valido" >&2; exit 2; }
+if [[ -n "$BAR" && "$BAR" != "principal" ]]; then
+    # Un bar de infra/bares: sus contenedores llevan su prefijo y sus copias van a su propia carpeta
+    ENV_FICHERO="${ENV_FICHERO:-$RAIZ/infra/bares/$BAR.env}"
+    PREFIJO="barhub-$BAR"
+    COPIAS_DIR="${COPIAS_DIR:-/var/backups/$PREFIJO}"
+else
+    ENV_FICHERO="${ENV_FICHERO:-$RAIZ/infra/docker/.env}"
+    PREFIJO="barhub"
+    COPIAS_DIR="${COPIAS_DIR:-/var/backups/barhub}"
+fi
 COPIAS_DIAS="${COPIAS_DIAS:-14}"
 # Opcional: destino de rsync por SSH fuera del servidor (usuario@maquina:/ruta/). Sin el, las copias se
-# quedan solo en este servidor, que es justo lo que no sirve si se pierde el servidor.
+# quedan solo en este servidor, que es justo lo que no sirve si se pierde el servidor. Cada bar que no
+# sea el principal va a una subcarpeta con su nombre (usuario@maquina:/ruta/nombre/).
 COPIAS_REMOTO="${COPIAS_REMOTO:-}"
+if [[ -n "$COPIAS_REMOTO" && -n "$BAR" && "$BAR" != "principal" ]]; then
+    COPIAS_REMOTO="${COPIAS_REMOTO%/}/$BAR/"
+fi
 COPIAS_SSH_PUERTO="${COPIAS_SSH_PUERTO:-22}"
-MYSQL_CONTENEDOR="${MYSQL_CONTENEDOR:-barhub-mysql}"
-BACKEND_CONTENEDOR="${BACKEND_CONTENEDOR:-barhub-backend}"
+MYSQL_CONTENEDOR="${MYSQL_CONTENEDOR:-$PREFIJO-mysql}"
+BACKEND_CONTENEDOR="${BACKEND_CONTENEDOR:-$PREFIJO-backend}"
 # Imagen de la MariaDB de usar y tirar de «comprobar»: la misma que la de docker-compose.yml
 IMAGEN_MARIADB="${IMAGEN_MARIADB:-mariadb:13.0}"
 prueba=""
@@ -51,12 +68,12 @@ hacer() {
     mkdir -p "$COPIAS_DIR"
     marca="$(date '+%Y%m%d-%H%M%S')"
     # Nunca encima de otra copia (la de antes de restaurar puede caer en el mismo segundo que la restaurada)
-    while [[ -e "$COPIAS_DIR/barhub-$marca.sql.gz" ]]; do
+    while [[ -e "$COPIAS_DIR/$PREFIJO-$marca.sql.gz" ]]; do
         sleep 1
         marca="$(date '+%Y%m%d-%H%M%S')"
     done
-    sql="$COPIAS_DIR/barhub-$marca.sql.gz"
-    subidas="$COPIAS_DIR/barhub-$marca-subidas.tar.gz"
+    sql="$COPIAS_DIR/$PREFIJO-$marca.sql.gz"
+    subidas="$COPIAS_DIR/$PREFIJO-$marca-subidas.tar.gz"
 
     # --single-transaction: copia coherente sin bloquear las tablas (todas son InnoDB), con la web abierta
     aviso "Base de datos $db -> $sql"
@@ -74,7 +91,7 @@ hacer() {
     mv "$subidas.parcial" "$subidas"
 
     aviso "Borrando las copias de hace mas de $COPIAS_DIAS dias"
-    find "$COPIAS_DIR" -maxdepth 1 -type f -name 'barhub-*' -mtime +"$COPIAS_DIAS" -print -delete
+    find "$COPIAS_DIR" -maxdepth 1 -type f -name "$PREFIJO-*" -mtime +"$COPIAS_DIAS" -print -delete
 
     if [[ -n "$COPIAS_REMOTO" ]]; then
         aviso "Enviando las copias a $COPIAS_REMOTO"

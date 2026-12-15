@@ -1,0 +1,32 @@
+# Caddy comun: un sitio por bar, en sitios/<bar>.caddy, con esta forma (lo escribe infra/bares/bar.sh):
+#
+#   bar.ejemplo.es {
+#       import bar barhub-ejemplo-caddy
+#   }
+#
+# Las cabeceras de seguridad, la CSP y el log que lee el SOC son cosa del Caddy de cada bar: este solo
+# pone el HTTPS (y la redireccion desde HTTP) y le pasa la peticion.
+
+(bar) {
+    log {
+        output file /var/log/caddy/access.log {
+            roll_size 10mb
+            roll_keep 5
+        }
+        format json
+    }
+    header {
+        -Server
+        -Via
+    }
+    # Le llega la IP del cliente en X-Forwarded-For. Los avisos en tiempo real (text/event-stream) se
+    # pasan al momento, sin esperar a llenar el bufer
+    reverse_proxy {args[0]}:80
+}
+
+import /etc/caddy/sitios/*.caddy
+
+# Cualquier otro nombre o la IP a pelo: nada
+:80 {
+    respond 404
+}

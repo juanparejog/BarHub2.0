@@ -36,6 +36,26 @@ systemctl list-timers barhub-copias.timer       # cuándo toca la siguiente
 
 Para `COPIAS_REMOTO`, `root` necesita una clave SSH propia (`sudo ssh-keygen -t ed25519`) autorizada en la máquina de destino, y conectarse una vez a mano (`sudo ssh -p PUERTO destino`) para aceptar su huella. Sirve cualquier almacenamiento con SSH y `rsync` (otro servidor, un NAS, un espacio de copias del proveedor del VPS). `rsync` va sin `--delete`: si alguien borra las copias del servidor, las de fuera siguen.
 
+## Varios bares
+
+Con varios bares en el servidor ([`infra/bares`](../bares/README.md)), `BAR=nombre` hace lo mismo con ese bar: lee `infra/bares/nombre.env`, usa sus contenedores (`barhub-nombre-mysql` y `barhub-nombre-backend`), guarda en `/var/backups/barhub-nombre` con ficheros `barhub-nombre-AAAAMMDD-HHMMSS…` y, si hay `COPIAS_REMOTO`, los envía a una subcarpeta con su nombre (`…/barhub/nombre/`). Sin `BAR`, el principal, como hasta ahora.
+
+```bash
+sudo BAR=perrisabor infra/copias/copias.sh hacer
+sudo BAR=perrisabor infra/copias/copias.sh comprobar /var/backups/barhub-perrisabor/barhub-perrisabor-AAAAMMDD-HHMMSS.sql.gz
+```
+
+Para la copia diaria hay una plantilla de systemd, una instancia por bar (misma ruta de `ExecStart` que `barhub-copias.service` y el mismo `/etc/barhub-copias.env` para todos). Se lanzan entre las 04:30 y las 05:00, cada una a una hora al azar, para no copiar todos a la vez:
+
+```bash
+sudo cp infra/copias/barhub-copias@.service infra/copias/barhub-copias@.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now barhub-copias@perrisabor.timer
+sudo systemctl start barhub-copias@perrisabor.service && journalctl -u barhub-copias@perrisabor.service -n 20
+```
+
+El principal sigue con `barhub-copias.timer`.
+
 ## Probar que se restauran
 
 Una copia que nunca se ha restaurado no es una copia. Una vez al mes, y siempre después de cambiar algo del despliegue:

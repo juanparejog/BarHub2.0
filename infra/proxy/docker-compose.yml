@@ -1,0 +1,36 @@
+# Caddy comun para varios bares en el mismo servidor (ver infra/bares/README.md). Es el unico que
+# publica el 80 y el 443: saca y renueva el certificado de cada dominio y pasa sus peticiones al Caddy
+# de ese bar por la red barhub-proxy. Cada bar tiene un fichero en sitios/, que escribe
+# infra/bares/bar.sh a partir de su .env (no se suben al repositorio).
+#
+#   docker compose -f infra/proxy/docker-compose.yml up -d     (o: infra/bares/bar.sh proxy)
+name: barhub-proxy
+
+services:
+  proxy:
+    image: caddy:2.11-alpine
+    container_name: barhub-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      # HTTP/3
+      - "443:443/udp"
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sitios:/etc/caddy/sitios:ro
+      - proxy_data:/data
+      - proxy_config:/config
+      - proxy_logs:/var/log/caddy
+    networks:
+      - barhub-proxy
+
+networks:
+  barhub-proxy:
+    name: barhub-proxy
+
+volumes:
+  proxy_data:
+  proxy_config:
+  proxy_logs:

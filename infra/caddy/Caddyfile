@@ -1,3 +1,13 @@
+# Opciones globales. Con varios bares en el mismo servidor, delante de este Caddy va el Caddy comun
+# (infra/proxy), que saca los certificados y reparte por dominio: entonces la IP del cliente llega en
+# X-Forwarded-For y este Caddy se la cree solo a los proxies de CADDY_PROXIES (las redes privadas de
+# Docker). Con un solo bar vale 127.0.0.1/32, que es como no creerse a nadie.
+{
+    servers {
+        trusted_proxies static {$CADDY_PROXIES:127.0.0.1/32}
+    }
+}
+
 # Configuracion comun a produccion y local
 (app) {
     # Comprime los textos, pero no los avisos en tiempo real (text/event-stream): comprimidos,

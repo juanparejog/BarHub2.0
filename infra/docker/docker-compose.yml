@@ -1,7 +1,10 @@
+# Nombres de los contenedores: BAR_PREFIJO (barhub de serie). Con varios bares en el mismo servidor,
+# cada uno lleva el suyo (barhub-perrisabor...), su .env y su proyecto de Compose, y se arranca con
+# infra/bares/bar.sh y docker-compose.varios.yml (ver infra/bares/README.md).
 services:
   mysql:
     image: mariadb:13.0
-    container_name: barhub-mysql
+    container_name: ${BAR_PREFIJO:-barhub}-mysql
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta_MYSQL_ROOT_PASSWORD}
@@ -23,7 +26,9 @@ services:
 
   backend:
     build: ../../backend
-    container_name: barhub-backend
+    # Imagen con nombre fijo: se construye una vez y la usan todos los bares del servidor
+    image: barhub-backend:${BARHUB_VERSION:-local}
+    container_name: ${BAR_PREFIJO:-barhub}-backend
     restart: unless-stopped
     # Techo de memoria. Java usa el 75 % para el heap (MaxRAMPercentage del Dockerfile); sin techo
     # tomaria el 75 % de toda la memoria del servidor y, en un VPS pequeno, podria dejar sin sitio a
@@ -33,7 +38,7 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mariadb://barhub-mysql:3306/${DB_DATABASE:?Falta_DB_DATABASE}
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://mysql:3306/${DB_DATABASE:?Falta_DB_DATABASE}
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME:?Falta_DB_USERNAME}
       - APP_CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:?Falta_DB_PASSWORD}
@@ -49,6 +54,10 @@ services:
       - APP_SEED_DEMO=${APP_SEED_DEMO:-false}
       - APP_SEED_ADMIN_USERNAME=${APP_SEED_ADMIN_USERNAME:-admin}
       - APP_SEED_ADMIN_PASSWORD=${APP_SEED_ADMIN_PASSWORD:-}
+      # Primer administrador de un bar nuevo, sin datos de demostracion (lo rellena infra/bares/bar.sh alta)
+      - APP_ADMIN_INICIAL_USUARIO=${APP_ADMIN_INICIAL_USUARIO:-admin}
+      - APP_ADMIN_INICIAL_CORREO=${APP_ADMIN_INICIAL_CORREO:-}
+      - APP_ADMIN_INICIAL_CLAVE=${APP_ADMIN_INICIAL_CLAVE:-}
       # Correo: por defecto Mailpit (local). En produccion, el SMTP real con MAIL_HOST, MAIL_PORT,
       # MAIL_USERNAME y MAIL_PASSWORD (y MAIL_STARTTLS=true)
       - SPRING_MAIL_HOST=${MAIL_HOST:-mailpit}
@@ -73,21 +82,24 @@ services:
 
   frontend:
     build: ../../frontend
-    container_name: barhub-frontend
+    image: barhub-frontend:${BARHUB_VERSION:-local}
+    container_name: ${BAR_PREFIJO:-barhub}-frontend
     restart: unless-stopped
     networks:
       - barhub-net
 
   caddy:
     image: caddy:2.11-alpine
-    container_name: barhub-caddy
+    container_name: ${BAR_PREFIJO:-barhub}-caddy
     environment:
       - SITE_ADDRESS=${SITE_ADDRESS:-http://localhost}
       - CSP_CABECERA=${CSP_CABECERA:-Content-Security-Policy}
+      # Proxies de los que se cree la cabecera X-Forwarded-For. Solo con el Caddy comun delante (varios bares)
+      - CADDY_PROXIES=127.0.0.1/32
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - "${PUERTO_HTTP:-80}:80"
+      - "${PUERTO_HTTPS:-443}:443"
     volumes:
       - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -102,7 +114,7 @@ services:
   duckdns:
     profiles: ["prod"]
     image: lscr.io/linuxserver/duckdns:8aabc87c-ls95
-    container_name: barhub-duckdns
+    container_name: ${BAR_PREFIJO:-barhub}-duckdns
     restart: unless-stopped
     environment:
       - PUID=1000
@@ -121,19 +133,19 @@ services:
     # Solo para desarrollo y pruebas: captura todos los correos y no entrega ninguno.
     # Bandeja en http://localhost:8025 (solo desde el propio equipo)
     image: axllent/mailpit:v1.33.1
-    container_name: barhub-mailpit
+    container_name: ${BAR_PREFIJO:-barhub}-mailpit
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:${PUERTO_MAILPIT:-8025}:8025"
     networks:
       - barhub-net
 
   uptime-kuma:
     image: louislam/uptime-kuma:1.23.17
-    container_name: barhub-uptime-kuma
+    container_name: ${BAR_PREFIJO:-barhub}-uptime-kuma
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3001:3001"
+      - "127.0.0.1:${PUERTO_KUMA:-3001}:3001"
     volumes:
       - uptime_data:/app/data
     environment:

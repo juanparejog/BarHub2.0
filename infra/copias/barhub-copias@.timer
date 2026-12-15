@@ -1,0 +1,12 @@
+# Lanza barhub-copias@BAR.service cada dia entre las 04:30 y las 05:00 (hora del servidor). El retraso
+# al azar evita que todos los bares copien a la vez.
+[Unit]
+Description=Copia de seguridad diaria del bar %i de BarHub
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

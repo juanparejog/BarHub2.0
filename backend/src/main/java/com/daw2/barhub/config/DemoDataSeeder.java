@@ -1,10 +1,5 @@
 package com.daw2.barhub.config;
 
-import com.daw2.barhub.auth.models.Role;
-import com.daw2.barhub.auth.models.RoleEnum;
-import com.daw2.barhub.auth.models.User;
-import com.daw2.barhub.auth.repository.RoleRepository;
-import com.daw2.barhub.auth.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -13,13 +8,10 @@ import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * Datos de demostracion (productos con sus traducciones, alergenos e ingredientes, mesas con su plano,
@@ -35,9 +27,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     private final JdbcTemplate jdbc;
     private final DataSource dataSource;
-    private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final CreadorAdministrador creadorAdministrador;
 
     @Value("${app.seed.admin-username:admin}")
     private String adminUsername;
@@ -48,13 +38,10 @@ public class DemoDataSeeder implements CommandLineRunner {
     @Value("${app.seed.admin-password:}")
     private String adminPassword;
 
-    public DemoDataSeeder(JdbcTemplate jdbc, DataSource dataSource, UserRepository userRepository,
-                          RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+    public DemoDataSeeder(JdbcTemplate jdbc, DataSource dataSource, CreadorAdministrador creadorAdministrador) {
         this.jdbc = jdbc;
         this.dataSource = dataSource;
-        this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.passwordEncoder = passwordEncoder;
+        this.creadorAdministrador = creadorAdministrador;
     }
 
     @Override
@@ -135,10 +122,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     }
 
     private void crearAdministrador() {
-        Integer admins = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.name = 'ROLE_ADMIN'",
-                Integer.class);
-        if (admins != null && admins > 0) {
+        if (creadorAdministrador.hayAdministrador()) {
             log.info("Datos de demostracion: ya existe un administrador.");
             return;
         }
@@ -147,17 +131,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                     + "Define APP_SEED_ADMIN_PASSWORD (minimo 8 caracteres).");
             return;
         }
-        Role rolAdmin = roleRepository.findByName(RoleEnum.ROLE_ADMIN)
-                .orElseThrow(() -> new IllegalStateException("Rol ROLE_ADMIN no encontrado"));
-
-        User admin = new User();
-        admin.setUsername(adminUsername);
-        admin.setEmail(adminEmail);
-        admin.setPassword(passwordEncoder.encode(adminPassword));
-        admin.setNombre("Admin");
-        admin.setApellido1("Demo");
-        admin.setRoles(new HashSet<>(Set.of(rolAdmin)));
-        userRepository.save(admin);
+        creadorAdministrador.crear(adminUsername, adminEmail, adminPassword, "Admin", "Demo");
         log.info("Datos de demostracion: administrador '{}' creado.", adminUsername);
     }
 }

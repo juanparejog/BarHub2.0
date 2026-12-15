@@ -1,0 +1,17 @@
+# Copia de seguridad diaria de un bar de infra/bares (varios bares en el mismo servidor). Una por bar:
+#   sudo systemctl enable --now barhub-copias@perrisabor.timer
+# Cambia la ruta de ExecStart si el repositorio no esta en /home/barhubadmin/BarHub2.0, igual que en
+# barhub-copias.service. El bar principal sigue con barhub-copias.service y barhub-copias.timer.
+[Unit]
+Description=Copia de seguridad del bar %i de BarHub (base de datos e imagenes subidas)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# COPIAS_REMOTO, COPIAS_DIAS... comunes a todos los bares (opcional)
+EnvironmentFile=-/etc/barhub-copias.env
+Environment=BAR=%i
+ExecStart=/home/barhubadmin/BarHub2.0/infra/copias/copias.sh hacer
+Nice=10
+IOSchedulingClass=idle

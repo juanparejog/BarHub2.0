@@ -81,6 +81,11 @@ seguridad/certs/
 .env.local
 .env.production
 infra/.env
+# Varios bares en el mismo servidor: el .env de cada bar (contrasenas), los dados de baja y la copia
+# del .env del principal que deja bar.sh adoptar-principal
+infra/bares/*.env
+infra/bares/*.env.baja
+infra/docker/.env.antes-de-varios
 # Configuracion de Alertmanager generada por seguridad/soc/soc.py (lleva las claves del SMTP y de Telegram)
 seguridad/soc/alertmanager/alertmanager.yml
 __pycache__/

@@ -17,7 +17,8 @@ Procedimiento de despliegue de la arquitectura multi-contenedor de **BarHub 2.0*
 11. [CI/CD con GitHub Actions](#11-cicd-con-github-actions)
 12. [SOC y monitorización](#12-soc-y-monitorización)
 13. [Copias de seguridad](#13-copias-de-seguridad)
-14. [Mejoras recomendadas](#14-mejoras-recomendadas)
+14. [Varios bares en el mismo servidor](#14-varios-bares-en-el-mismo-servidor)
+15. [Mejoras recomendadas](#15-mejoras-recomendadas)
 
 ---
 
@@ -54,6 +55,7 @@ flowchart LR
 | `barhub-duckdns` | Mantiene actualizado el registro DNS dinámico (solo con el perfil `prod`) | No |
 | `barhub-mailpit` | Captura los correos de la aplicación en local y en las pruebas; no entrega ninguno | No (solo `127.0.0.1:8025`) |
 | `barhub-uptime-kuma` | Panel de monitorización de disponibilidad | No (solo `127.0.0.1:3001`) |
+| `barhub-proxy` | Solo con varios bares en el servidor: Caddy común, que saca los certificados y reparte por dominio a los Caddy de cada bar, que entonces dejan el 80/443 ([sección 14](#14-varios-bares-en-el-mismo-servidor)) | 80 / 443 |
 | `barhub-loki`, `barhub-alloy`, `barhub-alertmanager`, `barhub-grafana` | SOC: recogida de logs, reglas de alerta, avisos y panel (solo con el perfil `soc`, [`seguridad/soc`](../seguridad/soc/README.md)) | No (solo `127.0.0.1`) |
 
 Puertos abiertos en el cortafuegos tras el bastionado: **`22022`** (SSH), **`80`** y **`443`**. Los paneles (Uptime Kuma, Mailpit y los del SOC) solo escuchan en `127.0.0.1` y se abren por un túnel SSH.
@@ -65,6 +67,7 @@ BarHub2.0/
 ├── infra/
 │   ├── docker/
 │   │   ├── docker-compose.yml   Orquestación: 6 servicios siempre, DuckDNS con el perfil `prod` y 4 del SOC con el perfil `soc`
+│   │   ├── docker-compose.varios.yml  Con varios bares en el servidor: el Caddy del bar va detrás del Caddy común
 │   │   ├── initdb/              Primera arrancada de MariaDB: TLS obligatorio para el usuario de la aplicación
 │   │   ├── .env.example         Plantilla de variables (sin secretos)
 │   │   └── .env                 Credenciales reales (NO se versiona)
@@ -73,6 +76,8 @@ BarHub2.0/
 │   ├── mysql/                   MariaDB suelta, para desarrollar el backend fuera de Docker Compose
 │   ├── duckdns/                 Rotación de los logs de DuckDNS
 │   ├── copias/                  Copias de seguridad: copias.sh y su temporizador de systemd
+│   ├── bares/                   Varios bares en el mismo servidor: bar.sh y el .env de cada bar (NO se versiona)
+│   ├── proxy/                   Caddy común de los varios bares (80/443 y certificados por dominio)
 │   └── README.md                Guía de despliegue
 └── seguridad/
     ├── hardening/               Script de bastionado del sistema
@@ -228,7 +233,9 @@ APP_SEED_ADMIN_PASSWORD=
 | `CSP_CABECERA` | Opcional. `Content-Security-Policy-Report-Only` deja la CSP solo en modo aviso, para probar un cambio sin romper nada |
 | `SOC_*` | Solo con el perfil `soc`: usuario y contraseña de Grafana, SMTP y destinatario de las alertas y, opcionalmente, Telegram ([`seguridad/soc/README.md`](../seguridad/soc/README.md)) |
 | `APP_SEED_DEMO` | `true` carga 19 productos, 10 mesas con su plano y 3 proveedores de ejemplo si la base de datos está vacía |
-| `APP_SEED_ADMIN_USERNAME` / `APP_SEED_ADMIN_PASSWORD` | Administrador inicial (solo con `APP_SEED_DEMO=true` y si no existe ninguno). La contraseña debe tener al menos 8 caracteres |
+| `APP_SEED_ADMIN_USERNAME` / `APP_SEED_ADMIN_PASSWORD` | Administrador de la demostración (solo con `APP_SEED_DEMO=true` y si no existe ninguno). La contraseña debe tener al menos 8 caracteres |
+| `APP_ADMIN_INICIAL_USUARIO`, `APP_ADMIN_INICIAL_CORREO`, `APP_ADMIN_INICIAL_CLAVE` | Primer administrador de un bar de verdad, sin datos de demostración: se crea al arrancar si no existe ninguno y la clave tiene 12 caracteres o más. Después se puede quitar la clave del `.env` |
+| `BAR_PREFIJO`, `PUERTO_HTTP`, `PUERTO_HTTPS`, `PUERTO_MAILPIT`, `PUERTO_KUMA` | Opcionales. Prefijo de los contenedores (`barhub`) y puertos que publican (`80`, `443`, `8025` y `3001`). Con varios bares en el servidor los pone `infra/bares/bar.sh` ([sección 14](#14-varios-bares-en-el-mismo-servidor)) |
 
 > `.env` **nunca** se sube a Git: está en `.gitignore`. Usa contraseñas largas y únicas, genera los secretos con `openssl rand -base64 32` y trata el token de DuckDNS y la clave de Stripe como credenciales.
 
@@ -368,7 +375,7 @@ docker compose restart backend
 
 La comprobación está en [evidencias/tls-mariadb-2026-11-20.md](evidencias/tls-mariadb-2026-11-20.md).
 
-> Lo que aún se endurecerá (`no-new-privileges` y `cap_drop` en los contenedores de la aplicación, que hoy solo llevan los del SOC) está en la [sección 14](#14-mejoras-recomendadas).
+> Lo que aún se endurecerá (`no-new-privileges` y `cap_drop` en los contenedores de la aplicación, que hoy solo llevan los del SOC) está en la [sección 15](#15-mejoras-recomendadas).
 
 ### 8.3. Caddy
 
@@ -501,7 +508,7 @@ flowchart LR
 
 ## 12. SOC y monitorización
 
-El servidor combina **monitorización de disponibilidad**, **auditoría del sistema**, **control de integridad**, **filtrado de red** y un **SOC automático** para la aplicación: los logs de Caddy y del backend se recogen, se guardan 30 días y se vigilan con reglas de alerta que avisan por correo (y por Telegram, si se configura). La respuesta sigue siendo manual: el SOC detecta y avisa, no bloquea IP por su cuenta (eso lo hace ya el backend en el login, y Fail2Ban sigue en la [sección 14](#14-mejoras-recomendadas)).
+El servidor combina **monitorización de disponibilidad**, **auditoría del sistema**, **control de integridad**, **filtrado de red** y un **SOC automático** para la aplicación: los logs de Caddy y del backend se recogen, se guardan 30 días y se vigilan con reglas de alerta que avisan por correo (y por Telegram, si se configura). La respuesta sigue siendo manual: el SOC detecta y avisa, no bloquea IP por su cuenta (eso lo hace ya el backend en el login, y Fail2Ban sigue en la [sección 15](#15-mejoras-recomendadas)).
 
 ```mermaid
 flowchart TB
@@ -586,7 +593,20 @@ sudo systemctl start barhub-copias.service && journalctl -u barhub-copias.servic
 
 `copias.sh comprobar` carga una copia en una MariaDB de usar y tirar y cuenta lo que tiene (restauración probada sin tocar la de producción) y `copias.sh restaurar` la vuelve a poner, con una copia previa del estado actual. El `.env` no va en la copia: se guarda aparte, porque sin el mismo `APP_TOTP_CLAVE` (o `JWT_SECRET`) la verificación en dos pasos no funcionaría tras restaurar. Detalle en [`infra/copias/README.md`](../infra/copias/README.md).
 
-## 14. Mejoras recomendadas
+## 14. Varios bares en el mismo servidor
+
+Cada bar tiene su propia copia de BarHub (base de datos, imágenes, claves de Stripe y contenedores con su prefijo, `barhub-perrisabor-backend`), y todas van detrás de un **Caddy común** (`barhub-proxy`, en [`infra/proxy`](../infra/proxy/docker-compose.yml)), el único que publica el 80 y el 443: saca el certificado de cada dominio y pasa la petición al Caddy de su bar por la red `barhub-proxy`. El Caddy de cada bar sigue poniendo las cabeceras de seguridad, la CSP y su log, y se cree la IP del cliente que le llega en `X-Forwarded-For` solo si viene de las redes privadas de Docker (`trusted_proxies`).
+
+```bash
+infra/bares/bar.sh adoptar-principal                                   # una vez: el bar de infra/docker/.env pasa detrás del Caddy común
+infra/bares/bar.sh alta perrisabor perrisabor.es gerencia@perrisabor.es  # bar nuevo, vacío, con su administrador
+infra/bares/bar.sh lista                                               # bares, estado y memoria
+infra/bares/bar.sh actualizar                                          # tras un git pull: imágenes una vez y todos los bares
+```
+
+El alta genera las contraseñas del bar en `infra/bares/perrisabor.env` (fuera del repositorio), crea el primer administrador sin datos de demostración (`APP_ADMIN_INICIAL_*`, la clave se borra del `.env` en cuanto se crea) y publica el dominio, que tiene que apuntar antes a la IP del servidor. Las copias van por bar (`BAR=perrisabor copias.sh hacer` y el temporizador `barhub-copias@perrisabor.timer`). En el VPS de 4 GB caben dos o tres bares además del principal con el SOC: cada bar nuevo lleva `BACKEND_MEMORIA=768m` y ocupa unos 450 MB en reposo. Guía completa en [`infra/bares/README.md`](../infra/bares/README.md).
+
+## 15. Mejoras recomendadas
 
 Propuestas **aún no implementadas**, ordenadas por prioridad. Se irán marcando a medida que se apliquen.
 

@@ -1,0 +1,2 @@
+# Los escribe infra/bares/bar.sh a partir del .env de cada bar
+*.caddy
