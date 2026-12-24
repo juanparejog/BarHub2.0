@@ -1,5 +1,6 @@
 package com.daw2.barhub.auth.dosfactores;
 
+import com.daw2.barhub.ajustes.AjustesLocalService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,14 +44,17 @@ public class DosFactoresService {
     private final CodigoRecuperacionRepository codigos;
     private final CifradoDosFactores cifrado;
     private final DosFactoresProperties propiedades;
+    private final AjustesLocalService ajustes;
     private final Clock reloj;
 
     public DosFactoresService(SegundoFactorRepository segundosFactores, CodigoRecuperacionRepository codigos,
-                              CifradoDosFactores cifrado, DosFactoresProperties propiedades, Clock reloj) {
+                              CifradoDosFactores cifrado, DosFactoresProperties propiedades,
+                              AjustesLocalService ajustes, Clock reloj) {
         this.segundosFactores = segundosFactores;
         this.codigos = codigos;
         this.cifrado = cifrado;
         this.propiedades = propiedades;
+        this.ajustes = ajustes;
         this.reloj = reloj;
     }
 
@@ -68,8 +72,9 @@ public class DosFactoresService {
         return segundosFactores.findByUsuarioId(usuarioId).map(SegundoFactor::isActivo).orElse(false);
     }
 
+    /** Si alguno de estos roles la exige y el local no la ha dejado como opcional en sus ajustes. */
     public boolean obligatorio(Collection<String> roles) {
-        return propiedades.obligatorioPara(roles);
+        return propiedades.obligatorioPara(roles) && ajustes.dosPasosObligatoria();
     }
 
     /** Ids de los usuarios con la verificacion activada (para el listado del administrador). */

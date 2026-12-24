@@ -18,7 +18,7 @@ Cómo levantar BarHub en tu propio equipo, cargar el bar de demostración y entr
 ## 1. Requisitos
 
 - Docker y Docker Compose.
-- Una app de autenticación en el móvil (Google Authenticator, Microsoft Authenticator, Aegis…): el administrador y los empleados entran siempre con verificación en dos pasos.
+- Una app de autenticación en el móvil (Google Authenticator, Microsoft Authenticator, Aegis…): el administrador y los empleados entran con verificación en dos pasos (de serie es obligatoria).
 
 ## 2. Levantar la aplicación
 

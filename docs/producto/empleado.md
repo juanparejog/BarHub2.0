@@ -21,7 +21,7 @@ Esta guía cuenta el trabajo diario del personal del bar: la sala y las cuentas 
 
 ### 1.1. Verificación en dos pasos
 
-El personal entra siempre con **verificación en dos pasos**. La primera vez, después de la contraseña, la pantalla pide configurarla: se instala una app de autenticación (Google Authenticator, Microsoft Authenticator o Aegis), se escanea el QR o se escribe la clave a mano, y se escribe el código de 6 dígitos que muestra la app.
+El personal entra con **verificación en dos pasos**, salvo que el administrador la haya dejado opcional en los ajustes del local; entonces basta la contraseña y quien quiera la activa en **Mi perfil → Seguridad**. La primera vez, después de la contraseña, la pantalla pide configurarla: se instala una app de autenticación (Google Authenticator, Microsoft Authenticator o Aegis), se escanea el QR o se escribe la clave a mano, y se escribe el código de 6 dígitos que muestra la app.
 
 <p align="center">
   <img src="../img/productos/dos-factores-activar.png" alt="Activar la verificación en dos pasos" width="620">

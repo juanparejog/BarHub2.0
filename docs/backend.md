@@ -278,6 +278,8 @@ El servidor también los respeta (`ReglasDelLocal`), no solo la web: rechaza los
 | :--- | :--- | :--- | :--- |
 | `GET` | `/ajustes` | Público | Ajustes del local |
 | `PUT` | `/ajustes` | Admin | Guarda todos los ajustes salvo las imágenes; `400` con `errores` si alguno no es válido |
+| `GET` | `/ajustes/acceso` | Admin | `{dosPasosObligatoria}`: si el personal tiene que usar la verificación en dos pasos. Va aparte porque los demás ajustes son públicos |
+| `PUT` | `/ajustes/acceso` | Admin | La exige o la deja opcional (exige reautenticación y queda en la auditoría) |
 | `POST` | `/ajustes/imagenes/{hueco}` | Admin | Sube la imagen de un hueco (`logo`, `carrusel1`, `carrusel2`, `carrusel3` o `interior`), en `multipart/form-data` con la parte `file`: jpg, png o webp de hasta 5 MB, comprobando la extensión, el tipo y la firma del fichero. Borra la anterior. `404` si el hueco no existe |
 | `DELETE` | `/ajustes/imagenes/{hueco}` | Admin | Quita la imagen del hueco y borra el fichero; la web vuelve a la de demostración |
 
@@ -376,8 +378,8 @@ Se definen en la tabla `roles` (relación N:M con `users` mediante `user_roles`)
 | Rol | Descripción |
 | :--- | :--- |
 | `ROLE_CLIENTE` | Usuario final: carta, pedidos, seguimiento y perfil |
-| `ROLE_EMPLEADO` | Personal: comandas, mesas y sus cuentas, efectivo, caja, pausa y minutos de los pedidos, stock, estado de los ingredientes, lista de la compra y su turno. Verificación en dos pasos obligatoria |
-| `ROLE_ADMIN` | Gerencia: gestión completa, ajustes del local, plano, proveedores, catálogo de ingredientes, QR nuevos de las mesas, métricas, registro de jornada y auditoría. Verificación en dos pasos obligatoria |
+| `ROLE_EMPLEADO` | Personal: comandas, mesas y sus cuentas, efectivo, caja, pausa y minutos de los pedidos, stock, estado de los ingredientes, lista de la compra y su turno. Verificación en dos pasos obligatoria, salvo que el local la deje opcional |
+| `ROLE_ADMIN` | Gerencia: gestión completa, ajustes del local, plano, proveedores, catálogo de ingredientes, QR nuevos de las mesas, métricas, registro de jornada y auditoría. Verificación en dos pasos obligatoria, salvo que el local la deje opcional |
 
 `ROLE_USER` existe en el enumerado, pero no se asigna.
 

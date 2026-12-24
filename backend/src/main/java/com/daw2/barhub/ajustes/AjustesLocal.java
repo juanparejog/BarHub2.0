@@ -134,6 +134,14 @@ public class AjustesLocal {
     @Column(nullable = false)
     private boolean facturas;
 
+    /**
+     * Si el personal tiene que usar la verificacion en dos pasos para entrar. Con false, cada uno decide en
+     * su perfil. No sale en los ajustes publicos: se lee y se cambia con /ajustes/acceso.
+     */
+    @ColumnDefault("true")
+    @Column(name = "dos_pasos_obligatoria", nullable = false)
+    private boolean dosPasosObligatoria = true;
+
     /** Con false, en la app solo se paga con tarjeta. */
     @Column(name = "pago_efectivo", nullable = false)
     private boolean pagoEfectivo;
@@ -201,6 +209,33 @@ public class AjustesLocal {
         a.cajaActiva = true;
         a.pantallaCocina = true;
         a.cuentasCliente = true;
+        return a;
+    }
+
+    /**
+     * Los de un bar en piloto (ver AjustesDelPiloto): solo pedidos, cobrando en efectivo y con el TPV del
+     * bar. Sin caja, facturas ni cuentas de cliente, y con la verificacion en dos pasos a eleccion de cada
+     * uno. Los datos del bar de demostracion no salen: van textos neutros hasta que se pongan los suyos.
+     */
+    public static AjustesLocal dePiloto(String nombre) {
+        AjustesLocal a = porDefecto();
+        a.nombre = nombre;
+        a.presentacionEs = "Mira la carta y haz tu pedido desde el móvil.";
+        a.presentacionPt = "Veja a ementa e faça o seu pedido pelo telemóvel.";
+        a.presentacionEn = "Browse the menu and order from your phone.";
+        a.horarioEs = "Consulta el horario en el local";
+        a.horarioPt = "Consulte o horário no local";
+        a.horarioEn = "Ask at the bar for opening hours";
+        a.direccion = "Dirección pendiente de completar";
+        a.telefono = null;
+        a.correo = null;
+        // Sin sus fotos, el carrusel ensenaria las del bar de demostracion
+        a.carrusel = false;
+        a.pagoEfectivo = true;
+        a.cajaActiva = false;
+        a.facturas = false;
+        a.cuentasCliente = false;
+        a.dosPasosObligatoria = false;
         return a;
     }
 }

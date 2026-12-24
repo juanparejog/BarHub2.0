@@ -3,6 +3,8 @@
 # contenedores), todas detras de un Caddy comun que reparte por dominio. Ver infra/bares/README.md.
 #
 #   infra/bares/bar.sh alta NOMBRE DOMINIO CORREO [--demo]   da de alta un bar y lo arranca
+#   infra/bares/bar.sh alta NOMBRE DOMINIO CORREO --piloto ["Nombre del bar"]
+#                                                            igual, sin nada de cobrar ni facturar encendido
 #   infra/bares/bar.sh lista                                 bares, dominio, estado y memoria
 #   infra/bares/bar.sh NOMBRE ORDEN...                       docker compose de ese bar (ps, logs -f backend...)
 #   infra/bares/bar.sh actualizar                            construye las imagenes una vez y reinicia todos
@@ -30,7 +32,7 @@ aviso() { printf '%s\n' "$*"; }
 fallo() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 uso() {
-    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
 }
 
@@ -203,8 +205,8 @@ esperar_backend() {
 }
 
 alta() {
-    local bar="${1:-}" dominio="${2:-}" correo="${3:-}" demo="${4:-}" env clave
-    [[ -n "$correo" ]] || fallo "uso: $0 alta NOMBRE DOMINIO CORREO [--demo]"
+    local bar="${1:-}" dominio="${2:-}" correo="${3:-}" modo="${4:-}" rotulo="${5:-}" env clave
+    [[ -n "$correo" && $# -le 5 ]] || fallo "uso: $0 alta NOMBRE DOMINIO CORREO [--demo | --piloto [\"Nombre del bar\"]]"
     [[ "$bar" =~ ^[a-z][a-z0-9]{1,19}$ ]] || fallo "el nombre del bar va en minusculas, sin espacios ni guiones, de 2 a 20 letras o numeros (p. ej. perrisabor)"
     [[ "$bar" != "principal" && "$bar" != "proxy" ]] || fallo "$bar es un nombre reservado"
     dominio="${dominio#https://}"
@@ -212,7 +214,14 @@ alta() {
     dominio="${dominio,,}"
     [[ "$dominio" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || fallo "el dominio no es valido: $dominio"
     [[ "$correo" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ && ${#correo} -le 50 ]] || fallo "el correo del administrador no es valido (hasta 50 caracteres)"
-    [[ -z "$demo" || "$demo" == "--demo" ]] || fallo "opcion desconocida: $demo"
+    [[ -z "$modo" || "$modo" == "--demo" || "$modo" == "--piloto" ]] || fallo "opcion desconocida: $modo"
+    if [[ "$modo" == "--piloto" ]]; then
+        # El nombre que sale en la web. Va entre comillas en el .env: sin los caracteres que ahi significan algo
+        rotulo="${rotulo:-${bar^}}"
+        [[ ${#rotulo} -le 80 && ! "$rotulo" =~ [\"\$\\\`\'[:cntrl:]] ]] || fallo "el nombre del bar no puede pasar de 80 caracteres ni llevar comillas, \$ o barras invertidas"
+    elif [[ -n "$rotulo" ]]; then
+        fallo "el nombre del bar solo se indica con --piloto; en los demas se pone en los ajustes del local"
+    fi
     env="$BARES/$bar.env"
     [[ ! -e "$env" ]] || fallo "el bar $bar ya existe ($env)"
     local otro
@@ -269,7 +278,7 @@ EOF
         { echo; echo "# Fabricante de BarHub (copiado del principal)"
           grep -E '^APP_FACTURAS_(FABRICANTE|DECLARACION)_' "$PRINCIPAL_ENV"; } >> "$env"
     fi
-    if [[ "$demo" == "--demo" ]]; then
+    if [[ "$modo" == "--demo" ]]; then
         cat >> "$env" <<EOF
 
 # Bar de demostracion: carta, mesas y proveedores de ejemplo
@@ -287,6 +296,16 @@ APP_ADMIN_INICIAL_CORREO=$correo
 APP_ADMIN_INICIAL_CLAVE=$clave
 EOF
     fi
+    if [[ "$modo" == "--piloto" ]]; then
+        cat >> "$env" <<EOF
+
+# Bar en piloto: empieza sin caja, facturas ni cuentas de cliente y con la verificacion en dos pasos
+# opcional. Solo cuenta en el primer arranque: despues mandan los ajustes del local. Sin claves de Stripe
+# (arriba, vacias) solo se paga en efectivo
+APP_PILOTO=true
+APP_PILOTO_NOMBRE="$rotulo"
+EOF
+    fi
     chmod 600 "$env"
 
     red_proxy
@@ -296,18 +315,24 @@ EOF
     aviso "Arrancando el bar $bar"
     compose_bar "$bar" up -d
     local texto="Administrador inicial 'admin' creado"
-    [[ "$demo" == "--demo" ]] && texto="Started BarHubApplication"
+    [[ "$modo" == "--demo" ]] && texto="Started BarHubApplication"
     if ! esperar_backend "$bar" "barhub-$bar-backend" "$texto"; then
         fallo "el backend de $bar no ha terminado de arrancar; mira: $0 $bar logs backend"
     fi
-    if [[ "$demo" != "--demo" ]]; then
+    if [[ "$modo" != "--demo" ]]; then
         poner "$env" APP_ADMIN_INICIAL_CLAVE ""
     fi
     proxy
     aviso ""
     aviso "Bar $bar dado de alta: https://$dominio"
     aviso "  Administrador: admin  /  $clave"
-    aviso "  Apuntala ahora: no se guarda en ningun sitio. Al entrar, pide configurar la verificacion en dos pasos."
+    aviso "  Apuntala ahora: no se guarda en ningun sitio."
+    if [[ "$modo" == "--piloto" ]]; then
+        aviso "  En piloto: solo efectivo, sin caja, facturas ni cuentas de cliente, y con la verificacion en dos pasos"
+        aviso "  opcional. Lo primero, Admin > Ajustes del local: direccion, horario y formas de pedir."
+    else
+        aviso "  Al entrar, pide configurar la verificacion en dos pasos."
+    fi
     aviso "  El dominio tiene que apuntar a la IP de este servidor para que salga el certificado."
     aviso "  Copias diarias: sudo systemctl enable --now barhub-copias@$bar.timer (ver infra/copias/README.md)"
 }

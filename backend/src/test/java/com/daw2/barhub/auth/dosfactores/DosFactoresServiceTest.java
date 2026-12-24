@@ -1,5 +1,6 @@
 package com.daw2.barhub.auth.dosfactores;
 
+import com.daw2.barhub.ajustes.AjustesLocalService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Reglas de la verificacion en dos pasos con repositorios en memoria y un reloj que se adelanta a mano. */
 class DosFactoresServiceTest {
@@ -37,6 +39,8 @@ class DosFactoresServiceTest {
     private CodigoRecuperacionRepository repoCodigos;
     private RelojManual reloj;
     private DosFactoresService servicio;
+
+    private final AjustesLocalService ajustes = mock(AjustesLocalService.class);
 
     @BeforeEach
     void preparar() {
@@ -96,13 +100,14 @@ class DosFactoresServiceTest {
             return antes - codigos.size();
         });
 
+        lenient().when(ajustes.dosPasosObligatoria()).thenReturn(true);
         reloj = new RelojManual(Instant.parse("2026-11-22T09:00:10Z"));
         servicio = servicioConClave("clave-maestra-de-pruebas");
     }
 
     private DosFactoresService servicioConClave(String clave) {
         DosFactoresProperties propiedades = new DosFactoresProperties(null, null, clave);
-        return new DosFactoresService(repoFactores, repoCodigos, new CifradoDosFactores(propiedades, "jwt"), propiedades, reloj);
+        return new DosFactoresService(repoFactores, repoCodigos, new CifradoDosFactores(propiedades, "jwt"), propiedades, ajustes, reloj);
     }
 
     private String codigoActual(DosFactoresService.Configuracion configuracion, int pasosDesdeAhora) {
@@ -293,6 +298,13 @@ class DosFactoresServiceTest {
         assertTrue(servicio.obligatorio(List.of("ROLE_ADMIN")));
         assertTrue(servicio.obligatorio(List.of("ROLE_EMPLEADO")));
         assertFalse(servicio.obligatorio(List.of("ROLE_CLIENTE")));
+    }
+
+    @Test
+    void siElLocalLaDejaOpcionalNoSeExigeANadie() {
+        when(ajustes.dosPasosObligatoria()).thenReturn(false);
+        assertFalse(servicio.obligatorio(List.of("ROLE_ADMIN")));
+        assertFalse(servicio.obligatorio(List.of("ROLE_EMPLEADO")));
     }
 
     private static final class RelojManual extends Clock {

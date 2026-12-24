@@ -115,4 +115,4 @@ flowchart LR
 | Productos, usuarios, pedidos y mesas; proveedores e ingredientes del catálogo | — | — | Sí |
 | Métricas, registro de jornada y auditoría | — | — | Sí |
 
-El personal (empleados y administrador) entra siempre con verificación en dos pasos. Lo que depende de una función del local (pantalla de cocina, caja, cuentas de cliente, stock, ingredientes y proveedores, mapa de mesas) solo aparece si el bar la tiene encendida.
+El personal (empleados y administrador) entra con verificación en dos pasos, salvo que el local la deje opcional. Lo que depende de una función del local (pantalla de cocina, caja, cuentas de cliente, stock, ingredientes y proveedores, mapa de mesas) solo aparece si el bar la tiene encendida.

@@ -6,6 +6,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Añadido
+- Verificación en dos pasos opcional para el personal: recuadro **Acceso del personal** en los ajustes del local, con «Exigir la verificación en dos pasos» (encendida de serie). Apagada, el administrador y los empleados entran solo con su contraseña y quien quiera la activa en su perfil; a quien ya la tiene se le sigue pidiendo. Cambiarla pide confirmar la identidad y queda en la auditoría. API `GET` y `PUT /ajustes/acceso`, solo para el administrador: no sale en los ajustes públicos. Columna nueva `dos_pasos_obligatoria` en `ajustes_local`, que se crea sola al arrancar. Test E2E `26-acceso-personal`.
+- Alta de un bar en piloto: `infra/bares/bar.sh alta NOMBRE DOMINIO CORREO --piloto "Nombre del bar"`. Empieza solo con efectivo, sin caja, facturas ni cuentas de cliente, con la verificación en dos pasos opcional y sin los datos del bar de demostración (`APP_PILOTO`, `APP_PILOTO_NOMBRE`). Guía del piloto y de cómo borrar un bar del todo en `infra/bares/README.md`.
+
+### Cambiado
+- La política de privacidad pone como responsable de los datos al titular del local, con su NIF, su dirección y su contacto de los ajustes, y no a BarHub. Se quitan de la política, de los términos y del contacto los correos `@barhub.com`, que no existen.
+
 ## [2.3.0] - 2026-12-15
 
 La versión para vender: varios bares en el mismo servidor, cada uno con su base de datos, sus claves y su dominio; cobro con tarjeta de verdad con las claves de Stripe de cada bar; facturas VERI*FACTU con la huella encadenada, el QR y su envío a la AEAT con el certificado del local, más la declaración responsable del fabricante; correo SMTP real con su prueba desde los ajustes, y búsqueda de secretos en cada push.

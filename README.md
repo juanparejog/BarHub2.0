@@ -81,7 +81,7 @@ Cada perfil tiene su guía de uso con capturas en [`docs/`](docs/README.md).
 - «Pedidos ahora»: pausar cada forma de pedir y sumar minutos cuando hay jaleo
 - Cobros en efectivo y caja con arqueo e historial
 - Stock de productos, ingredientes agotados y lista de la compra por WhatsApp o correo
-- Turno con «Terminar turno» y verificación en dos pasos obligatoria
+- Turno con «Terminar turno» y verificación en dos pasos, obligatoria de serie
 
 </td>
 <td width="33%" valign="top">
@@ -155,7 +155,7 @@ He intentado tratar la seguridad como parte del desarrollo y no como algo que se
 
 - Contraseñas con hash en la base de datos. Sesión con token de acceso JWT de 15 minutos y token de renovación rotatorio en una cookie `HttpOnly` y `SameSite=Strict`, con detección de reutilización. La sesión vive en el servidor: cerrar sesión la revoca al momento, y cada rol tiene su límite de inactividad y de duración (administrador 15 min / 8 h, empleado 30 min / 10 h, cliente 1 h / 12 h).
 - Bloqueo temporal del inicio de sesión, por usuario y por IP: 5 intentos fallidos seguidos de un mismo usuario bloquean esa cuenta 15 minutos, y 20 fallos desde una misma IP (aunque sean contra cuentas distintas) bloquean esa IP 15 minutos. Responde 429 con `Retry-After`. También cuentan los usuarios que no existen, para no revelar cuáles existen.
-- Verificación en dos pasos con una app de autenticación (TOTP, RFC 6238), obligatoria para el administrador y los empleados: la configuran en su primer inicio de sesión escaneando un código QR y no reciben ningún token hasta escribir el código del móvil. Un código no se acepta dos veces, los códigos incorrectos cuentan para el bloqueo del login y hay 10 códigos de recuperación de un solo uso para entrar sin el móvil. El secreto se guarda cifrado con AES-256-GCM y de los códigos de recuperación solo su HMAC.
+- Verificación en dos pasos con una app de autenticación (TOTP, RFC 6238), obligatoria de serie para el administrador y los empleados (el local puede dejarla opcional en sus ajustes): la configuran en su primer inicio de sesión escaneando un código QR y no reciben ningún token hasta escribir el código del móvil. Un código no se acepta dos veces, los códigos incorrectos cuentan para el bloqueo del login y hay 10 códigos de recuperación de un solo uso para entrar sin el móvil. El secreto se guarda cifrado con AES-256-GCM y de los códigos de recuperación solo su HMAC.
 - Acciones críticas con confirmación («modo sudo»): dar de alta, editar o borrar usuarios y restablecer la verificación de un empleado exigen que el administrador haya demostrado quién es en los últimos 5 minutos (al iniciar sesión o escribiendo de nuevo el código de su app). Se comprueba en el servidor, con la sesión, así que un token robado no basta. Si ha pasado más tiempo, la aplicación pide el código en una ventana y repite la acción sola.
 - Para cambiar la propia contraseña hay que indicar la actual.
 

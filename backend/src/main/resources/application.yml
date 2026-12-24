@@ -121,9 +121,15 @@ app:
   # Registro de auditoria (Admin > Auditoria): las entradas se borran pasado este tiempo
   auditoria:
     dias: ${APP_AUDITORIA_DIAS:365}
+  # Bar en piloto: en su primer arranque se guardan sus ajustes sin caja, facturas ni cuentas de cliente y
+  # con la verificacion en dos pasos opcional. Si ya tiene ajustes no hace nada
+  piloto:
+    activo: ${APP_PILOTO:false}
+    nombre: ${APP_PILOTO_NOMBRE:}
   # Verificacion en dos pasos con una app de autenticacion (TOTP)
   dos-factores:
-    # Roles que no pueden entrar sin ella; para el resto es opcional
+    # Roles que no pueden entrar sin ella; para el resto es opcional. El administrador puede dejarla
+    # opcional para todos en los ajustes del local (Acceso del personal)
     obligatorio: admin,empleado
     # Nombre con el que aparece la cuenta en la app
     emisor: BarHub

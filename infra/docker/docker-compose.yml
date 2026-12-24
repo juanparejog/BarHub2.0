@@ -73,6 +73,9 @@ services:
       - APP_ADMIN_INICIAL_USUARIO=${APP_ADMIN_INICIAL_USUARIO:-admin}
       - APP_ADMIN_INICIAL_CORREO=${APP_ADMIN_INICIAL_CORREO:-}
       - APP_ADMIN_INICIAL_CLAVE=${APP_ADMIN_INICIAL_CLAVE:-}
+      # Bar en piloto (bar.sh alta ... --piloto): empieza sin caja, facturas ni cuentas de cliente
+      - APP_PILOTO=${APP_PILOTO:-false}
+      - APP_PILOTO_NOMBRE=${APP_PILOTO_NOMBRE:-}
       # Correo: por defecto Mailpit (local). En produccion, el SMTP real con MAIL_HOST, MAIL_PORT,
       # MAIL_USERNAME y MAIL_PASSWORD, cifrado con MAIL_STARTTLS=true (puerto 587) o MAIL_SSL=true (465).
       # Guia en docs/correo.md; Admin > Ajustes del local > Correo manda una prueba

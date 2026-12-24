@@ -3,7 +3,10 @@ package com.daw2.barhub.ajustes;
 import com.daw2.barhub.auditoria.AccionAuditoria;
 import com.daw2.barhub.auditoria.Auditar;
 import com.daw2.barhub.auditoria.Auditoria;
+import com.daw2.barhub.auth.reautenticacion.RequiereReautenticacion;
 import com.daw2.barhub.imagenes.ImagenesSubidas;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -64,6 +67,28 @@ public class AjustesLocalController {
         } catch (AjustesLocalService.AjustesNoValidosException e) {
             return ResponseEntity.badRequest().body(Map.of(MENSAJE, e.getMessage(), "errores", e.getErrores()));
         }
+    }
+
+    /** Como entra el personal. Aparte de los demas ajustes, que son publicos: esto no tiene que saberlo cualquiera. */
+    public record AccesoPersonal(@NotNull Boolean dosPasosObligatoria) {
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/acceso")
+    public AccesoPersonal acceso() {
+        return new AccesoPersonal(service.dosPasosObligatoria());
+    }
+
+    /** Exige o deja de exigir la verificacion en dos pasos al personal. A quien ya la tiene se le sigue pidiendo. */
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/acceso")
+    @RequiereReautenticacion
+    @Auditar(AccionAuditoria.AJUSTES_CAMBIADOS)
+    public AccesoPersonal cambiarAcceso(@Valid @RequestBody AccesoPersonal acceso) {
+        boolean cambiado = service.cambiarDosPasosObligatoria(acceso.dosPasosObligatoria());
+        String estado = Boolean.TRUE.equals(acceso.dosPasosObligatoria()) ? "obligatoria" : "opcional";
+        Auditoria.detalle(cambiado ? "Verificación en dos pasos del personal: " + estado : "Sin cambios");
+        return acceso();
     }
 
     /**

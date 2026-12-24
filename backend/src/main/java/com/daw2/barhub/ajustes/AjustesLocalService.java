@@ -55,6 +55,38 @@ public class AjustesLocalService {
         return anterior;
     }
 
+    /** Si el personal tiene que usar la verificacion en dos pasos. Mientras no se diga lo contrario, si. */
+    @Transactional(readOnly = true)
+    public boolean dosPasosObligatoria() {
+        return repository.findById(AjustesLocal.FILA_UNICA).map(AjustesLocal::isDosPasosObligatoria).orElse(true);
+    }
+
+    /** Devuelve si ha cambiado (para la auditoria). */
+    @Transactional
+    public boolean cambiarDosPasosObligatoria(boolean obligatoria) {
+        AjustesLocal ajustes = repository.findById(AjustesLocal.FILA_UNICA).orElseGet(AjustesLocal::porDefecto);
+        if (ajustes.isDosPasosObligatoria() == obligatoria) {
+            return false;
+        }
+        ajustes.setDosPasosObligatoria(obligatoria);
+        repository.save(ajustes);
+        return true;
+    }
+
+    /**
+     * Guarda los ajustes de un bar en piloto, solo si el bar aun no tiene los suyos.
+     *
+     * @return false si ya los tenia y no se ha tocado nada
+     */
+    @Transactional
+    public boolean prepararPiloto(String nombre) {
+        if (repository.existsById(AjustesLocal.FILA_UNICA)) {
+            return false;
+        }
+        repository.save(AjustesLocal.dePiloto(nombre));
+        return true;
+    }
+
     /** Ajustes que no se pueden guardar, con un mensaje por cada problema. */
     public static class AjustesNoValidosException extends RuntimeException {
         private final transient List<String> errores;

@@ -243,6 +243,7 @@ APP_SEED_ADMIN_PASSWORD=
 | `APP_SEED_DEMO` | `true` carga 19 productos, 10 mesas con su plano y 3 proveedores de ejemplo si la base de datos está vacía |
 | `APP_SEED_ADMIN_USERNAME` / `APP_SEED_ADMIN_PASSWORD` | Administrador de la demostración (solo con `APP_SEED_DEMO=true` y si no existe ninguno). La contraseña debe tener al menos 8 caracteres |
 | `APP_ADMIN_INICIAL_USUARIO`, `APP_ADMIN_INICIAL_CORREO`, `APP_ADMIN_INICIAL_CLAVE` | Primer administrador de un bar de verdad, sin datos de demostración: se crea al arrancar si no existe ninguno y la clave tiene 12 caracteres o más. Después se puede quitar la clave del `.env` |
+| `APP_PILOTO`, `APP_PILOTO_NOMBRE` | Opcionales. Con `APP_PILOTO=true`, un bar nuevo empieza sin caja, facturas ni cuentas de cliente y con la verificación en dos pasos opcional, con ese nombre en la web. Solo cuenta en el primer arranque; lo pone `infra/bares/bar.sh alta … --piloto` |
 | `BAR_PREFIJO`, `PUERTO_HTTP`, `PUERTO_HTTPS`, `PUERTO_MAILPIT`, `PUERTO_KUMA` | Opcionales. Prefijo de los contenedores (`barhub`) y puertos que publican (`80`, `443`, `8025` y `3001`). Con varios bares en el servidor los pone `infra/bares/bar.sh` ([sección 14](#14-varios-bares-en-el-mismo-servidor)) |
 
 > `.env` **nunca** se sube a Git: está en `.gitignore`. Usa contraseñas largas y únicas, genera los secretos con `openssl rand -base64 32` y trata el token de DuckDNS y la clave de Stripe como credenciales.
@@ -610,6 +611,7 @@ Cada bar tiene su propia copia de BarHub (base de datos, imágenes, claves de St
 ```bash
 infra/bares/bar.sh adoptar-principal                                   # una vez: el bar de infra/docker/.env pasa detrás del Caddy común
 infra/bares/bar.sh alta perrisabor perrisabor.es gerencia@perrisabor.es  # bar nuevo, vacío, con su administrador
+infra/bares/bar.sh alta perrisabor perrisabor.es gerencia@perrisabor.es --piloto  # igual, sin cobros ni facturas encendidos
 infra/bares/bar.sh lista                                               # bares, estado y memoria
 infra/bares/bar.sh actualizar                                          # tras un git pull: imágenes una vez y todos los bares
 ```

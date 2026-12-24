@@ -156,7 +156,7 @@ export class GestionarUsuarioComponent implements OnInit {
     if (!usuario.id) return;
     const id = usuario.id;
     this.dialogService.solicitarConfirmacion(
-      `${usuario.username} tendrá que configurar la verificación en dos pasos de nuevo al iniciar sesión, ` +
+      `${usuario.username} volverá a entrar sin la verificación en dos pasos y, si el local la exige, la configurará de nuevo, ` +
       'y se cerrarán todas sus sesiones abiertas. Hazlo solo si ha perdido el acceso a su app de autenticación.',
       'Restablecer verificación en dos pasos',
       () => this.usuarioService.restablecerDosFactores(id).subscribe({

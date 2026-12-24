@@ -303,6 +303,7 @@ Una sola fila (`id` 1) con lo que cambia de un bar a otro. Si no existe, la apli
 | `ingredientes_proveedores` | `bit` | Catálogo de ingredientes con sus agotados, proveedores y lista de la compra (`0` por defecto; necesita `stock_productos`). Con `0`, los ingredientes son solo informativos |
 | `mapa_mesas` | `bit` | Mapa de mesas: plano del local y sala en plano (`0` por defecto). Con `0`, las mesas se ven en lista y `/plano` responde `409` |
 | `facturas` | `bit` | Facturas VERI*FACTU al cobrar cada pedido (`0` por defecto). Necesita `caja_activa`, `titular` y un `nif` válido |
+| `dos_pasos_obligatoria` | `bit` | Si el personal tiene que usar la verificación en dos pasos (`1` por defecto, también en las filas que ya existían). No sale en `GET /ajustes`: se lee y se cambia con `/ajustes/acceso` |
 | `color_principal`, `color_acento` | `varchar(7)` | `#rrggbb`, o `null` para los colores de serie |
 | `titular`, `nif` | `varchar(120)`, `varchar(9)` | Para el aviso legal de la web del bar |
 | `logo`, `foto_carrusel1`, `foto_carrusel2`, `foto_carrusel3`, `foto_interior` | `varchar(120)` | Nombre del fichero de cada imagen del local en `uploads_local`; `null` para usar la de demostración |

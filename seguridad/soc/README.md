@@ -179,7 +179,7 @@ Lo primero, siempre: abrir el panel del SOC en Grafana y *Admin → Auditoría* 
 | Alerta | Comprobar | Si es un ataque |
 | :--- | :--- | :--- |
 | `FuerzaBrutaInicioSesion` | La IP en la tabla «IP con más fallos de autenticación» y, en *Auditoría*, contra qué usuarios va | El backend ya bloquea la cuenta (5 fallos) y la IP (20). Si sigue tras el bloqueo, cortar la IP en el cortafuegos (`iptables`) y avisar al usuario afectado para que cambie la contraseña |
-| `FallosInicioSesionRepartidos` | Si hay muchas IP distintas con pocos fallos cada una | Revisar que el personal tiene la verificación en dos pasos (es obligatoria) y que nadie usa contraseñas repetidas. Valorar Fail2Ban o un servicio de protección delante de la web |
+| `FallosInicioSesionRepartidos` | Si hay muchas IP distintas con pocos fallos cada una | Revisar que el personal tiene la verificación en dos pasos (obligatoria de serie; mirar **Acceso del personal** en los ajustes) y que nadie usa contraseñas repetidas. Valorar Fail2Ban o un servicio de protección delante de la web |
 | `AccesosDenegadosRepetidos` | En *Auditoría*, qué usuario es y qué rutas ha pedido | Es alguien con sesión probando lo que no le corresponde: cerrar sus sesiones desde *Gestionar Usuarios* y, si es un cliente, valorar dar de baja la cuenta |
 | `CambioDePrivilegios` | Quién ha hecho el cambio, a quién y desde qué IP | Si no lo ha hecho la gerencia: deshacer el cambio, cambiar la contraseña del administrador y revisar sus sesiones abiertas |
 | `EscaneoOAbusoDesdeUnaIp` | Las rutas pedidas por esa IP en *Explore* (`{servicio="caddy"}` con su IP) | Si es un escáner, cortar la IP en el cortafuegos. Si son sesiones caducadas en bucle o un cliente roto, no es un ataque |
