@@ -9,7 +9,7 @@ Estado al cerrar la versión 2.1 (28 de noviembre de 2026):
 | Herramienta | Objetivo | Resultado |
 | :--- | :--- | :--- |
 | **Snyk** | Vulnerabilidades en dependencias | Backend: 2 avisos aceptados, ninguno explotable (153 dependencias). Frontend y E2E: 0 |
-| **Dependabot** | Alertas de dependencias en GitHub | 0 abiertas (53 antes de migrar a Angular 22) |
+| **Dependabot** | Alertas de dependencias en GitHub | 0 abiertas (53 antes de migrar a Angular 22; 4 nuevas en diciembre de 2026, corregidas) |
 | **SonarQube** (análisis local de la 2.0) | Calidad, fiabilidad y mantenibilidad | Backend y frontend: PASSED |
 | **SonarCloud** (en el CI) | Calidad y seguridad de todo el repositorio | Quality Gate superado. Código nuevo: 0 incidencias abiertas (131 al empezar la revisión), fiabilidad, seguridad y mantenibilidad A, cobertura 81,6 %, duplicación 0 % |
 | **Trivy** | Dependencias del repositorio y configuración de los Dockerfile | 0 vulnerabilidades altas o críticas; 0 errores de configuración |
@@ -442,8 +442,18 @@ Revisado el 28 de noviembre de 2026 en *Security and quality* del repositorio:
 | Política de seguridad (`SECURITY.md`) y avisos de seguridad | Activados |
 | Informe privado de vulnerabilidades | Activado |
 | Alertas de Dependabot | Activadas; **0 alertas abiertas** |
-| Secret scanning | Activado |
+| Secret scanning | Activado; 1 aviso, descartado (ver la revisión del 24 de diciembre) |
 | Code scanning (CodeQL) | Sin configurar. El análisis estático lo hace SonarCloud en cada push, con su Quality Gate; activar CodeQL duplicaría ese trabajo |
+
+### Revisión del 24 de diciembre de 2026
+
+| Aviso | Gravedad | Dónde está | Decisión |
+| :--- | :---: | :--- | :--- |
+| `domutils` 4.0.2 (3 alertas: CPU excesiva con documentos muy anidados) | 1 alta y 2 moderadas | Solo al compilar: `@angular/build` → `beasties` | Subido a la 4.1.2 |
+| `css-what` 8.0.0 (inyección de CSS en selectores) | Moderada | Solo al compilar: `@angular/build` → `beasties` | Subido a la 8.1.0 |
+| Secret scanning: secreto de webhook de Stripe en `StripePasarelaTest` | — | Solo en los tests del backend | Falso positivo: es un valor inventado (`whsec_pruebasDeBarHub…`) que no existe en Stripe. Cerrado como usado en tests |
+
+Las dos dependencias solo procesan el HTML y el CSS del propio proyecto durante la compilación, así que no eran explotables. La web compilada antes y después del cambio es idéntica, y los 440 tests de Vitest pasan.
 
 ---
 

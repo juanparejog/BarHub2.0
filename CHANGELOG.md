@@ -13,6 +13,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Cambiado
 - La política de privacidad pone como responsable de los datos al titular del local, con su NIF, su dirección y su contacto de los ajustes, y no a BarHub. Se quitan de la política, de los términos y del contacto los correos `@barhub.com`, que no existen.
 
+### Seguridad
+- `domutils` 4.0.2 → 4.1.2 y `css-what` 8.0.0 → 8.1.0 en el frontend, que cierran cuatro alertas de Dependabot (una alta y tres moderadas: tiempo de CPU con documentos muy anidados e inyección de CSS en selectores). Las trae Angular solo para compilar (`beasties`): no llegan al navegador y la web compilada es idéntica.
+
 ## [2.3.0] - 2026-12-15
 
 La versión para vender: varios bares en el mismo servidor, cada uno con su base de datos, sus claves y su dominio; cobro con tarjeta de verdad con las claves de Stripe de cada bar; facturas VERI*FACTU con la huella encadenada, el QR y su envío a la AEAT con el certificado del local, más la declaración responsable del fabricante; correo SMTP real con su prueba desde los ajustes, y búsqueda de secretos en cada push.
