@@ -21,13 +21,14 @@ describe('factura en PDF', () => {
   });
 
   it('lleva el emisor con su NIF, el número, el desglose del IVA, el QR y la leyenda VERI*FACTU', () => {
-    const documento: any = documentoFactura(factura(), 'data:image/png;base64,QR', ajustes);
+    const documento: any = documentoFactura(factura(), '<svg>QR</svg>', ajustes);
     const lineas = textos(documento);
     expect(lineas).toEqual(expect.arrayContaining(['BAR PEPE', 'Bar Pepe SL', 'NIF: B12345674', 'FACTURA SIMPLIFICADA',
       'Nº: T2026-000001', 'Fecha: 15/12/2026 21:30', 'Pedido: BH-000007', '2x Croquetas',
       'Base imponible (IVA 10 %)', '4,55 €', 'IVA 10 %', '0,45 €', '5,00 €', 'QR tributario:', 'VERI*FACTU']));
-    const imagen = documento.content.find((parte: any) => parte.image);
-    expect(imagen).toEqual(expect.objectContaining({ image: 'data:image/png;base64,QR', width: 99, height: 99 }));
+    const qr = documento.content.find((parte: any) => parte.svg);
+    expect(qr).toEqual(expect.objectContaining({ svg: '<svg>QR</svg>', width: 99, height: 99 }));
+    expect(documento.content.some((parte: any) => parte.image)).toBe(false);
   });
 
   it('una rectificativa dice qué factura corrige, y una anulada lo dice', () => {

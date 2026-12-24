@@ -41,7 +41,7 @@ describe('libro de facturas', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: FacturaService, useValue: servicio },
-        { provide: CodigoQrService, useValue: { comoImagen: vi.fn().mockResolvedValue('data:image/png;base64,') } },
+        { provide: CodigoQrService, useValue: { comoSvg: vi.fn().mockResolvedValue('<svg></svg>') } },
         { provide: AjustesService, useValue: { ajustes: () => null } },
         { provide: AvisoService, useValue: { flotante: vi.fn() } },
         { provide: AuthService, useValue: { hasRole: () => esAdmin } },

@@ -124,6 +124,9 @@ jobs:
           echo "E2E_ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
 
       - name: Arrancar BarHub
+        # Los E2E van por HTTP (puerto 80). El 443 del runner a veces está ocupado, así que el HTTPS va al 8443
+        env:
+          PUERTO_HTTPS: '8443'
         run: docker compose -f infra/docker/docker-compose.yml up -d --build mysql backend frontend caddy mailpit
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

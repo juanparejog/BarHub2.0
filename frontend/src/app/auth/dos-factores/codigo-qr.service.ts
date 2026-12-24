@@ -13,4 +13,14 @@ export class CodigoQrService {
     const qrcode = modulo.default ?? modulo;
     return qrcode.toDataURL(texto, { errorCorrectionLevel: 'M', margin: 1, width: ancho });
   }
+
+  /**
+   * El mismo QR en SVG, para los PDF: pdfmake lo dibuja con trazos, a la medida exacta. Un PNG
+   * obligaría a pdfmake a descomprimirlo en un worker «blob:», que la CSP no deja crear.
+   */
+  async comoSvg(texto: string): Promise<string> {
+    const modulo: typeof import('qrcode') & { default?: typeof import('qrcode') } = await import('qrcode');
+    const qrcode = modulo.default ?? modulo;
+    return qrcode.toString(texto, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 });
+  }
 }

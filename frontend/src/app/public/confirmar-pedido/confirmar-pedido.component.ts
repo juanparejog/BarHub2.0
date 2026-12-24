@@ -541,7 +541,7 @@ export class ConfirmarPedidoComponent implements OnInit, OnDestroy {
         const facturas = await firstValueFrom(this.facturas.delPedido(pedidoId, token));
         const factura = facturas.filter(f => f.tipoFactura === 'F2' && !f.anulada).at(-1);
         if (factura) {
-          const qr = await this.codigoQr.comoImagen(factura.qr, 280);
+          const qr = await this.codigoQr.comoSvg(factura.qr);
           await this.guardarPdf(documentoFactura(factura, qr, this.ajustes), `factura_${factura.numSerie}.pdf`);
           return;
         }

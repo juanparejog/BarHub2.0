@@ -41,7 +41,7 @@ export function tituloFactura(factura: Factura): string[] {
  * lo que se vende, el desglose del IVA y el QR de la AEAT con la leyenda VERI*FACTU. Sale en español:
  * es un documento fiscal.
  */
-export function documentoFactura(factura: Factura, qr: string | null, ajustes: AjustesLocal | null): unknown {
+export function documentoFactura(factura: Factura, qrSvg: string | null, ajustes: AjustesLocal | null): unknown {
   const local = ajustes ? [ajustes.nombre.toUpperCase(), ajustes.direccion] : [];
   return {
     pageSize: { width: 226.77, height: 'auto' },
@@ -86,9 +86,9 @@ export function documentoFactura(factura: Factura, qr: string | null, ajustes: A
         margin: [0, 2, 0, 0]
       },
       { text: RAYA, style: 'divider' },
-      ...(qr ? [
+      ...(qrSvg ? [
         { text: 'QR tributario:', style: 'subtext', margin: [0, 4, 0, 2] },
-        { image: qr, width: LADO_QR, height: LADO_QR, alignment: 'center' },
+        { svg: qrSvg, width: LADO_QR, height: LADO_QR, alignment: 'center' },
         { text: factura.leyenda, style: 'leyenda' }
       ] : []),
       { text: '¡Gracias por su visita!', style: 'footer' }

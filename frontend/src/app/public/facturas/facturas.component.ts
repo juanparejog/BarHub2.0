@@ -134,7 +134,7 @@ export class FacturasComponent implements OnInit {
     this.descargando = registro.id;
     try {
       const factura = await firstValueFrom(this.facturas.factura(registro.id));
-      const qr = await this.codigoQr.comoImagen(factura.qr, 280);
+      const qr = await this.codigoQr.comoSvg(factura.qr);
       await this.guardarPdf(documentoFactura(factura, qr, this.ajustes()), `factura_${factura.numSerie}.pdf`);
     } catch {
       this.avisos.flotante('No se pudo generar la factura en PDF.', 'error');

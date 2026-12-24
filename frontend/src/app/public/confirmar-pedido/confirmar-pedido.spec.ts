@@ -43,7 +43,7 @@ describe('ConfirmarPedidoComponent', () => {
       { obtener: () => of(ajustes) } as any,
       { estados: () => of(estados) } as any,
       facturas as any,
-      { comoImagen: vi.fn().mockResolvedValue('data:image/png;base64,') } as any
+      { comoSvg: vi.fn().mockResolvedValue('<svg></svg>') } as any
     );
     vi.spyOn(componente, 'generarTicketPDF').mockImplementation(() => undefined);
     // pdfmake no se carga en las pruebas: basta con ver qué se descargaría
